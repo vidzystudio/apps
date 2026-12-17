@@ -91,7 +91,8 @@ nav .l a:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 .stage:has(.vid.on) .ico{opacity:0;transition:opacity .3s}
 @media(max-width:600px){.vid.on .tl button{font-size:10px}.vid .pl{gap:10px;padding-bottom:44px}.vid .pl b{font-size:24px}.vid .pl small{display:none}.vid .pb{width:64px;height:64px}.vid .pb svg{width:24px;height:24px}}
 @media(min-width:601px){.ico.a{bottom:auto;top:-30px}}
-.vid .pl{border:0;background:none;width:100%;cursor:pointer;font:inherit}
+.vid .pl{border:0;background:none;width:100%;cursor:pointer;font:inherit;padding-bottom:52px}
+@media(min-width:901px) and (max-width:1200px){.vid .pl{gap:12px}.vid .pb{width:76px;height:76px}.vid .pb svg{width:28px;height:28px}.vid .pl b{font-size:28px}}
 .vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#F4F3FB;display:none}
 .vid.on video{display:block}.vid.on .pl,.vid.on .po{display:none}.vid.on{cursor:auto}
 .vid.on .tl{top:12px;bottom:auto;left:12px;right:12px;padding:4px 12px 8px;border-radius:14px;background:#17151Fb3;opacity:0;transition:opacity .3s}
