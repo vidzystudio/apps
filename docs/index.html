@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les apps de vidzystudio</title>
+<meta name="description" content="Swipy et Picky, des petites apps iOS gratuites et sans pub. Un tuto, deux étapes, et c'est installé.">
+<meta property="og:title" content="Les apps de vidzystudio">
+<meta property="og:description" content="Swipy et Picky, des petites apps iOS gratuites et sans pub.">
+<meta property="og:image" content="https://apps.vidzy.fr/assets/og.png">
+<meta name="theme-color" content="#5231CE">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/ppformula-condensed-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"PP Formula";src:url(assets/ppformula-condensed-black.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{color-scheme:light dark;--ac:light-dark(#5231CE,#8670DB);--mist:light-dark(#EDF0FF,#1B1730);--lav:#A2A5FF;--bg:light-dark(#F4F3FB,#141218);--panel:light-dark(#fff,#1D1A24);--ink:light-dark(#17151F,#F1EFFA);--soft:light-dark(#57546A,#B3AFC4);--line:light-dark(#DCD9EA,#34303F);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.big{font-family:"PP Formula",Impact,sans-serif;font-weight:900;text-transform:uppercase;line-height:.95;margin:0;letter-spacing:.005em}
+.eb{font-weight:700;font-size:12px;text-transform:uppercase;color:var(--ac);letter-spacing:.02em;display:flex;align-items:center;gap:12px}
+.eb .ct{background:var(--panel);color:var(--ac);border-radius:999px;padding:5px 11px}
+.w{max-width:1200px;margin:0 auto;padding:0 20px}
+a{color:inherit}
+/* boutons, comme PressStyle des apps */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border-radius:999px;font:600 17px Geist,sans-serif;text-decoration:none;border:0;cursor:pointer;transition:transform .26s cubic-bezier(.3,1.6,.5,1),opacity .2s,box-shadow .3s}
+.btn:active{transform:scale(.96);opacity:.78;transition-duration:.08s}
+.pri{background:var(--ac);color:#fff;box-shadow:0 12px 28px -10px color-mix(in srgb,var(--ac) 70%,transparent)}
+.pri:hover{box-shadow:0 18px 36px -12px color-mix(in srgb,var(--ac) 80%,transparent);transform:translateY(-2px)}
+.sec{background:var(--panel);color:var(--ink)}
+.btn svg{width:20px;height:20px}
+:focus-visible{outline:3px solid var(--lav);outline-offset:3px}
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:20;color:#fff;transition:color .35s}nav.ink{color:var(--ac)}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none}
+.brand .star{width:44px;height:36px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}.brand:hover .star{transform:rotate(-12deg) scale(1.08)}
+nav .l{display:flex;gap:6px}
+nav .l a{text-decoration:none;font:900 20px/1 "PP Formula",sans-serif;text-transform:uppercase;letter-spacing:.01em;padding:10px 14px;border-radius:999px;transition:background .2s}
+nav .l a:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+/* fond dégradé granuleux */
+.mesh{position:absolute;inset:0;overflow:hidden;z-index:0;background:var(--mist)}
+.mesh i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.85;animation:drift 18s ease-in-out infinite alternate}
+.mesh i:nth-child(1){width:60vw;height:60vw;left:-15vw;top:-20vw;background:#7b5cff}
+.mesh i:nth-child(2){width:50vw;height:50vw;right:-10vw;top:-5vw;background:var(--lav);animation-duration:22s}
+.mesh i:nth-child(3){width:45vw;height:45vw;left:30vw;bottom:-25vw;background:#c58bff;animation-duration:26s}
+.mesh::after{content:"";position:absolute;inset:0;background:var(--grain);mix-blend-mode:overlay;opacity:.5}
+@keyframes drift{to{transform:translate(8vw,6vw) scale(1.15)}}
+/* hero */
+.hero{position:relative;overflow:hidden;padding-top:68px}.hero .mesh{background:#5231CE}.hero .mesh i:nth-child(2){opacity:.55}
+.hero .w{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center;padding-top:56px;padding-bottom:96px}
+.hero h1{font-size:clamp(64px,10vw,140px);color:#fff;margin:18px 0 22px;text-shadow:0 2px 30px #3a1fa833}
+.hero h1 span{display:inline-block;transform:translateY(110%);opacity:0;animation:up .8s cubic-bezier(.2,.9,.2,1) forwards}
+.hero .eb{color:#fff}.hero .eb .ct{background:#ffffff33;color:#fff;backdrop-filter:blur(8px)}
+.hero p{font-size:20px;font-weight:500;color:#fff;max-width:30ch;margin:0 0 30px;opacity:0;animation:fade .8s .7s forwards}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;opacity:0;animation:fade .8s .85s forwards}
+.hero .sec{background:#ffffffd9}
+@keyframes up{to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.stage{position:relative;perspective:1200px;opacity:0;animation:fade 1s .4s forwards}
+.vid{aspect-ratio:16/10;border-radius:32px;background:#ffffff26;border:1px solid #ffffff59;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 40px 80px -30px #2a128a88;position:relative;overflow:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1);transform-style:preserve-3d;cursor:pointer}
+.vid .pl{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;color:#fff;text-align:center}
+.vid .pb{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 0 #ffffff80;animation:pulse 2.4s infinite}
+.vid .pb svg{width:34px;height:34px;margin-left:5px;fill:var(--ac)}
+.vid .pl b{font:900 34px/1 "PP Formula",sans-serif;text-transform:uppercase}
+.vid .pl small{font-size:14px;opacity:.85}
+@keyframes pulse{70%{box-shadow:0 0 0 22px #ffffff00}100%{box-shadow:0 0 0 0 #ffffff00}}
+.vid .tl{position:absolute;left:20px;right:20px;bottom:18px;display:flex;gap:8px}
+.vid .tl span{flex:1;font-size:12px;font-weight:600;color:#fff;padding-top:10px;border-top:3px solid #ffffff59}
+.vid .tl span:first-child{border-color:#fff}
+.ico{position:absolute;width:104px;height:104px;filter:drop-shadow(0 18px 24px #2a128a55);animation:bob 5s ease-in-out infinite;z-index:2}
+.ico img{width:100%;height:100%}
+.ico.a{left:-34px;bottom:-30px}.ico.b{right:-26px;top:-34px;animation-delay:-2.5s;width:88px;height:88px}
+@keyframes bob{50%{transform:translateY(-14px) rotate(-4deg)}}
+/* sections apps */
+section{padding:110px 0}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
+.app.rev .txt{order:2}
+.app h2{font-size:clamp(52px,7vw,96px);margin:16px 0 14px}
+.app .lead{font-size:20px;font-weight:600;margin:0 0 10px}
+.app .desc{color:var(--soft);max-width:44ch;margin:0 0 28px}
+.app .row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.app .meta{font-size:14px;color:var(--soft)}
+.app .head{display:flex;align-items:center;gap:16px}
+.app .head img{width:64px;height:64px}
+.demo{position:relative;background:var(--mist);border-radius:40px;aspect-ratio:1/1.05;overflow:hidden;display:grid;place-items:center;touch-action:pan-y}
+.demo .hint{position:absolute;top:20px;left:0;right:0;text-align:center;font-size:13px;font-weight:600;color:var(--ac)}
+/* swipy deck */
+.deck{position:relative;width:62%;aspect-ratio:3/4}
+.card{position:absolute;inset:0;border-radius:26px;border:6px solid #fff;background:#ddd center/cover;box-shadow:0 24px 50px -20px #2a128a66;transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s;cursor:grab;user-select:none}
+.card:active{cursor:grabbing}
+.card .tag{position:absolute;top:18px;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;background:#fff}
+.card .tk{left:18px;color:#2c8a4b}.card .tj{right:18px;color:#c0264a}
+.acts{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:8px;border-radius:999px;background:#ffffffcc;backdrop-filter:blur(14px);box-shadow:0 10px 30px -12px #2a128a55}
+.acts button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Geist,sans-serif;color:#17151F;padding:6px 14px;cursor:pointer;border-radius:999px;transition:transform .2s}
+.acts button:active{transform:scale(.9)}
+.acts i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:20px}
+.acts .j i{background:#ffe3ea;color:#c0264a}.acts .k i{background:#e4e0ff;color:#5231CE}
+.score{position:absolute;top:20px;right:20px;background:#fff;color:#17151F;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+/* picky demo */
+.pk{position:relative;width:100%;height:100%;cursor:crosshair}
+.pk canvas{width:100%;height:100%;display:block;object-fit:cover}
+.reticle{position:absolute;width:56px;height:56px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 1px #0003,0 8px 20px #0005;transform:translate(-50%,-50%);pointer-events:none;transition:left .08s,top .08s}
+.swatch{position:absolute;left:20px;right:20px;bottom:20px;background:var(--panel);border-radius:26px;padding:12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;box-shadow:0 20px 40px -18px #0006}
+.swatch .c{aspect-ratio:1;border-radius:18px;transition:background .15s}
+.swatch .n{font-weight:700;font-size:12px;text-transform:uppercase;color:var(--ac)}
+.swatch .hx{font-size:clamp(36px,5vw,54px);display:flex;align-items:center;gap:10px}
+.swatch .v{font-size:13px;color:var(--soft)}
+.copy{margin-left:auto;font:600 13px Geist,sans-serif;border:0;border-radius:999px;padding:8px 14px;background:var(--mist);color:var(--ac);cursor:pointer}
+/* installation */
+.inst{background:var(--panel);border-radius:48px;padding:64px clamp(20px,5vw,64px)}
+.inst h2{font-size:clamp(48px,7vw,96px);margin:16px 0 8px}
+.inst .sub{color:var(--soft);margin:0 0 36px;max-width:56ch}
+.tabs{display:inline-flex;background:var(--mist);border-radius:999px;padding:6px;gap:4px;position:relative;flex-wrap:wrap}
+.tabs button{position:relative;z-index:1;border:0;background:none;font:600 15px Geist,sans-serif;color:var(--ink);padding:12px 20px;border-radius:999px;cursor:pointer;min-height:44px;transition:color .3s}
+.tabs button[aria-selected=true]{color:#fff}
+.tabs .pill{position:absolute;top:6px;bottom:6px;border-radius:999px;background:var(--ac);transition:left .45s cubic-bezier(.3,1.3,.5,1),width .45s cubic-bezier(.3,1.3,.5,1)}
+.panes{margin-top:36px;display:grid}
+.pane{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:start;visibility:hidden;opacity:0;transition:opacity .4s}
+.pane.on{visibility:visible;opacity:1}
+.pane ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.pane li{counter-increment:s;display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line);opacity:0;transform:translateX(-14px)}
+.pane.on li{animation:fade .5s forwards}
+.pane li::before{content:counter(s,decimal-leading-zero);font:900 30px/1 "PP Formula",sans-serif;color:var(--ac)}
+.pane li b{display:block}
+.pane li span{color:var(--soft);font-size:15px}
+.side{background:var(--mist);border-radius:32px;padding:28px;position:relative;overflow:hidden}
+.side .big{font-size:56px;color:var(--ac)}
+.side p{margin:8px 0 20px;color:var(--soft)}
+.faq{margin-top:56px}.faq h3{font-size:clamp(36px,5vw,56px);margin:12px 0 20px}
+.faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;padding:18px 44px 18px 0;font-weight:600;position:relative;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:6px;top:50%;transform:translateY(-50%);font:900 30px/1 "PP Formula",sans-serif;color:var(--ac);transition:transform .3s}
+.faq details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+.faq details p{margin:0 0 18px;color:var(--soft);max-width:70ch;animation:fade .35s}
+/* semaine */
+.week{position:relative;overflow:hidden;color:#fff}
+.week .mesh{background:#5231CE}
+.week .mesh i{opacity:.7}
+.week .w{position:relative;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:64px;align-items:center;padding-block:100px}
+.week h2{font-size:clamp(52px,7vw,104px);margin:16px 0 18px}
+.week .eb{color:#fff}
+.week p{max-width:52ch;margin:0;opacity:.92}
+.ring{position:relative;width:260px;height:260px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .d{position:absolute;inset:0;display:grid;place-items:center;align-content:center;text-align:center}
+.ring .d b{font:900 96px/1 "PP Formula",sans-serif}
+.ring .d small{font-size:13px;font-weight:600;opacity:.85}
+/* curieux */
+.cur{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.cur h2{font-size:clamp(44px,6vw,80px)}
+.cur p{color:var(--soft);margin:8px 0 0}
+footer{border-top:1px solid var(--line);padding:28px 0;font-size:14px;color:var(--soft)}
+footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.rv{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.9,.2,1),transform .9s cubic-bezier(.2,.9,.2,1)}
+.rv.in{opacity:1;transform:none}
+.note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;background:#17151F;color:#fff;font-size:13px;padding:8px 16px;border-radius:999px;max-width:calc(100% - 24px);text-align:center}
+@media(max-width:900px){.hero .w,.app,.pane,.week .w{grid-template-columns:minmax(0,1fr)}.app.rev .txt{order:0}.hero .w{padding-bottom:72px;gap:48px}section{padding:72px 0}nav .l a:not(:last-child){display:none}.ring{width:200px;height:200px}.ring .d b{font-size:72px}.ico{width:76px;height:76px}.vid{aspect-ratio:4/3.4}.vid .pl small{display:none}.demo .hint{display:none}.ico.b{width:64px;height:64px}.ico.a{left:-8px;top:-34px;bottom:auto}.ico.b{right:-6px;top:auto;bottom:-30px}.vid .tl{bottom:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<nav><div class="w"><a class="brand" href="#top" aria-label="vidzystudio, haut de page"><svg class="star" viewBox="150 230 800 650" fill="currentColor" aria-hidden="true"><path d="M406.246 816.844L394.624 767.545C372.322 767.191 354.2 761.644 342.54 750.854C319.793 729.803 316.069 682.907 331.262 626.865C321.198 616.112 310.173 609.063 296.501 604.268C270.892 678.039 274.64 744.364 313.635 783.379C336.468 806.224 368.668 816.985 406.246 816.844Z"/><path d="M687.395 672.684C629.635 730.435 565.627 772.492 505.687 795.799L519.257 732.335C560.173 710.984 602.337 679.977 639.827 639.452C746.654 523.972 775.066 374.93 729.397 332.666C696.115 301.867 611.573 315.173 526.813 369.351C522.084 359.664 518.24 349.432 515.393 338.752L514.43 335.141C626.036 260.104 741.247 241.913 798.196 298.892C870.81 371.545 821.203 538.897 687.395 672.684Z"/><path d="M470.753 258.099C466.097 240.634 441.312 240.634 436.655 258.099L407.619 367.007C392.045 425.42 346.42 471.045 288.007 486.619L179.099 515.655C161.634 520.312 161.634 545.096 179.099 549.753L282.556 577.336C343.855 593.68 390.813 643.014 404.114 705.044L436.452 855.859C440.439 874.452 466.97 874.452 470.956 855.859L499.994 720.437C514.967 650.609 572.263 597.76 643.071 588.467L655.644 586.817C679.497 551.827 696.497 517.081 706.735 485.297L636.992 476.144C569.202 467.247 513.474 418.333 495.86 352.269L470.753 258.099Z"/><path d="M831.83 502.4C823.789 523.248 813.001 545.101 799.442 567.259L934.652 550.198C955.116 547.513 955.116 517.896 934.652 515.21L831.83 502.4Z"/></svg></a><div class="l"><a href="#swipy">Swipy</a><a href="#picky">Picky</a><a href="#installer">Installer</a><a href="https://github.com/vidzystudio/apps">GitHub</a></div></div></nav>
+
+<header class="hero" id="top" data-dark>
+ <div class="mesh"><i></i><i></i><i></i></div>
+ <div class="w">
+  <div>
+   <div class="eb">Vidzystudio / Apps <span class="ct">02 apps</span></div>
+   <h1 id="t">Mes apps sur ton iPhone</h1>
+   <p>Gratuites, sans pub, faites pour le kiff. Une vidéo, deux étapes, et c'est installé.</p>
+   <div class="ctas"><a class="btn sec" href="#installer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Installer</a></div>
+  </div>
+  <div class="stage">
+   <div class="vid" id="vid" role="img" aria-label="Emplacement de la vidéo tuto">
+    <div class="pl"><div class="pb"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div><b>Le tuto en 2 minutes</b><small>Vidéo motion design · bientôt</small></div>
+    <div class="tl"><span>1 · Installer SideStore</span><span>2 · Ajouter mes apps</span></div>
+   </div>
+   <div class="ico a"><img src="assets/swipy.png" alt="Swipy"></div>
+   <div class="ico b"><img src="assets/picky.png" alt="Picky"></div>
+  </div>
+ </div>
+</header>
+
+<section id="swipy"><div class="w app">
+ <div class="txt rv">
+  <div class="head"><img src="assets/swipy.png" alt=""><div class="eb">Swipy <span class="ct">01 / 02</span></div></div>
+  <h2>Trie ta galerie d'un geste</h2>
+  <p class="lead">Jusqu'à 20 photos au hasard, une petite série à la fois.</p>
+  <p class="desc">Glisse à gauche pour jeter, à droite pour garder, vers le haut pour ranger dans un album. Rien n'est supprimé sans la confirmation d'iOS, et tout reste sur ton iPhone.</p>
+  <div class="row"><a class="btn pri" href="sidestore://install?url=https://raw.githubusercontent.com/vidzystudio/apps/main/ipa/Swipy-1.0.12.ipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Installer Swipy</a><span class="meta">v1.0.12 · 7 Mo · iOS 17+</span></div>
+ </div>
+ <div class="demo rv" id="sw">
+  <div class="hint">Essaie : glisse la photo</div>
+  <div class="score" id="sc">0 gardée · 0 jetée</div>
+  <div class="deck" id="deck"></div>
+  <div class="acts"><button class="j" id="bj"><i>✕</i>Jeter</button><button class="k" id="bk"><i>✓</i>Garder</button></div>
+ </div>
+</div></section>
+
+<section id="picky" style="padding-top:0"><div class="w app rev">
+ <div class="txt rv">
+  <div class="head"><img src="assets/picky.png" alt=""><div class="eb">Picky <span class="ct">02 / 02</span></div></div>
+  <h2>La vraie couleur de tout</h2>
+  <p class="lead">Vise n'importe quoi : Picky lit sa couleur et te donne son code.</p>
+  <p class="desc">Hex, nom, RGB et HSL. Copie le code en un geste ou envoie la carte couleur sur ton Mac par AirDrop.</p>
+  <div class="row"><a class="btn pri" href="sidestore://install?url=https://raw.githubusercontent.com/vidzystudio/apps/main/ipa/Picky-1.0.ipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Installer Picky</a><span class="meta">v1.0 · 6 Mo · iOS 17+</span></div>
+ </div>
+ <div class="demo rv">
+  <div class="pk" id="pk"><canvas id="cv" width="720" height="756"></canvas><div class="reticle" id="ret"></div>
+   <div class="hint" style="color:#fff;text-shadow:0 1px 8px #0006">Essaie : promène ton doigt sur la photo</div>
+   <div class="swatch"><div class="c" id="sc2"></div><div><div class="n" id="nm">Lavande</div><div class="hx big"><span id="hx">#A2A5FF</span><button class="copy" id="cp">Copier</button></div><div class="v" id="vv">RGB 162, 165, 255</div></div></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="installer" style="padding-top:0"><div class="w">
+ <div class="inst rv">
+  <div class="eb">Installation <span class="ct">2 temps</span></div>
+  <h2>Comment installer</h2>
+  <p class="sub">La première partie se fait une seule fois, avec un ordi. Ensuite, tout se passe sur ton iPhone, en un tap.</p>
+  <div class="tabs" role="tablist" id="tabs"><span class="pill" id="pill"></span><button role="tab" aria-selected="true" data-i="0">1 · SideStore, une fois</button><button role="tab" aria-selected="false" data-i="1">2 · Mes apps, un tap</button></div>
+  <div class="panes">
+   <div class="pane on">
+    <ol>
+     <li><div><b>Installe WireGuard</b><span>Gratuit, sur l'App Store. C'est lui qui fait le lien avec SideStore.</span></div></li>
+     <li><div><b>Branche ton iPhone à l'ordi</b><span>Télécharge iloader sur Mac ou Windows, puis connecte ton compte Apple.</span></div></li>
+     <li><div><b>Installe SideStore</b><span>Un bouton dans iloader. Sur l'iPhone, fais confiance au profil et active le Mode développeur.</span></div></li>
+     <li><div><b>Ouvre SideStore</b><span>Connecte-toi, allume WireGuard en Wi-Fi, puis touche « 7 DAYS ».</span></div></li>
+    </ol>
+    <div class="side"><div class="big">20 min</div><p>Une seule fois. Si un message d'erreur s'affiche, la réponse est juste en dessous.</p><a class="btn sec" href="#aide">Si ça bloque</a></div>
+   </div>
+   <div class="pane">
+    <ol>
+     <li><div><b>Wi-Fi et WireGuard allumés</b><span>Sur l'iPhone, comme pour le « 7 DAYS ».</span></div></li>
+     <li><div><b>Touche « Ajouter mes apps »</b><span>Ma liste d'apps s'ajoute toute seule dans SideStore.</span></div></li>
+     <li><div><b>Installe Swipy ou Picky</b><span>Un bouton à côté de chaque app. C'est fini.</span></div></li>
+    </ol>
+    <div class="side"><div class="big">1 tap</div><p>À ouvrir depuis ton iPhone, une fois SideStore en place.</p><a class="btn pri" href="sidestore://source?url=https://raw.githubusercontent.com/vidzystudio/apps/main/source.json">Ajouter mes apps</a></div>
+   </div>
+  </div>
+  <div class="faq" id="aide"><div class="eb">Aide <span class="ct">Si ça bloque</span></div><h3>Les messages d'erreur</h3><details><summary>« ADI provisioning » ou « pending ADI session » à la connexion</summary><p>Arrête de réessayer. Dans SideStore, va dans Settings > User Customizations et choisis le serveur Anisette « jkcoxson » (Auto Rotation désactivé). Fais Remote Server Sync > Fetch > Save as Overrides, puis Reset adi.pb. Ferme SideStore, rouvre-le et reconnecte-toi.</p></details><details><summary>« There was a bad response from the server »</summary><p>Le serveur Anisette choisi est en panne. Passe à « jkcoxson », ou à « SideStore (.zip) » s'il ne répond pas, puis refais Fetch, Save as Overrides et Reset adi.pb.</p></details><details><summary>« Could not determine this device UDID »</summary><p>Le fichier d'appairage manque. Rebranche l'iPhone à l'ordi, ouvre iloader, puis gestion des fichiers d'appairage > SideStore > Remplacer. Ferme et rouvre SideStore.</p></details><details><summary>« No Wi-Fi interface satisfied »</summary><p>Il faut le Wi-Fi allumé et connecté, pas la 4G ou la 5G, et WireGuard allumé. Coupe le Relais privé iCloud si tu l'utilises.</p></details><details><summary>Je touche « 7 DAYS » et il ne se passe rien</summary><p>Un petit chargement sans message, c'est que ça a marché. Le compteur reste à 7 jours parce que SideStore vient d'être signé.</p></details><details><summary>« Maximum number of installed apps »</summary><p>Avec un compte Apple gratuit, c'est 3 apps maximum, SideStore compris. Supprime une app installée depuis Xcode ou un autre outil pour libérer une place.</p></details></div>
+ </div>
+</div></section>
+
+<div class="week" id="wk" data-dark>
+ <div class="mesh"><i></i><i></i><i></i></div>
+ <div class="w">
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff33" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" style="transition:stroke-dashoffset 2s cubic-bezier(.2,.9,.2,1)"/></svg><div class="d"><b id="dn">0</b><small>jours restants</small></div></div>
+  <div>
+   <div class="eb">Rappel <span class="ct" style="background:#ffffff33;color:#fff">Chaque semaine</span></div>
+   <h2>Un refresh par semaine</h2>
+   <p>Apple limite les apps gratuites à 7 jours. Une fois par semaine, ouvre SideStore avec le Wi-Fi et WireGuard, puis My Apps et Refresh All. Quelques secondes, et tes données restent. Oublié ? L'app ne s'ouvre plus, mais rien n'est perdu.</p>
+  </div>
+ </div>
+</div>
+
+<section><div class="w cur rv">
+ <div><h2>Curieux du code ?</h2><p>Les apps, la liste SideStore et les fichiers d'installation sont sur GitHub.</p></div>
+ <a class="btn pri" href="https://github.com/vidzystudio">Voir sur GitHub</a>
+</div></section>
+
+<footer><div class="w"><span>Fait par Yanis · vidzystudio</span><span>apps.vidzy.fr</span></div></footer>
+
+<script>
+{
+const R=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// titre mot par mot
+const t=document.getElementById('t');t.innerHTML=t.textContent.split(' ').map((w,i)=>`<span style="animation-delay:${.15+i*.09}s">${w}</span>`).join(' ');
+// parallaxe vidéo
+const st=document.querySelector('.stage'),vid=document.getElementById('vid');
+st.addEventListener('pointermove',e=>{if(R)return;const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;vid.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`});
+st.addEventListener('pointerleave',()=>vid.style.transform='');
+// couleur du header selon le fond
+const nv=document.querySelector('nav'),dk=[...document.querySelectorAll('[data-dark]')];function hc(){const y=34;nv.classList.toggle('ink',!dk.some(d=>{const r=d.getBoundingClientRect();return r.top<=y&&r.bottom>=y}))}addEventListener('scroll',hc,{passive:true});hc();
+// apparitions
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+// Swipy
+const P=["assets/tidy0.jpg","assets/tidy1.jpg","assets/tidy2.jpg"],deck=document.getElementById('deck'),sc=document.getElementById('sc');let n=0,k=0,j=0;
+function add(){const c=document.createElement('div');c.className='card';c.style.backgroundImage=`url(${P[n++%3]})`;c.innerHTML='<span class="tag tk">Garder</span><span class="tag tj">Jeter</span>';c.style.transform='scale(.92) translateY(18px)';deck.prepend(c);requestAnimationFrame(()=>lay());drag(c)}
+function lay(){[...deck.children].reverse().forEach((c,i)=>{if(!c.dataset.out)c.style.transform=i?`scale(${1-i*.05}) translateY(${i*16}px) rotate(${i%2?3:-3}deg)`:''})}
+function out(c,d){c.dataset.out=1;c.style.transition='transform .55s cubic-bezier(.3,.8,.3,1),opacity .55s';c.style.transform=`translateX(${d*140}%) rotate(${d*24}deg)`;c.style.opacity=0;d>0?k++:j++;sc.textContent=`${k} gardée${k>1?'s':''} · ${j} jetée${j>1?'s':''}`;setTimeout(()=>c.remove(),560);add()}
+function top(){return [...deck.children].filter(c=>!c.dataset.out).pop()}
+function drag(c){let x0=null,dx=0;c.addEventListener('pointerdown',e=>{if(c!==top())return;x0=e.clientX;c.setPointerCapture(e.pointerId);c.style.transition='none'});
+c.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;c.querySelector('.tk').style.opacity=Math.max(0,dx/90);c.querySelector('.tj').style.opacity=Math.max(0,-dx/90)});
+const up=()=>{if(x0===null)return;x0=null;c.style.transition='';if(Math.abs(dx)>90)out(c,Math.sign(dx));else{c.style.transform='';c.querySelectorAll('.tag').forEach(t=>t.style.opacity=0)}dx=0};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
+for(let i=0;i<3;i++)add();
+document.getElementById('bk').onclick=()=>out(top(),1);document.getElementById('bj').onclick=()=>out(top(),-1);
+// Picky
+const cv=document.getElementById('cv'),cx=cv.getContext('2d',{willReadFrequently:true}),im=new Image(),ret=document.getElementById('ret'),pk=document.getElementById('pk');
+const N=[["Rouge",[200,30,50]],["Rose",[230,90,160]],["Fuchsia",[200,30,140]],["Brique",[126,62,49]],["Orange",[235,130,40]],["Ocre",[200,150,70]],["Sable",[225,205,170]],["Jaune",[240,210,60]],["Vert",[60,140,70]],["Olive",[110,120,50]],["Turquoise",[40,180,180]],["Bleu ciel",[150,200,235]],["Bleu",[40,90,190]],["Marine",[25,35,80]],["Lavande",[162,165,255]],["Violet",[82,49,206]],["Blanc",[245,245,245]],["Gris",[128,128,128]],["Noir",[20,20,24]],["Brun",[90,60,40]]];
+const hex=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+function pick(px,py){const r=pk.getBoundingClientRect(),x=Math.max(0,Math.min(r.width-1,px)),y=Math.max(0,Math.min(r.height-1,py));ret.style.left=x+'px';ret.style.top=y+'px';const d=cx.getImageData(Math.floor(x/r.width*cv.width),Math.floor(y/r.height*cv.height),1,1).data,a=[d[0],d[1],d[2]];let b=N[0],bd=1e9;for(const q of N){const dd=(q[1][0]-a[0])**2+(q[1][1]-a[1])**2+(q[1][2]-a[2])**2;if(dd<bd){bd=dd;b=q}}
+document.getElementById('sc2').style.background=hex(a);ret.style.background=hex(a);document.getElementById('hx').textContent=hex(a);document.getElementById('nm').textContent=b[0];document.getElementById('vv').textContent=`RGB ${a.join(', ')}`}
+im.onload=()=>{const s=Math.max(cv.width/im.width,cv.height/im.height),w=im.width*s,h=im.height*s;cx.drawImage(im,(cv.width-w)/2,(cv.height-h)/2,w,h);const r=pk.getBoundingClientRect();pick(r.width*.18,r.height*.22)};im.src=P[0];
+pk.addEventListener('pointermove',e=>{const r=pk.getBoundingClientRect();pick(e.clientX-r.left,e.clientY-r.top)});
+pk.addEventListener('pointerdown',e=>{const r=pk.getBoundingClientRect();pick(e.clientX-r.left,e.clientY-r.top)});
+document.getElementById('cp').onclick=e=>{e.stopPropagation();navigator.clipboard?.writeText(document.getElementById('hx').textContent).then(()=>{e.target.textContent='Copié';setTimeout(()=>e.target.textContent='Copier',1200)}).catch(()=>{})};
+// onglets
+const tabs=[...document.querySelectorAll('#tabs button')],panes=[...document.querySelectorAll('.pane')],pill=document.getElementById('pill');
+function sel(i){tabs.forEach((b,k)=>b.setAttribute('aria-selected',k==i));panes.forEach((p,k)=>{p.classList.toggle('on',k==i);p.querySelectorAll('li').forEach((l,m)=>l.style.animationDelay=(m*.08)+'s')});const b=tabs[i];pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px'}
+tabs.forEach((b,i)=>b.onclick=()=>sel(i));sel(0);addEventListener('resize',()=>sel(tabs.findIndex(b=>b.getAttribute('aria-selected')=='true')));
+// anneau 7 jours
+const wk=new IntersectionObserver(es=>{if(es[0].isIntersecting){wk.disconnect();document.getElementById('arc').style.strokeDashoffset=0;let d=0;const dn=document.getElementById('dn'),it=setInterval(()=>{dn.textContent=++d;if(d>=7)clearInterval(it)},R?0:240)}},{threshold:.4});wk.observe(document.getElementById('wk'));
+}
+</script>
+</body>
+</html>

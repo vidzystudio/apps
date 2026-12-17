@@ -9,7 +9,7 @@ Des petites apps iOS faites pour le kiff, gratuites et sans pub, à installer av
 
 ## Installer
 
-1. Installe SideStore une fois sur ton iPhone (tuto vidéo : _lien vidi.fr à venir_).
+1. Installe SideStore une fois sur ton iPhone (tuto et étapes : [apps.vidzy.fr](https://apps.vidzy.fr)).
 2. Dans SideStore, onglet **Sources**, touche **+** et colle cette adresse :
 
 ```
