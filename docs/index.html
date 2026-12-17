@@ -76,7 +76,7 @@ nav .l a:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 @keyframes up{to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .stage{position:relative;perspective:1200px;opacity:0;animation:fade 1s .4s forwards}
-.vid{aspect-ratio:16/10;border-radius:32px;background:#ffffff26;border:1px solid #ffffff59;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 40px 80px -30px #2a128a88;position:relative;overflow:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1);transform-style:preserve-3d;cursor:pointer}
+.vid{aspect-ratio:16/9;border-radius:32px;background:#ffffff26;border:1px solid #ffffff59;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 40px 80px -30px #2a128a88;position:relative;overflow:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1);transform-style:preserve-3d;cursor:pointer}
 .vid .pl{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;color:#fff;text-align:center}
 .vid .pb{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 0 #ffffff80;animation:pulse 2.4s infinite}
 .vid .pb svg{width:34px;height:34px;margin-left:5px;fill:var(--ac)}
@@ -85,7 +85,17 @@ nav .l a:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 @keyframes pulse{70%{box-shadow:0 0 0 22px #ffffff00}100%{box-shadow:0 0 0 0 #ffffff00}}
 .vid .tl{position:absolute;left:20px;right:20px;bottom:18px;display:flex;gap:8px}
 .vid .tl span{flex:1;font-size:12px;font-weight:600;color:#fff;padding-top:10px;border-top:3px solid #ffffff59}
-.vid .tl span:first-child{border-color:#fff}
+.vid .tl button{flex:1;text-align:left;font:600 12px Geist,sans-serif;color:#fff;padding:10px 0 0;border:0;border-top:3px solid #ffffff59;background:none;cursor:pointer}
+.vid .tl button.cur{border-color:#fff}
+.vid .po{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;opacity:.35;filter:blur(18px)}
+.stage:has(.vid.on) .ico{opacity:0;transition:opacity .3s}
+@media(max-width:600px){.vid.on .tl button{font-size:10px}.vid .pl{gap:10px;padding-bottom:44px}.vid .pl b{font-size:24px}.vid .pl small{display:none}.vid .pb{width:64px;height:64px}.vid .pb svg{width:24px;height:24px}}
+@media(min-width:601px){.ico.a{bottom:auto;top:-30px}}
+.vid .pl{border:0;background:none;width:100%;cursor:pointer;font:inherit}
+.vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#F4F3FB;display:none}
+.vid.on video{display:block}.vid.on .pl,.vid.on .po{display:none}.vid.on{cursor:auto}
+.vid.on .tl{top:12px;bottom:auto;left:12px;right:12px;padding:4px 12px 8px;border-radius:14px;background:#17151Fb3;opacity:0;transition:opacity .3s}
+.vid.on:hover .tl,.vid.on.pz .tl{opacity:1}
 .ico{position:absolute;width:104px;height:104px;filter:drop-shadow(0 18px 24px #2a128a55);animation:bob 5s ease-in-out infinite;z-index:2}
 .ico img{width:100%;height:100%}
 .ico.a{left:-34px;bottom:-30px}.ico.b{right:-26px;top:-34px;animation-delay:-2.5s;width:88px;height:88px}
@@ -196,9 +206,11 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
    <div class="ctas"><a class="btn sec" href="#installer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Installer</a></div>
   </div>
   <div class="stage">
-   <div class="vid" id="vid" role="img" aria-label="Emplacement de la vidéo tuto">
-    <div class="pl"><div class="pb"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div><b>Le tuto en 2 minutes</b><small>Vidéo motion design · bientôt</small></div>
-    <div class="tl"><span>1 · Installer SideStore</span><span>2 · Ajouter mes apps</span></div>
+   <div class="vid" id="vid">
+    <img class="po" src="assets/tuto-poster.jpg" alt="">
+    <button class="pl" type="button" aria-label="Lancer le tuto vidéo"><div class="pb"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div><b>Le tuto en 3 minutes</b><small>Vidéo sous-titrée · 3 min 10</small></button>
+    <video preload="none" playsinline controls poster="assets/tuto-poster.jpg"><source src="assets/tuto.mp4" type="video/mp4"></video>
+    <div class="tl"><button type="button" data-t="36.8">1 · Installer SideStore</button><button type="button" data-t="135.8">2 · Ajouter mes apps</button><button type="button" data-t="160.8">3 · Le refresh</button></div>
    </div>
    <div class="ico a"><img src="assets/swipy.png" alt="Swipy"></div>
    <div class="ico b"><img src="assets/picky.png" alt="Picky"></div>
@@ -298,8 +310,14 @@ if(seen||R){end()}else{lv.addEventListener('ended',end);lv.addEventListener('err
 const t=document.getElementById('t');t.innerHTML=t.textContent.split(' ').map((w,i)=>`<span style="animation-delay:${.15+i*.09}s">${w}</span>`).join(' ');
 // parallaxe vidéo
 const st=document.querySelector('.stage'),vid=document.getElementById('vid');
-st.addEventListener('pointermove',e=>{if(R||e.pointerType!=='mouse')return;const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;vid.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`});
+st.addEventListener('pointermove',e=>{if(R||e.pointerType!=='mouse'||vid.classList.contains('on'))return;const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;vid.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`});
 st.addEventListener('pointerleave',()=>vid.style.transform='');
+{const v=vid.querySelector('video'),cs=[...vid.querySelectorAll('.tl button')];
+const go=t=>{vid.style.transform='';vid.classList.add('on');if(t!=null){const set=()=>{v.currentTime=t};v.readyState>0?set():v.addEventListener('loadedmetadata',set,{once:true})}v.play().catch(()=>{})};
+vid.querySelector('.pl').addEventListener('click',()=>go(null));
+cs.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();go(+b.dataset.t)}));
+const mark=()=>{const t=v.currentTime;let k=0;cs.forEach((b,i)=>{if(t>=+b.dataset.t)k=i});cs.forEach((b,i)=>b.classList.toggle('cur',i===k))};mark();
+v.addEventListener('timeupdate',mark);v.addEventListener('pause',()=>vid.classList.add('pz'));v.addEventListener('play',()=>vid.classList.remove('pz'));}
 // couleur du header selon le fond
 const nv=document.querySelector('nav'),dk=[...document.querySelectorAll('[data-dark]')];function hc(){const y=34;nv.classList.toggle('sc',scrollY>8);nv.classList.toggle('ink',!dk.some(d=>{const r=d.getBoundingClientRect();return r.top<=y&&r.bottom>=y}))}addEventListener('scroll',hc,{passive:true});hc();
 // apparitions
