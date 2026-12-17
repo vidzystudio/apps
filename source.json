@@ -38,7 +38,7 @@
       "developerName": "vidzystudio",
       "subtitle": "Attrape les couleurs avec ta caméra",
       "localizedDescription": "Vise un objet, Picky te donne sa couleur : code hex, nom, RGB et HSL. Copie le code en un geste ou envoie l'image sur ton Mac par AirDrop.",
-      "iconURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/icons/picky.png",
+      "iconURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/icons/picky-2.png",
       "tintColor": "#5231CE",
       "category": "photo-video",
       "versions": [
