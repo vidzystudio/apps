@@ -1,0 +1,65 @@
+{
+  "name": "vidzystudio",
+  "identifier": "fr.vidzy.source",
+  "subtitle": "Les petites apps iOS de vidzystudio",
+  "description": "Des apps faites pour le kiff, gratuites et sans pub.",
+  "tintColor": "#5231CE",
+  "apps": [
+    {
+      "name": "Swipy",
+      "bundleIdentifier": "fr.vidzy.folio.local",
+      "developerName": "vidzystudio",
+      "subtitle": "Trie ta galerie façon Tinder",
+      "localizedDescription": "Glisse à gauche pour jeter, à droite pour garder, vers le bas pour ranger dans un album. Rien n'est supprimé sans la confirmation d'iOS. Tout reste sur ton iPhone.",
+      "iconURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/icons/swipy.png",
+      "tintColor": "#5231CE",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "1.0.12",
+          "date": "2026-12-17",
+          "localizedDescription": "Première version partagée.",
+          "downloadURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/ipa/Swipy-1.0.12.ipa",
+          "size": 7329163,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSPhotoLibraryUsageDescription": "Swipy affiche tes photos et vidéos au hasard. Tu peux confirmer les ajouts aux albums et les suppressions après vérification.",
+          "NSPhotoLibraryAddUsageDescription": "Swipy ajoute les photos et vidéos choisies aux albums que tu valides."
+        }
+      }
+    },
+    {
+      "name": "Picky",
+      "bundleIdentifier": "com.yanis.teinte",
+      "developerName": "vidzystudio",
+      "subtitle": "Attrape les couleurs avec ta caméra",
+      "localizedDescription": "Vise un objet, Picky te donne sa couleur : code hex, nom, RGB et HSL. Copie le code en un geste ou envoie l'image sur ton Mac par AirDrop.",
+      "iconURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/icons/picky.png",
+      "tintColor": "#5231CE",
+      "category": "photo-video",
+      "versions": [
+        {
+          "version": "1.0",
+          "date": "2026-12-17",
+          "localizedDescription": "Première version partagée.",
+          "downloadURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/ipa/Picky-1.0.ipa",
+          "size": 5959839,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Picky utilise la caméra pour reconnaître la couleur des objets que tu vises.",
+          "NSPhotoLibraryAddUsageDescription": "Picky enregistre l'image de ta couleur dans ta galerie."
+        }
+      }
+    }
+  ],
+  "news": [],
+  "iconURL": "https://raw.githubusercontent.com/vidzystudio/apps/main/icons/swipy.png"
+}
