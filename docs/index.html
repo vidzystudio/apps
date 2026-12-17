@@ -35,7 +35,7 @@ a{color:inherit}
 .btn svg{width:20px;height:20px}
 :focus-visible{outline:3px solid var(--lav);outline-offset:3px}
 #ld{position:fixed;inset:0;z-index:100;background:#5231CE;display:grid;place-items:center;transition:opacity .6s ease,visibility .6s}
-#ld video{width:150px;height:150px;mix-blend-mode:lighten}
+#ld img{width:150px;height:150px;display:block}
 #ld.out{opacity:0;visibility:hidden}
 html.loading body{overflow:hidden}
 html.loading .hero h1 span,html.loading .hero p,html.loading .hero .ctas,html.loading .stage{animation-play-state:paused}
@@ -235,7 +235,7 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<div id="ld" aria-hidden="true"><video muted playsinline autoplay preload="auto"><source src="assets/loader.mp4" type="video/mp4"></video></div>
+<div id="ld" aria-hidden="true"><img alt="" width="150" height="150"></div>
 <script>document.documentElement.classList.add('loading')</script>
 <nav><div class="nb" aria-hidden="true"><i></i><i></i><i></i></div><div class="w"><a class="brand" href="#top" aria-label="vidzystudio, haut de page"><svg class="star" viewBox="150 230 800 650" fill="currentColor" aria-hidden="true"><path d="M406.246 816.844L394.624 767.545C372.322 767.191 354.2 761.644 342.54 750.854C319.793 729.803 316.069 682.907 331.262 626.865C321.198 616.112 310.173 609.063 296.501 604.268C270.892 678.039 274.64 744.364 313.635 783.379C336.468 806.224 368.668 816.985 406.246 816.844Z"/><path d="M687.395 672.684C629.635 730.435 565.627 772.492 505.687 795.799L519.257 732.335C560.173 710.984 602.337 679.977 639.827 639.452C746.654 523.972 775.066 374.93 729.397 332.666C696.115 301.867 611.573 315.173 526.813 369.351C522.084 359.664 518.24 349.432 515.393 338.752L514.43 335.141C626.036 260.104 741.247 241.913 798.196 298.892C870.81 371.545 821.203 538.897 687.395 672.684Z"/><path d="M470.753 258.099C466.097 240.634 441.312 240.634 436.655 258.099L407.619 367.007C392.045 425.42 346.42 471.045 288.007 486.619L179.099 515.655C161.634 520.312 161.634 545.096 179.099 549.753L282.556 577.336C343.855 593.68 390.813 643.014 404.114 705.044L436.452 855.859C440.439 874.452 466.97 874.452 470.956 855.859L499.994 720.437C514.967 650.609 572.263 597.76 643.071 588.467L655.644 586.817C679.497 551.827 696.497 517.081 706.735 485.297L636.992 476.144C569.202 467.247 513.474 418.333 495.86 352.269L470.753 258.099Z"/><path d="M831.83 502.4C823.789 523.248 813.001 545.101 799.442 567.259L934.652 550.198C955.116 547.513 955.116 517.896 934.652 515.21L831.83 502.4Z"/></svg></a><div class="l"><a href="#swipy">Swipy</a><a href="#picky">Picky</a><a href="#installer">Installer</a><a href="https://github.com/vidzystudio/apps">GitHub</a></div></div></nav>
 
@@ -353,10 +353,10 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 {
 const R=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // loader
-{const ld=document.getElementById('ld'),lv=ld.querySelector('video');let done=false;
+{const ld=document.getElementById('ld'),li=ld.querySelector('img');let done=false;
 const end=()=>{if(done)return;done=true;ld.classList.add('out');document.documentElement.classList.remove('loading');try{sessionStorage.setItem('vz-ld','1')}catch(e){}};
 let seen=false;try{seen=sessionStorage.getItem('vz-ld')}catch(e){}
-if(seen||R){end()}else{lv.addEventListener('ended',end);lv.addEventListener('error',end);setTimeout(end,6000);lv.play?.().catch(end)}}
+if(seen||R){end()}else{li.addEventListener('load',()=>setTimeout(end,4600),{once:true});li.addEventListener('error',end);setTimeout(end,6500);li.src='assets/loader.webp'}}
 // titre mot par mot
 const t=document.getElementById('t');t.innerHTML=t.textContent.split(' ').map((w,i)=>`<span style="animation-delay:${.15+i*.09}s">${w}</span>`).join(' ');
 // parallaxe vidéo
