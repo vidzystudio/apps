@@ -41,6 +41,15 @@ html.loading body{overflow:hidden}
 html.loading .hero h1 span,html.loading .hero p,html.loading .hero .ctas,html.loading .stage{animation-play-state:paused}
 /* nav */
 nav{position:fixed;top:0;left:0;right:0;z-index:20;color:#fff;transition:color .35s}nav.ink{color:var(--ac)}
+nav .w{position:relative;z-index:1}
+.nb{position:absolute;left:0;right:0;top:0;height:120px;pointer-events:none;opacity:0;transition:opacity .4s}
+nav.sc .nb{opacity:1}
+.nb i{position:absolute;inset:0}
+.nb i:nth-child(1){backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);mask:linear-gradient(#000 40%,#0000 100%);-webkit-mask:linear-gradient(#000 40%,#0000 100%)}
+.nb i:nth-child(2){backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);mask:linear-gradient(#000 25%,#0000 75%);-webkit-mask:linear-gradient(#000 25%,#0000 75%)}
+.nb i:nth-child(3){backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);mask:linear-gradient(#000 10%,#0000 55%);-webkit-mask:linear-gradient(#000 10%,#0000 55%)}
+.nb::after{content:"";position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,#3a1fa8 45%,transparent),transparent);transition:background .35s}
+nav.ink .nb::after{background:linear-gradient(color-mix(in srgb,var(--bg) 75%,transparent),transparent)}
 nav .w{display:flex;align-items:center;justify-content:space-between;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none}
 .brand .star{width:44px;height:36px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}.brand:hover .star{transform:rotate(-12deg) scale(1.08)}
@@ -175,7 +184,7 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <body>
 <div id="ld" aria-hidden="true"><video muted playsinline autoplay preload="auto"><source src="assets/loader.mp4" type="video/mp4"></video></div>
 <script>document.documentElement.classList.add('loading')</script>
-<nav><div class="w"><a class="brand" href="#top" aria-label="vidzystudio, haut de page"><svg class="star" viewBox="150 230 800 650" fill="currentColor" aria-hidden="true"><path d="M406.246 816.844L394.624 767.545C372.322 767.191 354.2 761.644 342.54 750.854C319.793 729.803 316.069 682.907 331.262 626.865C321.198 616.112 310.173 609.063 296.501 604.268C270.892 678.039 274.64 744.364 313.635 783.379C336.468 806.224 368.668 816.985 406.246 816.844Z"/><path d="M687.395 672.684C629.635 730.435 565.627 772.492 505.687 795.799L519.257 732.335C560.173 710.984 602.337 679.977 639.827 639.452C746.654 523.972 775.066 374.93 729.397 332.666C696.115 301.867 611.573 315.173 526.813 369.351C522.084 359.664 518.24 349.432 515.393 338.752L514.43 335.141C626.036 260.104 741.247 241.913 798.196 298.892C870.81 371.545 821.203 538.897 687.395 672.684Z"/><path d="M470.753 258.099C466.097 240.634 441.312 240.634 436.655 258.099L407.619 367.007C392.045 425.42 346.42 471.045 288.007 486.619L179.099 515.655C161.634 520.312 161.634 545.096 179.099 549.753L282.556 577.336C343.855 593.68 390.813 643.014 404.114 705.044L436.452 855.859C440.439 874.452 466.97 874.452 470.956 855.859L499.994 720.437C514.967 650.609 572.263 597.76 643.071 588.467L655.644 586.817C679.497 551.827 696.497 517.081 706.735 485.297L636.992 476.144C569.202 467.247 513.474 418.333 495.86 352.269L470.753 258.099Z"/><path d="M831.83 502.4C823.789 523.248 813.001 545.101 799.442 567.259L934.652 550.198C955.116 547.513 955.116 517.896 934.652 515.21L831.83 502.4Z"/></svg></a><div class="l"><a href="#swipy">Swipy</a><a href="#picky">Picky</a><a href="#installer">Installer</a><a href="https://github.com/vidzystudio/apps">GitHub</a></div></div></nav>
+<nav><div class="nb" aria-hidden="true"><i></i><i></i><i></i></div><div class="w"><a class="brand" href="#top" aria-label="vidzystudio, haut de page"><svg class="star" viewBox="150 230 800 650" fill="currentColor" aria-hidden="true"><path d="M406.246 816.844L394.624 767.545C372.322 767.191 354.2 761.644 342.54 750.854C319.793 729.803 316.069 682.907 331.262 626.865C321.198 616.112 310.173 609.063 296.501 604.268C270.892 678.039 274.64 744.364 313.635 783.379C336.468 806.224 368.668 816.985 406.246 816.844Z"/><path d="M687.395 672.684C629.635 730.435 565.627 772.492 505.687 795.799L519.257 732.335C560.173 710.984 602.337 679.977 639.827 639.452C746.654 523.972 775.066 374.93 729.397 332.666C696.115 301.867 611.573 315.173 526.813 369.351C522.084 359.664 518.24 349.432 515.393 338.752L514.43 335.141C626.036 260.104 741.247 241.913 798.196 298.892C870.81 371.545 821.203 538.897 687.395 672.684Z"/><path d="M470.753 258.099C466.097 240.634 441.312 240.634 436.655 258.099L407.619 367.007C392.045 425.42 346.42 471.045 288.007 486.619L179.099 515.655C161.634 520.312 161.634 545.096 179.099 549.753L282.556 577.336C343.855 593.68 390.813 643.014 404.114 705.044L436.452 855.859C440.439 874.452 466.97 874.452 470.956 855.859L499.994 720.437C514.967 650.609 572.263 597.76 643.071 588.467L655.644 586.817C679.497 551.827 696.497 517.081 706.735 485.297L636.992 476.144C569.202 467.247 513.474 418.333 495.86 352.269L470.753 258.099Z"/><path d="M831.83 502.4C823.789 523.248 813.001 545.101 799.442 567.259L934.652 550.198C955.116 547.513 955.116 517.896 934.652 515.21L831.83 502.4Z"/></svg></a><div class="l"><a href="#swipy">Swipy</a><a href="#picky">Picky</a><a href="#installer">Installer</a><a href="https://github.com/vidzystudio/apps">GitHub</a></div></div></nav>
 
 <header class="hero" id="top" data-dark>
  <div class="mesh"><i></i><i></i><i></i></div>
@@ -292,7 +301,7 @@ const st=document.querySelector('.stage'),vid=document.getElementById('vid');
 st.addEventListener('pointermove',e=>{if(R||e.pointerType!=='mouse')return;const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;vid.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`});
 st.addEventListener('pointerleave',()=>vid.style.transform='');
 // couleur du header selon le fond
-const nv=document.querySelector('nav'),dk=[...document.querySelectorAll('[data-dark]')];function hc(){const y=34;nv.classList.toggle('ink',!dk.some(d=>{const r=d.getBoundingClientRect();return r.top<=y&&r.bottom>=y}))}addEventListener('scroll',hc,{passive:true});hc();
+const nv=document.querySelector('nav'),dk=[...document.querySelectorAll('[data-dark]')];function hc(){const y=34;nv.classList.toggle('sc',scrollY>8);nv.classList.toggle('ink',!dk.some(d=>{const r=d.getBoundingClientRect();return r.top<=y&&r.bottom>=y}))}addEventListener('scroll',hc,{passive:true});hc();
 // apparitions
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
