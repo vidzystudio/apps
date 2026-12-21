@@ -18,6 +18,7 @@
 @font-face{font-family:"PP Formula";src:url(assets/ppformula-condensed-black.woff2) format("woff2");font-weight:900;font-display:swap}
 :root{color-scheme:light;--ac:light-dark(#5231CE,#8670DB);--bg:light-dark(#F4F3FB,#141218);--ink:light-dark(#17151F,#F1EFFA);--soft:light-dark(#57546A,#B3AFC4);--line:light-dark(#DCD9EA,#34303F);--mist:light-dark(#EDF0FF,#1B1730);--panel:light-dark(#fff,#1D1A24);--lav:#A2A5FF;--ok:light-dark(#1E9E6A,#4CD39A);
 --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
 html.dark{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background .35s,color .35s}
@@ -78,7 +79,7 @@ nav .w{position:relative;display:flex;align-items:center;justify-content:space-b
 .pills button.on b{background:#ffffff33;color:#fff}
 .pills .ind{position:absolute;top:5px;bottom:5px;border-radius:999px;background:var(--ac);transition:left .45s cubic-bezier(.3,1.3,.5,1),width .45s cubic-bezier(.3,1.3,.5,1)}
 /* bento */
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;align-content:start}
 .card{position:relative;grid-column:span 2;background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:26px;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);overflow:hidden;opacity:0;transform:translateY(30px) scale(.97);transition:transform .45s cubic-bezier(.3,1.4,.5,1),box-shadow .35s,opacity .35s,border-color .3s;box-shadow:0 3px 12px #5231CE12}
 .card.in{opacity:1;transform:none}
 .card.big{grid-column:span 3;min-height:420px}
@@ -234,11 +235,31 @@ cards.forEach(c=>io.observe(c));
 // filtres
 const pills=document.getElementById('pills'),ind=pills.querySelector('.ind');
 const place=b=>{ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px'};
+let busy=false;
 pills.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ if(busy||b.classList.contains('on'))return;busy=true;
  pills.querySelector('.on').classList.remove('on');b.classList.add('on');place(b);
- const f=b.dataset.f;let k=0;
- cards.forEach(c=>{const show=f==='all'||c.dataset.p===f;c.classList.remove('in');
-  if(show){c.classList.remove('hide');const d=k++*80;requestAnimationFrame(()=>setTimeout(()=>c.classList.add('in'),30+d))}else c.classList.add('hide')});
+ const f=b.dataset.f,want=c=>f==='all'||c.dataset.p===f;
+ const out=cards.filter(c=>!c.classList.contains('hide')&&!want(c));
+ const stay=cards.filter(c=>!c.classList.contains('hide')&&want(c));
+ const inn=cards.filter(c=>c.classList.contains('hide')&&want(c));
+ const grid=document.getElementById('grid');
+ const h0=grid.offsetHeight;grid.style.height=h0+'px';
+ out.forEach(c=>{c.style.transition='opacity .22s,transform .22s';c.style.opacity='0';c.style.transform='scale(.96)'});
+ setTimeout(()=>{
+  const first=new Map(stay.map(c=>[c,c.getBoundingClientRect()]));
+  out.forEach(c=>{c.classList.add('hide');c.classList.remove('in');c.style.cssText=''});
+  inn.forEach(c=>{c.classList.remove('in');c.classList.remove('hide')});
+  stay.forEach(c=>{const a=first.get(c),z=c.getBoundingClientRect();
+   c.style.transition='none';c.style.transform=`translate(${a.left-z.left}px,${a.top-z.top}px)`});
+  grid.style.height='';const h1=grid.offsetHeight;grid.style.height=h0+'px';grid.offsetWidth;grid.style.transition='height .55s cubic-bezier(.3,1,.5,1)';grid.style.height=h1+'px';
+  grid.offsetWidth;
+  setTimeout(()=>{
+   stay.forEach(c=>{c.style.transition='transform .55s cubic-bezier(.3,1.15,.5,1)';c.style.transform=''});
+   inn.forEach((c,k)=>setTimeout(()=>c.classList.add('in'),120+k*70));
+   setTimeout(()=>{stay.forEach(c=>c.style.cssText='');grid.style.transition='';grid.style.height='';busy=false},620);
+  },16);
+ },out.length?230:0);
 });
 addEventListener('load',()=>place(pills.querySelector('.on')));addEventListener('resize',()=>place(pills.querySelector('.on')));
 </script>
