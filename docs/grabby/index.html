@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grabby · Colle un lien. Récupère le fichier.</title>
+<meta name="description" content="Grabby, l'app gratuite pour Mac et PC qui transforme n'importe quel lien vidéo en MP4, MP3, WAV, GIF… Colle. On gère le reste.">
+<meta name="theme-color" content="#F7F6FC">
+<link rel="icon" href="assets/grabby-icone.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"GrabbyTitres";src:url(../assets/ppformula-condensed-black.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Geist";src:url(assets/Geist-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:"Geist";src:url(assets/Geist-SemiBold.ttf);font-weight:600;font-display:swap}
+@font-face{font-family:"Geist";src:url(assets/Geist-Bold.ttf);font-weight:700;font-display:swap}
+
+:root{
+  --violet:#5231CE;--violet2:#7B5CFF;--lav:#A2A5FF;--paper:#EEF1FD;
+  --bg:#F7F6FC;--surface:#fff;--surface2:#F1EFF9;--line:#E6E3F0;
+  --ink:#14121C;--soft:#6B6780;--accent:#5231CE;--mist:#EDF0FF;
+  --ok:#1E9E6A;--okbg:#E3F6EC;--halo:rgba(162,165,255,.55);
+  --tileOn:#5231CE;--tileOnT:#fff;
+  --shadow:0 1px 0 rgba(20,18,28,.04),0 18px 50px -18px rgba(82,49,206,.28);
+  --r:22px;
+}
+html.dark{
+  --bg:#0E0C16;--surface:rgba(255,255,255,.045);--surface2:rgba(255,255,255,.07);--line:rgba(255,255,255,.09);
+  --ink:#F3F1FA;--soft:#9C97B3;--accent:#8670DB;--mist:#1B1730;
+  --ok:#4CD39A;--okbg:rgba(76,211,154,.14);--halo:rgba(82,49,206,.6);
+  --tileOn:#EDF0FF;--tileOnT:#5231CE;
+  --shadow:0 1px 0 rgba(255,255,255,.04),0 24px 60px -20px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{font-family:Geist,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background .4s,color .4s}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.t{font-family:GrabbyTitres,Impact,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.005em;line-height:.92;padding-top:.1em}
+.t em{font-style:normal;color:var(--accent)}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+kbd{font-family:Geist;font-weight:600;font-size:.8em;display:inline-flex;align-items:center;justify-content:center;min-width:1.9em;height:1.9em;padding:0 .45em;border-radius:.5em;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+
+/* ---------- icône ---------- */
+.appicon{display:inline-block;border-radius:22.5%;overflow:hidden;flex:none;box-shadow:0 6px 18px -6px rgba(82,49,206,.55)}
+.appicon svg{display:block;width:100%;height:100%}
+
+/* ---------- boutons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:15.5px;padding:14px 22px;border-radius:16px;transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,background .2s;white-space:nowrap;position:relative}
+.btn:active{transform:scale(.97)}
+.btn .i{font-size:19px}
+.bp{background:linear-gradient(135deg,var(--violet),var(--violet2));color:#fff;box-shadow:0 12px 26px -10px rgba(123,92,255,.75)}
+.bp:hover{transform:translateY(-2px);box-shadow:0 18px 34px -12px rgba(123,92,255,.85)}
+.bs{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.bs:hover{transform:translateY(-2px);border-color:var(--lav)}
+.btn small{display:block;font-weight:400;font-size:12px;opacity:.75;line-height:1.1}
+.btn .two{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.btn.soon{opacity:.75}
+.tag{position:absolute;top:-9px;right:-8px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:99px;background:var(--mist);color:var(--accent);border:1px solid var(--line)}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:6px;padding:7px 7px 7px 14px;border-radius:99px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(20,18,28,.35);width:max-content;max-width:calc(100% - 24px)}
+nav .lg{display:flex;align-items:center;gap:9px;font-size:24px;margin-right:14px}
+nav .lg .appicon{width:28px;height:28px;border-radius:8px}
+nav .ln{display:flex;gap:2px}
+nav .ln a{font-size:14px;font-weight:600;color:var(--soft);padding:8px 13px;border-radius:99px;transition:.2s}
+nav .ln a:hover{color:var(--ink);background:var(--surface2)}
+nav .btn{padding:10px 16px;font-size:14px;border-radius:99px}
+#mode{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;color:var(--soft)}
+#mode:hover{background:var(--surface2);color:var(--ink)}
+#mode .i{font-size:18px}
+
+/* ---------- hero ---------- */
+header{position:relative;padding:140px 0 60px;overflow:hidden}
+.halo{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;background:var(--halo)}
+header .halo.a{width:720px;height:520px;left:50%;top:260px;transform:translateX(-50%)}
+header .halo.b{width:340px;height:340px;right:-80px;top:40px;opacity:.5}
+.hero-tx{text-align:center;position:relative}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;padding:7px 14px 7px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--soft);margin-bottom:26px}
+.pill b{background:var(--mist);color:var(--accent);padding:3px 9px;border-radius:99px;font-size:12px}
+h1.t{font-size:clamp(64px,11vw,156px);line-height:1.02}
+h1 .w{display:inline-block;opacity:0;transform:translateY(40px) rotate(4deg);animation:up .9s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.sub{max-width:600px;margin:22px auto 0;font-size:19px;color:var(--soft)}
+.dl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.meta{margin-top:16px;font-size:13px;color:var(--soft);display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+.meta .i{color:var(--ok)}
+
+/* ---------- fenêtre app (démo) ---------- */
+.stage{position:relative;margin:70px auto 0;max-width:880px;perspective:1600px}
+.win{text-align:left;position:relative;border-radius:20px;background:var(--bg);border:1px solid var(--line);box-shadow:0 50px 120px -40px rgba(82,49,206,.45),0 20px 40px -20px rgba(20,18,28,.25);overflow:hidden;transform:rotateX(8deg);transform-origin:50% 0;transition:transform 1.2s cubic-bezier(.2,1,.3,1)}
+.win.flat{transform:none}
+html.dark .win{background:#0E0C16;box-shadow:0 50px 120px -30px rgba(82,49,206,.55),0 0 0 1px rgba(255,255,255,.04)}
+.wbar{display:flex;align-items:center;gap:8px;padding:14px 16px;position:relative}
+.dots{display:flex;gap:8px}.dots i{width:12px;height:12px;border-radius:50%;background:#FF5F57}.dots i:nth-child(2){background:#FEBC2E}.dots i:nth-child(3){background:#28C840}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:99px;background:var(--surface2);border:1px solid var(--line)}
+.tabs span{font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:99px;color:var(--soft);display:flex;align-items:center;gap:6px;transition:.3s}
+.tabs span.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(20,18,28,.1)}
+html.dark .tabs span.on{background:rgba(255,255,255,.1)}
+.tabs .n{background:var(--violet);color:#fff;font-size:10px;border-radius:99px;padding:1px 6px;display:none}
+.wbody{position:relative;height:440px;padding:10px 44px 40px;overflow:hidden}
+.wbody .halo{width:460px;height:260px;left:50%;top:40%;transform:translate(-50%,-50%);opacity:.75}
+.wt{font-size:58px;text-align:center;position:relative;transition:.5s}
+.cap{position:relative;display:flex;align-items:center;gap:10px;margin:22px auto 0;max-width:600px;height:60px;padding:0 8px 0 20px;border-radius:99px;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow);transition:.35s}
+html.dark .cap{background:#17141f}
+.cap.glow{border-color:var(--lav);box-shadow:0 0 0 6px color-mix(in srgb,var(--lav) 25%,transparent),var(--shadow)}
+.cap>.i{font-size:20px;color:var(--soft)}
+.cap input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.cap input::placeholder{color:var(--soft)}
+.cap button{height:44px;padding:0 18px;border-radius:99px;font-weight:600;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--violet),var(--violet2));display:flex;align-items:center;gap:8px}
+.hint{text-align:center;font-size:13px;color:var(--soft);margin-top:14px;position:relative}
+/* écran résultat */
+.scr{position:absolute;inset:10px 44px 40px;opacity:0;pointer-events:none;transform:translateY(16px);transition:.45s cubic-bezier(.2,1,.3,1)}
+.scr.on{opacity:1;pointer-events:auto;transform:none}
+.vcard{display:flex;gap:16px;align-items:center;padding:12px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.thumb{width:132px;height:76px;border-radius:12px;flex:none;position:relative;overflow:hidden;background:linear-gradient(135deg,#8C73FF,#2A1C74)}
+.thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(255,255,255,.35),transparent 50%)}
+.thumb .du{position:absolute;right:6px;bottom:6px;font-size:10.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px;z-index:1}
+.vcard b{display:block;font-size:16px;line-height:1.25}
+.vcard .src{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:6px;margin-top:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--mist);color:var(--accent)}
+.sk{border-radius:8px;background:linear-gradient(90deg,var(--surface2) 30%,var(--line) 50%,var(--surface2) 70%);background-size:300% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:18px 0 9px}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tile{height:66px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.25s cubic-bezier(.3,1.5,.5,1)}
+.tile .t{font-size:26px;padding-top:.12em}
+.tile small{font-size:10.5px;color:var(--soft);font-weight:600}
+.tile.on{background:var(--tileOn);color:var(--tileOnT);border-color:transparent;transform:translateY(-3px);box-shadow:0 12px 24px -12px rgba(82,49,206,.7)}
+.tile.on small{color:inherit;opacity:.75}
+.qual{display:flex;justify-content:space-between;gap:6px;padding:6px;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}
+.qual span{flex:1;text-align:center;font-size:13px;font-weight:600;padding:7px 0;border-radius:10px;color:var(--soft)}
+.qual span.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(20,18,28,.12)}
+html.dark .qual span.on{background:rgba(255,255,255,.1)}
+.dock{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dock .w8{font-size:13px;color:var(--soft)}
+.dock .w8 b{color:var(--ink)}
+.dock .btn{padding:12px 18px;font-size:14px}
+/* billet */
+.ticket{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);position:relative;margin-bottom:10px}
+.ring{width:52px;height:52px;flex:none;position:relative;display:grid;place-items:center}
+.ring>svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .bgc{stroke:var(--line)}
+.ring .fg{stroke:url(#gr);stroke-linecap:round;stroke-dasharray:138;stroke-dashoffset:138;transition:stroke-dashoffset .25s linear}
+.ring b{font-size:12px}
+.ring .ok{position:absolute;inset:0;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;transform:scale(0);transition:.4s cubic-bezier(.3,1.7,.5,1)}
+.ring .ok .i{font-size:24px;stroke-width:3}
+.ticket.done .ring .ok{transform:scale(1)}
+.ticket .tx{flex:1;min-width:0}
+.ticket .tx b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket .tx span{font-size:12.5px;color:var(--soft)}
+.ticket .fmt{font-size:22px}
+.ticket.ghost{opacity:.55;box-shadow:none}
+.ready{display:flex;align-items:center;gap:14px;margin-top:18px;padding:16px 18px;border-radius:18px;border:1.5px dashed var(--lav);background:color-mix(in srgb,var(--mist) 70%,transparent);opacity:0;transform:translateY(10px);transition:.45s cubic-bezier(.2,1.4,.4,1)}
+.ready.on{opacity:1;transform:none}
+.file{width:46px;height:56px;border-radius:9px;background:linear-gradient(135deg,var(--violet),var(--violet2));color:#fff;display:grid;place-items:center;font-size:14px;box-shadow:0 10px 20px -10px rgba(82,49,206,.8);animation:wig 2.2s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
+.ready b{display:block}
+.ready span{font-size:13px;color:var(--soft)}
+.toast{position:absolute;top:56px;right:16px;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;transform:translateX(130%);transition:.5s cubic-bezier(.2,1.3,.4,1);z-index:3}
+html.dark .toast{background:#1d1a27}
+.toast.on{transform:none}
+.toast .appicon{width:30px;height:30px;border-radius:8px}
+.toast b{display:block;font-size:13px}
+.toast span{color:var(--soft);font-size:12px}
+.demo-note{text-align:center;font-size:12.5px;color:var(--soft);margin-top:18px}
+
+/* ---------- plateformes ---------- */
+.marq{margin-top:90px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marq .row{display:flex;gap:12px;width:max-content;animation:mq 38s linear infinite}
+.marq .row.r2{animation-direction:reverse;animation-duration:44s;margin-top:12px}
+.marq span{font-weight:600;font-size:15px;padding:11px 18px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.marq span.hl{color:var(--accent);background:var(--mist);border-color:transparent}
+@keyframes mq{to{transform:translateX(-50%)}}
+.marq-l{text-align:center;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:18px}
+
+/* ---------- bandes ---------- */
+section{position:relative;padding:130px 0}
+section.white{background:var(--surface)}
+html.dark section.white{background:#12101b}
+section.vio{background:linear-gradient(160deg,var(--violet),#3B1FA8);color:#fff;overflow:hidden}
+section.vio .t em{color:var(--lav)}
+section.vio p{color:rgba(255,255,255,.78)}
+.feat{display:grid;grid-template-columns:1fr 1.1fr;gap:70px;align-items:center}
+.feat.rev .tx{order:2}
+.ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--mist);color:var(--accent);font-size:26px;margin-bottom:22px}
+section.vio .ic{background:rgba(255,255,255,.14);color:#fff}
+h2.t{font-size:clamp(50px,6.6vw,92px);line-height:.98}
+.tx p{margin-top:20px;font-size:18px;color:var(--soft);max-width:470px}
+.center{text-align:center}
+.center .tx p,.center p.lead{margin-left:auto;margin-right:auto}
+p.lead{margin-top:20px;font-size:18px;color:var(--soft);max-width:560px}
+.reveal{opacity:0;transform:translateY(40px);transition:1s cubic-bezier(.2,1,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* formats */
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fbig{aspect-ratio:1.25;border-radius:var(--r);background:var(--bg);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:.35s cubic-bezier(.3,1.5,.5,1)}
+html.dark .fbig{background:rgba(255,255,255,.035)}
+.fbig .t{font-size:clamp(40px,4.4vw,60px)}
+.fbig small{font-size:13px;color:var(--soft);font-weight:600;display:flex;align-items:center;gap:6px}
+.fbig:hover{transform:translateY(-4px)}
+.fbig.on{background:var(--tileOn);color:var(--tileOnT);border-color:transparent;box-shadow:0 22px 40px -18px rgba(82,49,206,.7);transform:translateY(-6px) rotate(-1.5deg)}
+.fbig.on small{color:inherit;opacity:.8}
+.fdesc{margin-top:26px;padding:18px 20px;border-radius:18px;background:var(--bg);border:1px solid var(--line);font-size:15px;color:var(--soft);min-height:84px}
+html.dark .fdesc{background:rgba(255,255,255,.035)}
+.fdesc b{color:var(--ink)}
+
+/* qualité */
+.qbox{padding:30px;border-radius:28px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.qtop{display:flex;justify-content:space-between;align-items:flex-end}
+.qtop .t{font-size:84px;line-height:.85}
+.qtop .wt2{text-align:right;font-size:13px;color:var(--soft)}
+.qtop .wt2 b{display:block;font-size:28px;color:var(--ink);font-weight:700}
+.rng{position:relative;margin:34px 6px 10px;height:40px}
+.rng .tr{position:absolute;left:0;right:0;top:17px;height:6px;border-radius:9px;background:var(--surface2)}
+.rng .fill{position:absolute;left:0;top:17px;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--violet),var(--violet2));transition:width .3s cubic-bezier(.3,1.4,.5,1)}
+.rng .kn{position:absolute;top:6px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff;border:6px solid var(--violet);box-shadow:0 6px 14px -4px rgba(82,49,206,.7);transition:left .3s cubic-bezier(.3,1.4,.5,1);cursor:grab}
+.rng input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--soft)}
+.ticks span.on{color:var(--accent)}
+.qopts{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.qopts span{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;padding:9px 14px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
+.qopts .i{color:var(--accent)}
+
+/* file */
+.qstack{position:relative}
+.qstack .ticket{transition:.5s}
+.drag{display:flex;align-items:center;gap:14px;margin-top:16px}
+.finder{flex:1;height:120px;border-radius:18px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--soft);font-size:14px;font-weight:600;transition:.3s}
+.finder.hot{border-color:var(--lav);background:var(--mist);color:var(--accent)}
+.dragfile{width:58px;height:72px;border-radius:11px;background:linear-gradient(135deg,var(--violet),var(--violet2));color:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 14px 26px -12px rgba(82,49,206,.9);cursor:grab;user-select:none;touch-action:none;position:relative;z-index:2}
+.dragfile:active{cursor:grabbing}
+
+/* raccourci */
+.keys{display:flex;gap:14px;justify-content:center;margin-top:46px}
+.key{width:110px;height:110px;border-radius:24px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 0 rgba(0,0,0,.25);display:grid;place-items:center;font-size:46px;font-weight:600;transition:.12s}
+.key.dn{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.25);background:rgba(255,255,255,.22)}
+.keyhint{text-align:center;margin-top:24px;font-size:14px;opacity:.75}
+.menubar{max-width:520px;margin:50px auto 0;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);overflow:hidden}
+.mbt{display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:8px 16px;font-size:13px;font-weight:600;background:rgba(0,0,0,.15)}
+.mbt .appicon{width:18px;height:18px;border-radius:5px;box-shadow:none}
+.mini{padding:16px;display:flex;gap:10px;align-items:center;transform-origin:top right;transition:.45s cubic-bezier(.2,1.4,.4,1)}
+.mini.off{opacity:0;transform:scale(.9) translateY(-8px)}
+.mini .cap2{flex:1;height:44px;border-radius:99px;background:rgba(255,255,255,.14);display:flex;align-items:center;padding:0 16px;font-size:14px;color:rgba(255,255,255,.75);gap:8px}
+.mini .go{height:44px;padding:0 16px;border-radius:99px;background:#fff;color:var(--violet);font-weight:700;font-size:14px;display:flex;align-items:center}
+
+/* confidentialité */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:56px}
+.card{padding:28px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);text-align:left}
+.card .ic{width:46px;height:46px;font-size:22px;margin-bottom:18px}
+.card h3{font-size:34px}
+.card p{margin-top:10px;font-size:15px;color:var(--soft)}
+
+/* téléchargement */
+#telecharger{overflow:hidden}
+#telecharger .halo{width:700px;height:420px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.6}
+.bigicon{width:132px;height:132px;margin:0 auto 34px;display:block;animation:fl 5s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-12px) rotate(3deg)}}
+.plats{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:820px;margin:50px auto 0;position:relative}
+.plat{padding:30px;border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);text-align:left;position:relative;transition:.3s}
+html.dark .plat{background:#16131f}
+.plat.me{border-color:var(--lav);box-shadow:0 0 0 5px color-mix(in srgb,var(--lav) 22%,transparent),var(--shadow)}
+.plat .os{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;color:var(--soft)}
+.plat .os .i{font-size:26px;color:var(--ink)}
+.plat h3{font-size:56px;margin-top:14px}
+.plat ul{list-style:none;margin:16px 0 26px;font-size:14px;color:var(--soft)}
+.plat li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.plat li .i{color:var(--ok)}
+.plat .btn{width:100%;justify-content:center}
+.plat .you{position:absolute;top:18px;right:18px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:var(--mist);color:var(--accent);display:none}
+.plat.me .you{display:block}
+.vline{margin-top:26px;font-size:13px;color:var(--soft)}
+.vline a{color:var(--accent);font-weight:600}
+
+/* étapes d'installation */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:820px;margin:20px auto 0;text-align:left}
+.step{padding:18px;border-radius:18px;border:1px solid var(--line);font-size:14px;color:var(--soft)}
+.step b{display:block;color:var(--ink);font-size:15px;margin-bottom:3px}
+.step .n{font-family:GrabbyTitres;font-size:30px;color:var(--accent);line-height:1}
+
+/* faq */
+.faq{max-width:760px;margin:50px auto 0}
+details{border-bottom:1px solid var(--line);padding:20px 4px}
+summary{list-style:none;cursor:pointer;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary .i{transition:.3s;color:var(--soft);font-size:20px}
+details[open] summary .i{transform:rotate(45deg);color:var(--accent)}
+details p{margin-top:10px;color:var(--soft);font-size:15.5px}
+
+/* fenêtre email avant téléchargement (maquette, rien n'est envoyé) */
+#sheet{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(14,12,22,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:.3s}
+#sheet.on{opacity:1;pointer-events:auto}
+.sh{width:min(440px,calc(100% - 32px));padding:30px;border-radius:28px;background:var(--bg);border:1px solid var(--line);box-shadow:0 40px 100px -30px rgba(82,49,206,.6);text-align:center;transform:scale(.92) translateY(20px);transition:.45s cubic-bezier(.2,1.4,.4,1);position:relative}
+html.dark .sh{background:#15121f}
+#sheet.on .sh{transform:none}
+.sh .appicon{width:64px;height:64px;margin-bottom:14px}
+.sh h3{font-size:44px}
+.sh p{font-size:15px;color:var(--soft);margin-top:8px}
+.sh input[type=email]{width:100%;margin-top:20px;height:52px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);padding:0 16px;font:inherit;font-size:16px;color:var(--ink);outline:0;transition:.2s}
+.sh input[type=email]:focus{border-color:var(--lav);box-shadow:0 0 0 5px color-mix(in srgb,var(--lav) 25%,transparent)}
+.sh label{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:13.5px;color:var(--soft);margin-top:14px;cursor:pointer}
+.sh label input{margin-top:3px;accent-color:var(--violet);width:16px;height:16px;flex:none}
+.sh .btn{width:100%;justify-content:center;margin-top:18px}
+.sh .skip{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:var(--soft)}
+.sh .skip:hover{color:var(--accent)}
+.sh .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:99px;display:grid;place-items:center;color:var(--soft);font-size:20px}
+.sh .x:hover{background:var(--surface2)}
+.sh .done{display:none}.sh.ok .form{display:none}.sh.ok .done{display:block}
+.sh .legal{font-size:11.5px;color:var(--soft);opacity:.8;margin-top:14px}
+/* fin */
+#fin{padding:150px 0 120px;text-align:center;overflow:hidden}
+#fin h2{font-size:clamp(64px,10vw,140px)}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:13.5px;color:var(--soft)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+footer .lg{display:flex;align-items:center;gap:9px;font-size:22px;color:var(--ink)}
+footer .lg .appicon{width:24px;height:24px;border-radius:7px}
+footer nav2{display:flex;gap:18px}
+
+@media (max-width:900px){
+  nav .ln{display:none}
+  .feat{grid-template-columns:1fr;gap:44px}.feat.rev .tx{order:0}
+  .trio,.plats,.steps{grid-template-columns:1fr}
+  .wbody{padding:10px 18px 30px;height:470px}.scr{inset:10px 18px 30px}
+  .wt{font-size:40px}
+  .tiles{grid-template-columns:repeat(3,1fr)}
+  .tabs{display:none}
+  section{padding:90px 0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}h1 .w{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<!-- sprite d'icônes (traits façon SF Symbols) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#5231CE"/><stop offset="1" stop-color="#7B5CFF"/></linearGradient>
+    <symbol id="grabby" viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#5231CE"/>
+      <path d="M382.713 209.516C441.664 174.229 518.312 192.998 553.909 251.436L635.939 386.105C671.536 444.543 652.603 520.524 593.651 555.81L371.789 686C312.837 721.287 236.19 702.518 200.593 644.08L118.562 509.411C82.9656 450.973 101.899 374.993 160.851 339.706L382.713 209.516Z" fill="#A2A5FF"/>
+      <path fill-rule="evenodd" d="M660.655 260.607C747.955 245.348 831.205 303.132 846.599 389.672L882.073 589.102C897.466 675.642 839.174 758.168 751.873 773.427L464.471 823.663C377.17 838.922 293.919 781.137 278.526 694.597L243.052 495.167C227.659 408.627 285.952 326.102 373.252 310.842L660.655 260.607ZM498.265 434.267C489.626 430.985 479.872 432.565 472.735 438.401C465.598 444.237 462.179 453.428 463.785 462.46L497.232 650.494C498.839 659.526 505.222 667.004 513.943 670.068C522.663 673.133 532.374 671.31 539.36 665.297L680.708 543.651C687.52 537.788 690.729 528.812 689.163 520.006C687.596 511.199 681.484 503.853 673.06 500.654L498.265 434.267Z" fill="#EEF1FD"/>
+      <path d="M472.735 438.401C479.872 432.565 489.626 430.985 498.265 434.267L673.06 500.654C681.484 503.853 687.596 511.199 689.163 520.006C690.729 528.812 687.52 537.788 680.708 543.651L539.36 665.297C532.374 671.31 522.663 673.133 513.943 670.068C505.222 667.004 498.839 659.526 497.232 650.494L463.785 462.46C462.179 453.428 465.598 444.237 472.735 438.401Z" fill="#5231CE"/>
+      <circle cx="783.443" cy="285.478" r="107.5" fill="#A2A5FF"/>
+    </symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.9-3.1-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.4-1-2.4-3.7zM14.1 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.3l7.4-1v7.2H3zM11.3 4.2L21 2.8v8.7h-9.7zM3 12.4h7.4v7.2L3 18.6zM11.3 12.4H21v8.8l-9.7-1.4z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 10v4M22 12h0"/></symbol>
+    <symbol id="i-gif" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M9 10H7.5a1.5 1.5 0 0 0 0 3H9v-1.2M12 10v4M15 14v-4h2.5M15 12h2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+    <symbol id="i-cmd" viewBox="0 0 24 24"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 0 0 0-6z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-user-x" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 8l5 5M22 8l-5 5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></symbol>
+    <symbol id="i-cc" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
+  </defs>
+</svg>
+
+<nav>
+  <a class="lg t" href="#top"><span class="appicon"><svg><use href="#grabby"/></svg></span>Grabby</a>
+  <div class="ln"><a href="#formats">Formats</a><a href="#qualite">Qualité</a><a href="#file">File</a><a href="#raccourci">Raccourci</a><a href="#faq">Questions</a></div>
+  <button id="mode" aria-label="Changer de thème"><svg class="i"><use href="#i-moon"/></svg></button>
+  <a class="btn bp" href="#telecharger"><svg class="i"><use href="#i-arrow-down"/></svg>Télécharger</a>
+</nav>
+
+<header id="top">
+  <div class="halo b"></div><div class="halo a"></div>
+  <div class="wrap hero-tx">
+    <div class="pill"><b>Gratuit</b>Mac et PC · sans pub</div>
+    <h1 class="t"><span class="w">Colle.</span><br><span class="w" style="animation-delay:.12s">On gère</span> <span class="w" style="animation-delay:.24s;color:var(--accent)">le reste.</span></h1>
+    <p class="sub">Grabby transforme n'importe quel lien vidéo en fichier. YouTube, Instagram, TikTok et plus de 1000 sites, en MP4, MP3, WAV ou GIF. Un lien, un clic, c'est rangé.</p>
+    <div class="dl" data-dl></div>
+    <div class="meta"><span><svg class="i"><use href="#i-check"/></svg>Gratuit</span><span><svg class="i"><use href="#i-check"/></svg>Sans pub</span><span><svg class="i"><use href="#i-check"/></svg>Tout se passe sur ton ordi</span></div>
+
+    <div class="stage reveal" id="stage">
+      <div class="win" id="win">
+        <div class="wbar">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="tabs"><span class="on" id="tabC">Convertir</span><span id="tabF">File <em class="n" id="tabN">1</em></span><span>Historique</span></div>
+        </div>
+        <div class="toast" id="toast"><span class="appicon"><svg><use href="#grabby"/></svg></span><div><b>C'est prêt !</b><span>Rangé dans Téléchargements</span></div></div>
+        <div class="wbody">
+          <div class="halo"></div>
+          <!-- écran 1 : coller -->
+          <div class="scr on" id="s1">
+            <div style="height:40px"></div>
+            <div class="wt t">Colle. On gère<br>le reste.</div>
+            <form class="cap" id="cap" autocomplete="off">
+              <svg class="i"><use href="#i-link"/></svg>
+              <input id="url" placeholder="Colle un lien ici, essaie !" aria-label="Lien vidéo">
+              <button type="submit">Grabber<svg class="i"><use href="#i-arrow-down"/></svg></button>
+            </form>
+            <div class="hint">ou <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>G</kbd> depuis n'importe où</div>
+          </div>
+          <!-- écran 2 : format -->
+          <div class="scr" id="s2">
+            <div class="vcard">
+              <div class="thumb" id="th"><span class="du" id="du">3:42</span></div>
+              <div style="flex:1;min-width:0" id="vinfo">
+                <b id="vt">Coucher de soleil sur la côte basque</b>
+                <div class="src"><span class="chip" id="vp">YouTube</span><span id="vc">Vidzy Studio</span></div>
+              </div>
+            </div>
+            <div class="lbl">Format</div>
+            <div class="tiles" id="tiles">
+              <div class="tile on" data-f="MP4"><span class="t">MP4</span><small>Vidéo</small></div>
+              <div class="tile" data-f="MOV"><span class="t">MOV</span><small>Vidéo</small></div>
+              <div class="tile" data-f="MP3"><span class="t">MP3</span><small>Audio</small></div>
+              <div class="tile" data-f="WAV"><span class="t">WAV</span><small>Audio</small></div>
+              <div class="tile" data-f="M4A"><span class="t">M4A</span><small>Audio</small></div>
+              <div class="tile" data-f="GIF"><span class="t">GIF</span><small>Animé</small></div>
+            </div>
+            <div class="lbl">Qualité</div>
+            <div class="qual" id="qual"><span>480p</span><span>720p</span><span class="on">1080p</span><span>1440p</span><span>4K</span></div>
+            <div class="dock"><div class="w8">Poids estimé <b id="w8">≈ 86 Mo</b></div><button class="btn bp" id="go">Grabber en <span id="gof">MP4</span></button></div>
+          </div>
+          <!-- écran 3 : file -->
+          <div class="scr" id="s3">
+            <div style="height:12px"></div>
+            <div class="ticket" id="tk">
+              <div class="ring"><svg viewBox="0 0 52 52"><circle class="bgc" cx="26" cy="26" r="22"/><circle class="fg" id="rf" cx="26" cy="26" r="22"/></svg><b id="pc">0%</b><div class="ok"><svg class="i"><use href="#i-check"/></svg></div></div>
+              <div class="tx"><b id="tkt">Coucher de soleil sur la côte basque</b><span id="tks">Téléchargement · 1080p</span></div>
+              <div class="fmt t" id="tkf">MP4</div>
+            </div>
+            <div class="ticket ghost"><div class="ring"><svg viewBox="0 0 52 52"><circle class="bgc" cx="26" cy="26" r="22"/></svg><svg class="i" style="position:static;transform:none;width:18px;height:18px;color:var(--soft)"><use href="#i-clock"/></svg></div><div class="tx"><b>Session live · Paris</b><span>En attente</span></div><div class="fmt t">MP3</div></div>
+            <div class="ready" id="ready"><div class="file t" id="rfile">MP4</div><div><b>Glisse-le où tu veux.</b><span>Dans Premiere, CapCut, un mail… ou laisse-le dans Téléchargements.</span></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="demo-note">C'est une démo : rien n'est téléchargé ici. Colle n'importe quel lien pour voir.</p>
+    </div>
+  </div>
+
+  <div class="marq">
+    <div class="marq-l">Marche avec tes liens de</div>
+    <div class="row" id="m1"></div>
+    <div class="row r2" id="m2"></div>
+  </div>
+</header>
+
+<section class="white" id="formats">
+  <div class="wrap feat">
+    <div class="tx reveal">
+      <div class="ic"><svg class="i"><use href="#i-layers"/></svg></div>
+      <h2 class="t">Le bon format. <em>Du premier coup.</em></h2>
+      <p>La vidéo pour monter, le son pour écouter, le GIF pour rigoler. Tu choisis la tuile, Grabby s'occupe de la conversion. Clique pour voir.</p>
+    </div>
+    <div class="reveal">
+      <div class="fgrid" id="fgrid"></div>
+      <div class="fdesc" id="fdesc"></div>
+    </div>
+  </div>
+</section>
+
+<section id="qualite">
+  <div class="wrap feat rev">
+    <div class="tx reveal">
+      <div class="ic"><svg class="i"><use href="#i-sliders"/></svg></div>
+      <h2 class="t">Net. <em>Ou léger.</em></h2>
+      <p>Glisse le curseur : de 480p pour un message à 4K pour un montage. Tu vois le poids avant de lancer, pas de mauvaise surprise sur ton disque.</p>
+    </div>
+    <div class="qbox reveal">
+      <div class="qtop"><div class="t" id="qv">1080p</div><div class="wt2">Poids estimé<b id="qw">≈ 86 Mo</b>pour 3 min 42</div></div>
+      <div class="rng"><div class="tr"></div><div class="fill" id="qf"></div><div class="kn" id="qk"></div><input type="range" min="0" max="4" step="1" value="2" id="qr" aria-label="Qualité"></div>
+      <div class="ticks" id="qt"><span>480p</span><span>720p</span><span class="on">1080p</span><span>1440p</span><span>4K</span></div>
+      <div class="qopts"><span><svg class="i"><use href="#i-scissors"/></svg>Juste un extrait</span><span><svg class="i"><use href="#i-cc"/></svg>Sous-titres</span><span><svg class="i"><use href="#i-list"/></svg>Playlists entières</span><span><svg class="i"><use href="#i-wave"/></svg>Son normalisé</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="white" id="file">
+  <div class="wrap feat">
+    <div class="tx reveal">
+      <div class="ic"><svg class="i"><use href="#i-list"/></svg></div>
+      <h2 class="t">Enchaîne. <em>Il suit.</em></h2>
+      <p>Colle dix liens d'affilée, ils se rangent dans la file et partent les uns après les autres. Mets en pause, reprends, annule. Quand c'est fini, attrape le fichier et glisse-le directement où tu veux. Essaie avec le fichier violet.</p>
+    </div>
+    <div class="reveal">
+      <div class="qstack" id="qs"></div>
+      <div class="drag"><div class="dragfile t" id="df">MP4</div><div class="finder" id="fd">Dépose-le ici</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="vio" id="raccourci">
+  <div class="wrap center">
+    <div class="reveal">
+      <div class="ic" style="margin:0 auto 22px"><svg class="i"><use href="#i-cmd"/></svg></div>
+      <h2 class="t">Un lien copié ? <em>Trois touches.</em></h2>
+      <p class="lead" style="color:rgba(255,255,255,.78)">Grabby vit aussi dans ta barre des menus. Copie un lien n'importe où, appuie sur le raccourci : la mini fenêtre s'ouvre, déjà remplie. Tu ne quittes même pas ce que tu faisais.</p>
+      <div class="keys"><div class="key" data-k="Alt">⌥</div><div class="key" data-k="Shift">⇧</div><div class="key" data-k="g">G</div></div>
+      <div class="keyhint">Essaie : <b>⌥ Option + ⇧ Maj + G</b> (Alt + Maj + G sur PC)</div>
+      <div class="menubar"><div class="mbt"><span>Wi-Fi</span><span>100 %</span><span class="appicon"><svg><use href="#grabby"/></svg></span><span>12:44</span></div>
+        <div class="mini off" id="mini"><div class="cap2"><svg class="i"><use href="#i-link"/></svg><span>instagram.com/reel/C9x…</span></div><div class="go">Grabber</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="prive">
+  <div class="wrap center">
+    <div class="reveal">
+      <h2 class="t">Chez toi. <em>Pas chez nous.</em></h2>
+      <p class="lead">Grabby télécharge et convertit directement sur ton ordinateur. Aucun serveur au milieu, aucune pub.</p>
+    </div>
+    <div class="trio">
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><h3 class="t">Privé</h3><p>Tes liens et tes fichiers ne passent par aucun serveur. Ils vont de la plateforme à ton disque.</p></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-gift"/></svg></div><h3 class="t">Sans pub</h3><p>Pas de pub, pas d'abonnement, pas de limite. Tu télécharges autant que tu veux.</p></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-refresh"/></svg></div><h3 class="t">Toujours à jour</h3><p>Les plateformes changent souvent. Le moteur de Grabby se met à jour tout seul, en silence.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="white" id="telecharger">
+  <div class="halo"></div>
+  <div class="wrap center" style="position:relative">
+    <span class="appicon bigicon"><svg><use href="#grabby"/></svg></span>
+    <h2 class="t">Prends-le. <em>C'est gratuit.</em></h2>
+    <p class="lead">Un seul fichier à télécharger, rien à configurer. Au premier lancement, Grabby installe son moteur tout seul (environ 40 Mo).</p>
+    <div class="plats">
+      <div class="plat" id="pmac"><span class="you">Ton ordi</span>
+        <div class="os"><svg class="i"><use href="#i-apple"/></svg>macOS</div>
+        <h3 class="t">Pour Mac</h3>
+        <ul><li><svg class="i"><use href="#i-check"/></svg>macOS 14 Sonoma ou plus récent</li><li><svg class="i"><use href="#i-check"/></svg>Puces Apple et Intel</li><li><svg class="i"><use href="#i-check"/></svg>Barre des menus et raccourci ⌥⇧G</li></ul>
+        <div data-btn="mac"></div>
+      </div>
+      <div class="plat" id="pwin"><span class="you">Ton ordi</span>
+        <div class="os"><svg class="i"><use href="#i-win"/></svg>Windows</div>
+        <h3 class="t">Pour PC</h3>
+        <ul><li><svg class="i"><use href="#i-check"/></svg>Windows 10 ou 11 (64 bits)</li><li><svg class="i"><use href="#i-check"/></svg>Installation en un clic</li><li><svg class="i"><use href="#i-check"/></svg>Zone de notification et Alt+Maj+G</li></ul>
+        <div data-btn="win"></div>
+      </div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="vline">Version <b id="ver">0.1.3</b> · <a href="#faq">Questions fréquentes</a></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2 class="t center reveal">Des questions ?</h2>
+    <div class="faq">
+      <details><summary>C'est vraiment gratuit ?<svg class="i"><use href="#i-plus"/></svg></summary><p>Oui. Pas de version payante cachée, pas de pub, pas de limite de téléchargements.</p></details>
+      <details><summary>Pourquoi on me demande mon email ?<svg class="i"><use href="#i-plus"/></svg></summary><p>Ton email crée ton accès Vidzy et sert à te prévenir des mises à jour de Grabby. Tu ne reçois les nouveautés des autres apps Vidzy que si tu coches la case. Ton adresse n'est jamais revendue, et tu peux te désinscrire en un clic depuis chaque email.</p></details>
+      <details><summary>Quels sites marchent ?<svg class="i"><use href="#i-plus"/></svg></summary><p>YouTube, Instagram, TikTok, X, Facebook, Vimeo, SoundCloud, Twitch, Dailymotion, Reddit et plus de 1000 autres. Si une page contient une vidéo publique, il y a de bonnes chances que Grabby la récupère.</p></details>
+      <details><summary>Mon Mac dit que l'app vient d'un développeur non identifié.<svg class="i"><use href="#i-plus"/></svg></summary><p>Fais un clic droit sur Grabby dans le dossier Applications, puis « Ouvrir ». macOS ne te le demandera qu'une fois.</p></details>
+      <details><summary>Windows affiche « Windows a protégé votre ordinateur ».<svg class="i"><use href="#i-plus"/></svg></summary><p>Clique sur « Informations complémentaires », puis « Exécuter quand même ». C'est l'écran habituel pour les apps récentes qui ne passent pas par le Microsoft Store.</p></details>
+      <details><summary>J'ai le droit de télécharger n'importe quoi ?<svg class="i"><use href="#i-plus"/></svg></summary><p>Grabby est fait pour un usage personnel : tes propres vidéos, des contenus libres de droits ou ceux pour lesquels tu as l'autorisation. Les conditions de certaines plateformes interdisent le téléchargement, et les droits d'auteur restent ceux des créateurs. C'est à toi de les respecter.</p></details>
+      <details><summary>Où vont mes fichiers ?<svg class="i"><use href="#i-plus"/></svg></summary><p>Dans ton dossier Téléchargements par défaut. Tu peux choisir un autre dossier dans les réglages, ou glisser chaque fichier où tu veux depuis la file.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="fin">
+  <div class="halo" style="width:600px;height:360px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.6"></div>
+  <div class="wrap" style="position:relative">
+    <h2 class="t reveal">Colle.<br><em>On gère le reste.</em></h2>
+    <div class="dl" data-dl style="margin-top:40px"></div>
+  </div>
+</section>
+
+<div id="sheet"><div class="sh" id="sh"><button class="x" id="shx" aria-label="Fermer">×</button>
+  <span class="appicon"><svg><use href="#grabby"/></svg></span>
+  <div class="form">
+    <h3 class="t">Ton Grabby arrive.</h3>
+    <p>Entre ton email et le téléchargement démarre. On te préviendra aussi des mises à jour.</p>
+    <form id="shf"><input type="text" id="shp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><input type="email" id="shm" placeholder="ton@email.fr" autocomplete="email" aria-label="Ton email" required>
+    <label><input type="checkbox" id="shc">Je veux aussi recevoir les nouveautés des autres apps Vidzy.</label>
+    <button class="btn bp" type="submit"><svg class="i"><use href="#i-arrow-down"/></svg><span id="sho">Télécharger pour Mac</span></button></form>
+    <div class="legal">Ton adresse reste chez Vidzy, jamais revendue. Désinscription en un clic.</div>
+  </div>
+  <div class="done"><h3 class="t">C'est parti !</h3><p>Le téléchargement a commencé. Ouvre le fichier, glisse Grabby dans Applications, et colle ton premier lien.</p></div>
+</div></div>
+
+<footer><div class="wrap"><span class="lg t"><span class="appicon"><svg><use href="#grabby"/></svg></span>Grabby</span><span>Une app Vidzy</span><span>© 2026 Vidzy</span></div></footer>
+
+<script>
+/* ===== Réglages de publication : à mettre à jour à chaque version ===== */
+const GRABBY = {
+  version: "0.1.3",
+  mac: { url: "telecharger/Grabby.dmg", size: "≈ 4 Mo", ready: true },
+  win: { url: "telecharger/Grabby-Setup.exe", size: "≈ 10 Mo", ready: false } // passer à true quand la version PC existe
+};
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const ico = id => `<svg class="i"><use href="#i-${id}"/></svg>`;
+
+/* --- thème clair / sombre (clair par défaut) --- */
+const root = document.documentElement;
+function setMode(d){root.classList.toggle('dark',d);$('#mode use').setAttribute('href',d?'#i-sun':'#i-moon');document.querySelector('meta[name=theme-color]').content=d?'#0E0C16':'#F7F6FC';try{localStorage.grabbyMode=d?'dark':'light'}catch(e){}}
+setMode((()=>{try{return localStorage.grabbyMode==='dark'}catch(e){return false}})());
+$('#mode').onclick=()=>setMode(!root.classList.contains('dark'));
+
+/* --- détection de l'ordi + boutons de téléchargement --- */
+const ua = navigator.userAgent, isWin = /Windows/i.test(ua), isMac = /Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad/.test(ua);
+const mine = isWin ? 'win' : 'mac';
+function dlBtn(os, primary){
+  const c = GRABBY[os], name = os==='mac' ? 'pour Mac' : 'pour PC', ic = os==='mac' ? 'apple' : 'win';
+  if(!c.ready) return `<a class="btn bs soon" href="#telecharger" data-soon="${os}">${ico(ic)}<span class="two">Bientôt ${name}<small>En préparation</small></span></a>`;
+  return `<a class="btn ${primary?'bp':'bs'}" href="${c.url}" download data-get="${os}">${ico(ic)}<span class="two">Télécharger ${name}<small>Version ${GRABBY.version} · ${c.size}</small></span></a>`;
+}
+$$('[data-dl]').forEach(el=>{const other = mine==='mac'?'win':'mac';el.innerHTML = dlBtn(mine,true)+dlBtn(other,false)});
+$('[data-btn=mac]').innerHTML = dlBtn('mac',true);
+$('[data-btn=win]').innerHTML = dlBtn('win',true);
+(isWin?$('#pwin'):$('#pmac')).classList.add('me');
+$('#ver').textContent = GRABBY.version;
+const STEPS = {
+  mac:[['Ouvre le fichier','Double-clic sur Grabby.dmg'],['Glisse l\'icône','Dans le dossier Applications'],['Lance Grabby','Il installe son moteur tout seul']],
+  win:[['Ouvre le fichier','Double-clic sur Grabby-Setup.exe'],['Clique « Installer »','Ça prend dix secondes'],['Lance Grabby','Il installe son moteur tout seul']]
+};
+$('#steps').innerHTML = STEPS[mine].map((s,i)=>`<div class="step"><div class="n">${i+1}</div><b>${s[0]}</b>${s[1]}</div>`).join('');
+
+/* --- apparition au défilement --- */
+const io = new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+$$('.reveal').forEach(el=>io.observe(el));
+const wio = new IntersectionObserver(es=>es.forEach(e=>{$('#win').classList.toggle('flat',e.isIntersecting)}),{threshold:.6});
+wio.observe($('#win'));
+
+/* --- bandeau plateformes --- */
+const P1=['YouTube','Instagram','TikTok','X','Facebook','Vimeo','SoundCloud','Twitch','Reddit'],P2=['Dailymotion','Bandcamp','Pinterest','Threads','Bilibili','Mixcloud','LinkedIn','Snapchat','+1000 sites'];
+const mk=a=>{const h=a.map(p=>`<span class="${p.startsWith('+')?'hl':''}">${p}</span>`).join('');return h+h};
+$('#m1').innerHTML=mk(P1);$('#m2').innerHTML=mk(P2);
+
+/* --- démo dans la fenêtre --- */
+const PLAT=[[/youtu/,'YouTube'],[/instagram/,'Instagram'],[/tiktok/,'TikTok'],[/(twitter|x)\.com/,'X'],[/facebook|fb\./,'Facebook'],[/vimeo/,'Vimeo'],[/soundcloud/,'SoundCloud'],[/twitch/,'Twitch'],[/reddit/,'Reddit'],[/dailymotion/,'Dailymotion']];
+const SAMPLES=[
+  {u:'youtube.com/watch?v=sunset-biarritz',t:'Coucher de soleil sur la côte basque',c:'Vidzy Studio',d:'3:42',g:['#FF9A7A','#5A1235']},
+  {u:'instagram.com/reel/C9xLive',t:'Session live dans le salon',c:'@vidzy.studio',d:'0:58',g:['#8C73FF','#2A1C74']},
+  {u:'tiktok.com/@vidzy/video/7341',t:'Recette en 30 secondes',c:'@vidzy',d:'0:31',g:['#3FD1A2','#0D3B30']}
+];
+const W8={MP4:[22,46,86,150,320],MOV:[30,62,118,205,440],GIF:[9,18,35,60,120],MP3:5.1,WAV:37,M4A:4.6};
+const Q=['480p','720p','1080p','1440p','4K'];
+let st={f:'MP4',q:2,run:0,auto:true,si:0};
+function show(id){$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));$('#tabC').classList.toggle('on',id!=='s3');$('#tabF').classList.toggle('on',id==='s3')}
+function weight(){const w=W8[st.f];return Array.isArray(w)?w[st.q]:w}
+function refreshFmt(){
+  $$('#tiles .tile').forEach(t=>t.classList.toggle('on',t.dataset.f===st.f));
+  $$('#qual span').forEach((s,i)=>s.classList.toggle('on',i===st.q));
+  const audio=!Array.isArray(W8[st.f]);$('#qual').style.opacity=audio?.35:1;
+  $('#w8').textContent='≈ '+weight()+' Mo';$('#gof').textContent=st.f;
+}
+$$('#tiles .tile').forEach(t=>t.onclick=()=>{stopAuto();st.f=t.dataset.f;refreshFmt()});
+$$('#qual span').forEach((s,i)=>s.onclick=()=>{stopAuto();st.q=i;refreshFmt()});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let token=0;
+function stopAuto(){st.auto=false}
+async function typeInto(text,tk){const el=$('#url');el.value='';for(const ch of text){if(tk!==token)return false;el.value+=ch;await sleep(38)}return true}
+async function analyse(raw,sample,tk){
+  const plat=(PLAT.find(([r])=>r.test(raw))||[0,'Lien'])[1];
+  const s=sample||{t:'Ta vidéo',c:raw.replace(/^https?:\/\//,'').split('/')[0]||'lien',d:'2:15',g:['#6FB6FF','#12305A']};
+  $('#cap').classList.add('glow');await sleep(350);if(tk!==token)return;
+  show('s2');
+  $('#vinfo').innerHTML='<div class="sk" style="height:16px;width:70%"></div><div class="sk" style="height:12px;width:40%;margin-top:9px"></div>';
+  $('#th').style.background='';$('#th').className='thumb sk';$('#du').style.display='none';
+  await sleep(1100);if(tk!==token)return;
+  $('#th').className='thumb';$('#th').style.background=`linear-gradient(135deg,${s.g[0]},${s.g[1]})`;$('#du').style.display='';$('#du').textContent=s.d;
+  $('#vinfo').innerHTML=`<b id="vt"></b><div class="src"><span class="chip">${plat}</span><span id="vc"></span></div>`;
+  $('#vt').textContent=s.t;$('#vc').textContent=s.c;st.title=s.t;
+  refreshFmt();
+}
+async function grab(tk){
+  show('s3');$('#tabN').style.display='inline';
+  const tkEl=$('#tk');tkEl.classList.remove('done');$('#ready').classList.remove('on');
+  $('#tkt').textContent=st.title;$('#tkf').textContent=st.f;$('#rfile').textContent=st.f;
+  const audio=!Array.isArray(W8[st.f]);
+  for(let p=0;p<=100;p+=Math.ceil(Math.random()*7)){
+    if(tk!==token)return;
+    $('#rf').style.strokeDashoffset=138-138*p/100;$('#pc').textContent=p+'%';
+    $('#tks').textContent=(p<70?'Téléchargement':'Conversion en '+st.f)+(audio?'':' · '+Q[st.q]);
+    await sleep(70);
+  }
+  $('#rf').style.strokeDashoffset=0;$('#pc').textContent='';tkEl.classList.add('done');$('#tks').textContent='Terminé · '+weight()+' Mo';
+  $('#tabN').style.display='none';
+  await sleep(300);$('#ready').classList.add('on');$('#toast').classList.add('on');
+  await sleep(2600);$('#toast').classList.remove('on');
+}
+function reset(){$('#cap').classList.remove('glow');$('#url').value='';show('s1')}
+async function autoLoop(){
+  while(st.auto){
+    const tk=++token,s=SAMPLES[st.si++%SAMPLES.length];
+    reset();await sleep(1400);if(!st.auto||tk!==token)return;
+    if(!await typeInto(s.u,tk)||!st.auto)return;await sleep(500);
+    await analyse(s.u,s,tk);if(!st.auto||tk!==token)return;
+    const fmts=['MP4','MP3','GIF'];await sleep(900);st.f=fmts[(st.si-1)%3];refreshFmt();await sleep(1200);if(!st.auto||tk!==token)return;
+    await grab(tk);if(!st.auto||tk!==token)return;await sleep(1600);
+  }
+}
+$('#url').addEventListener('focus',()=>{stopAuto();token++;if(!$('#s1').classList.contains('on'))reset();$('#url').value=''});
+$('#cap').onsubmit=e=>{e.preventDefault();stopAuto();const v=$('#url').value.trim()||'youtube.com/watch?v=sunset-biarritz';const tk=++token;analyse(v,v.includes('sunset')?SAMPLES[0]:null,tk)};
+$('#go').onclick=()=>{stopAuto();grab(++token).then(()=>setTimeout(()=>{if(!st.auto){reset()}},5000))};
+// lancer la démo auto quand la fenêtre est visible
+let started=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!started){started=true;autoLoop()}},{threshold:.3}).observe($('#win'));
+
+/* --- formats --- */
+const FMT=[
+  ['MP4','film','Vidéo','<b>MP4</b> · le format qui passe partout : montage, téléphone, réseaux. Jusqu\'en 4K.'],
+  ['MOV','film','Vidéo','<b>MOV</b> · pour Final Cut, iMovie et les monteurs qui aiment la qualité Apple.'],
+  ['MP3','music','Audio','<b>MP3</b> · juste le son, léger. Parfait pour un podcast ou une musique dans ta voiture.'],
+  ['WAV','wave','Audio','<b>WAV</b> · le son sans perte, pour le mixer dans un logiciel audio ou un montage.'],
+  ['M4A','music','Audio','<b>M4A</b> · le son en qualité, compact, lu nativement par Apple et la plupart des lecteurs.'],
+  ['GIF','gif','Animé','<b>GIF</b> · un extrait qui boucle, prêt à envoyer en message. Choisis le passage, Grabby découpe.']
+];
+$('#fgrid').innerHTML=FMT.map((f,i)=>`<button class="fbig${i?'':' on'}" data-i="${i}"><small>${ico(f[1])}${f[2]}</small><span class="t">${f[0]}</span></button>`).join('');
+const fd=i=>{$$('.fbig').forEach((b,j)=>b.classList.toggle('on',i===j));$('#fdesc').innerHTML=FMT[i][3]};fd(0);
+$$('.fbig').forEach(b=>b.onclick=()=>fd(+b.dataset.i));
+
+/* --- qualité --- */
+function qset(i){const p=i/4*100;$('#qf').style.width=p+'%';$('#qk').style.left=p+'%';$('#qv').textContent=Q[i];$('#qw').textContent='≈ '+W8.MP4[i]+' Mo';$$('#qt span').forEach((s,j)=>s.classList.toggle('on',i===j))}
+$('#qr').oninput=e=>qset(+e.target.value);qset(2);
+
+/* --- file d'attente --- */
+const QI=[['Coucher de soleil sur la côte basque','MP4','#FF9A7A'],['Session live dans le salon','MP3','#8C73FF'],['Recette en 30 secondes','GIF','#3FD1A2']];
+$('#qs').innerHTML=QI.map((q,i)=>`<div class="ticket" data-q="${i}"><div class="ring"><svg viewBox="0 0 52 52"><circle class="bgc" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22"/></svg><b>0%</b><div class="ok"><svg class="i"><use href="#i-check"/></svg></div></div><div class="tx"><b>${q[0]}</b><span>En attente</span></div><div class="fmt t">${q[1]}</div></div>`).join('');
+let qStarted=false;
+async function runQueue(){
+  while(true){
+    const ts=$$('#qs .ticket');ts.forEach(t=>{t.classList.remove('done');t.querySelector('.fg').style.strokeDashoffset=138;t.querySelector('b').textContent='0%';t.querySelector('.tx span').textContent='En attente'});
+    for(const t of ts){
+      for(let p=0;p<=100;p+=Math.ceil(Math.random()*6)){t.querySelector('.fg').style.strokeDashoffset=138-138*p/100;t.querySelector('.ring b').textContent=p+'%';t.querySelector('.tx span').textContent=p<70?'Téléchargement…':'Conversion…';await sleep(60)}
+      t.querySelector('.ring b').textContent='';t.querySelector('.fg').style.strokeDashoffset=0;t.classList.add('done');t.querySelector('.tx span').textContent='Terminé';await sleep(350);
+    }
+    await sleep(3500);
+  }
+}
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&!qStarted){qStarted=true;runQueue()}},{threshold:.3}).observe($('#qs'));
+// glisser le fichier
+(()=>{const f=$('#df'),z=$('#fd');let sx,sy,on=false;
+f.addEventListener('pointerdown',e=>{on=true;sx=e.clientX;sy=e.clientY;f.setPointerCapture(e.pointerId);f.style.transition='none'});
+f.addEventListener('pointermove',e=>{if(!on)return;f.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px) rotate(6deg)`;const r=z.getBoundingClientRect();z.classList.toggle('hot',e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom)});
+f.addEventListener('pointerup',()=>{on=false;f.style.transition='.45s cubic-bezier(.3,1.5,.5,1)';f.style.transform='';if(z.classList.contains('hot')){z.textContent='Bien reçu ✓';setTimeout(()=>{z.classList.remove('hot');z.textContent='Dépose-le ici'},1800)}});})();
+
+/* --- raccourci --- */
+const held=new Set();const keyEl=k=>$(`.key[data-k="${k}"]`);
+function kshow(){['Alt','Shift','g'].forEach(k=>keyEl(k).classList.toggle('dn',held.has(k)));if(held.has('Alt')&&held.has('Shift')&&held.has('g')){$('#mini').classList.remove('off')}}
+addEventListener('keydown',e=>{const k=e.key==='Alt'||e.key==='Shift'?e.key:(e.code==='KeyG'?'g':null);if(k){held.add(k);kshow()}});
+addEventListener('keyup',e=>{const k=e.key==='Alt'||e.key==='Shift'?e.key:(e.code==='KeyG'?'g':null);if(k){held.delete(k);kshow()}});
+$$('.key').forEach(k=>k.onclick=()=>{['Alt','Shift','g'].forEach((kk,i)=>setTimeout(()=>{held.add(kk);kshow()},i*180));setTimeout(()=>{held.clear();kshow()},900)});
+new IntersectionObserver(es=>{if(es[0].isIntersecting)setTimeout(()=>$$('.key')[0].click(),700)},{threshold:.6}).observe($('.keys'));
+
+/* --- fenêtre email avant téléchargement → inscription.php (base commune Vidzy) puis téléchargement --- */
+let pendingOS='mac';
+document.addEventListener('click',e=>{const g=e.target.closest('[data-get]');if(!g)return;e.preventDefault();pendingOS=g.dataset.get;$('#sho').textContent='Télécharger '+(pendingOS==='mac'?'pour Mac':'pour PC');$('#sh').classList.remove('ok');$('#sheet').classList.add('on');setTimeout(()=>$('#shm').focus(),300)});
+$('#shf').onsubmit=async e=>{
+  e.preventDefault();const bt=$('#shf button');bt.disabled=true;bt.style.opacity=.7;
+  const fd=new FormData();fd.append('email',$('#shm').value);fd.append('optin',$('#shc').checked?'1':'');fd.append('os',pendingOS);fd.append('site',$('#shp').value);
+  let url=GRABBY[pendingOS].url;
+  try{const r=await fetch('https://thinky.vidzy.fr/grabby/inscription.php',{method:'POST',body:fd});const j=await r.json();
+    if(!j.ok&&j.err==='email'){$('#shm').focus();$('#shm').style.borderColor='#D93B5B';bt.disabled=false;bt.style.opacity=1;return}
+    if(j.url)url=j.url}catch(err){/* serveur injoignable : on télécharge quand même */}
+  $('#sh').classList.add('ok');bt.disabled=false;bt.style.opacity=1;location.href=url;
+};
+const closeSheet=()=>$('#sheet').classList.remove('on');
+$('#shx').onclick=closeSheet;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* --- « bientôt » pour PC --- */
+document.addEventListener('click',e=>{const s=e.target.closest('[data-soon]');if(s){e.preventDefault();$('#telecharger').scrollIntoView({behavior:'smooth'})}});
+</script>
+</body>
+</html>
