@@ -1,11 +1,13 @@
 // Clavier et souris. On lit la position physique des touches : ZQSD sur un clavier français, WASD ailleurs.
+import { Souris } from './souris.js';
 import { actionDe, permise } from './touches.js';
 
 const DEPLACEMENTS = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] };
 
 export class Entrees {
   /** action(nom, code) renvoie vrai si la touche a servi. enJeu() dit si un combat est en cours. */
-  constructor(zone, enJeu, action) {
+  constructor(zone, enJeu, action, viseur) {
+    this.libre = new Souris(zone, viseur, enJeu, () => action('pause', 'Escape'));
     this.tenues = new Set(); this.souris = { x: 0, y: 0.3 }; this.ecoute = null;
     const perdu = () => { this.vider(); action('perdu'); };
     addEventListener('keydown', (e) => {
@@ -16,10 +18,11 @@ export class Entrees {
     addEventListener('keyup', (e) => this.tenues.delete(e.code));
     addEventListener('blur', perdu); document.addEventListener('visibilitychange', () => { if (document.hidden) perdu(); });
     // Au-dessus des boutons de l'interface, la visée reste où elle était
-    addEventListener('pointermove', (e) => { if (!this.clic && e.target.closest?.('#jeu .bouton')) return; this.souris.x = (e.clientX / innerWidth) * 2 - 1; this.souris.y = 1 - (e.clientY / innerHeight) * 2; });
+    addEventListener('mousemove', (e) => { const l = this.libre; if (!this.clic && (l.prise ? l.dessous('#jeu .bouton') : e.target.closest?.('#jeu .bouton'))) return; this.souris.x = (l.x / innerWidth) * 2 - 1; this.souris.y = 1 - (l.y / innerHeight) * 2; });
     addEventListener('mousedown', (e) => {
       const code = 'Souris' + e.button;
       if (this.ecoute) { const b = e.target.closest('button'); if (e.button || b === this.ecoute.bouton) { e.preventDefault(); this.avaler = !e.button; this.repondre(code); } else this.repondre(null); return; }
+      const tuile = e.button || !e.isTrusted ? null : this.libre.dessous('#jeu .bouton'); if (tuile) { tuile.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); return; }
       if (e.target !== zone || !enJeu()) return; const a = actionDe(code); if (!a) return; e.preventDefault(); this.tenues.add(code); action(a, code);
     });
     addEventListener('mouseup', (e) => { this.tenues.delete('Souris' + e.button); if (e.button > 2) e.preventDefault(); });

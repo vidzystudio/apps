@@ -70,7 +70,7 @@ const finPartie = (e) => `<div class="a finpartie">${gains(e.res.gains)}${e.res.
 const serie = (n, taille = 34) => L(`${ICONES.flamme('#ff5a1f', '#ffd21f')} SÉRIE x${n}`, 0, taille, 'flamme', -3);
 const place = (n, total) => `${n}${n === 1 ? (total === 6 ? 're' : 'er') : 'e'} sur ${total}`;
 
-const REGLAGES = [['auto', 'Visée'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
+const REGLAGES = [['auto', 'Visée'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
 /** Le total de tous les effets des cartes d'un combattant. Seuls ceux qui servent sont listés, la vie et les dégâts toujours. */
 function totaux(f) {
   const m = f.m, pc = (v) => `${v < 0 ? '-' : '+'}${Math.round(Math.abs(v) * 100)} %`, ko = m.festin ? f.kos : 0;
@@ -163,7 +163,7 @@ export const VUES = {
     <div class="a galerie">${CARTES.map((c, i) => carte(c, 0, [-2, 1.5, -1, 2][i % 4], 0.41)).join('')}</div>${retour('menu')}`,
 
   reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}${img(HEROS[e.hero].id, 'right:20px;top:330px;width:620px;height:560px;object-fit:contain')}${titre('RÉGLAGES', 76, 'jaune')}
-    <div class="a" style="left:130px;top:218px;display:grid;gap:7px;grid-auto-rows:50px">${REGLAGES.map(([k, n], i) => {
+    <div class="a" style="left:141px;top:226px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.92">${REGLAGES.map(([k, n], i) => {
       const v = e.options[k], bouton = (d, t) => `<button data-regle="${k}|${d}" aria-label="${n}, ${t}" class="T petit"><span>${d > 0 ? '+' : '-'}</span></button>`;
       const reglage = k === 'auto' ? `${L(v ? 'AUTOMATIQUE' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'ZQSD, puis J K L M' : 'Tu vises toi-même'}</span>` : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
       return `<div style="display:flex;align-items:center;gap:30px;margin-left:${-i * 8}px"><span style="width:520px;font-size:31px">${n}</span>${reglage}</div>`;

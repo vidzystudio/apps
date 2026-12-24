@@ -65,13 +65,13 @@ const choixJeu = lire('zbam-choix', { mode: 'classique', map: 'iles' });
 const e = {
   mode: modeDe(choixJeu.mode).id, map: MAPS.some((m) => m.id === choixJeu.map) ? choixJeu.map : 'hasard', partie: null, rayon: 'une', compte, formulaire: 'creer', essai: { h: 0, n: 1 },
   ecran: '', avant: 'menu', hero: Math.min(HEROS.length - 1, lire('zbam-hero', { h: 0 }).h), sort: 'direct', noms: [], choix: [], dore: false, res: null, astuce: '', ecoute: null,
-  options: lire('zbam-options', { musique: 5, effets: 8, secousses: 6, taille: 5, curseur: 5, recul: 5, auto: false, beau: true, killcam: true, niveau: 1, nombres: true, noms: true }), bilan: lire('zbam-bilan', { parties: 0, victoires: 0, place: 20, points: 0, serie: 0, record: 0 }),
+  options: lire('zbam-options', { musique: 5, effets: 8, secousses: 6, taille: 5, curseur: 5, sensi: 5, recul: 5, auto: false, beau: true, killcam: true, niveau: 1, nombres: true, noms: true }), bilan: lire('zbam-bilan', { parties: 0, victoires: 0, place: 20, points: 0, serie: 0, record: 0 }),
 };
 let film = null, revoir = null, fete = null, visee = 0, tenue = null, j = null, prochain = null, fin = 0, charge = 0, crans = -1;
 const offres = [], cible = new THREE.Vector3(), viseur = new THREE.Vector3(), rayon = new THREE.Raycaster(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
 const ui = new Interface(camera, e.options); ui.choisir = (choix, dore) => { offres.push({ choix, dore }); if (e.ecran === 'jeu') reprendre(); };
 
-function appliquer() { sons.regler({ musique: e.options.musique / 10, effets: e.options.effets / 10 }); racine.style.setProperty('--k', 0.75 + e.options.taille * 0.05); curseurs(e.options.curseur); toutClavier(e.options.auto); if (j) ui.touches(); ecrire('zbam-options', e.options); if (j) j.niveau = NIVEAUX[e.options.niveau]; }
+function appliquer() { sons.regler({ musique: e.options.musique / 10, effets: e.options.effets / 10 }); racine.style.setProperty('--k', 0.75 + e.options.taille * 0.05); curseurs(e.options.curseur); entrees.libre.regler(e.options.sensi); toutClavier(e.options.auto); if (j) ui.touches(); ecrire('zbam-options', e.options); if (j) j.niveau = NIVEAUX[e.options.niveau]; }
 function quitter() { if (j) { if (!j.fini && j.t > 1) compter({ gagne: false, place: j.mode.equipe ? j.equipes().size : j.vivants }); // partir en pleine partie compte comme un K.-O.
      film?.couper(); film = revoir = null; fete?.fin(); fete = null; ciel.visible = meteo.visible = false; j.liberer(); j = null; } offres.length = 0; fin = 0; prochain = null; }
 
@@ -80,7 +80,7 @@ function aller(ecran) {
   if (ecran === 'reglages' && !['reglages', 'touches'].includes(e.ecran)) e.avant = e.ecran === 'pause' ? 'pause' : 'menu'; if (ecran === 'menu') { quitter(); compte.sauver(); }
   scenette.classList.toggle('calme', ecran === e.ecran); e.ecran = ecran; e.joueur = j?.joueur; entrees.vider(); tenue = null; document.body.className = `e-${ecran}${j ? ' partie' : ''}`;
   sons.musique(j && ecran !== 'chargement' ? 'combat' : 'menu', ['pause', 'choix', 'mescartes', 'killcam', 'ko', 'victoire'].includes(ecran) || (!!j && ['reglages', 'touches'].includes(ecran)));
-  scenette.hidden = ecran === 'jeu'; $('jeu').hidden = !j || !['jeu', 'choix', 'mescartes', 'pause'].includes(ecran); if (ecran === 'jeu') return document.activeElement?.blur();
+  scenette.hidden = ecran === 'jeu'; $('jeu').hidden = !j || !['jeu', 'choix', 'mescartes', 'pause'].includes(ecran); if (ecran === 'jeu') { entrees.libre.prendre(); return document.activeElement?.blur(); } entrees.libre.lacher();
   racine.style.setProperty('--h', HEROS[e.hero].c); scenette.innerHTML = VUES[ecran](e); studio.installer(scenette);
 }
 /** Montre la prochaine offre de cartes en attente, ou relance le combat. */
@@ -146,7 +146,7 @@ const entrees = new Entrees($('vue'), () => e.ecran === 'jeu', (a, code) => {
   if (e.ecran === 'mescartes') { if (a !== 'cartes' && a !== 'pause') return false; reprendre(); return true; }
   if (a === 'pause') { if (jeu && !fin) aller('pause'); else if (e.ecran === 'pause') reprendre(); return; }
   if (!jeu || fin) return; if (a === 'cartes') aller('mescartes'); else agir(a);
-});
+}, $('viseur'));
 // Les tuiles de l'interface se cliquent aussi. Dans ce cas on vise tout seul l'ennemi le plus proche.
 $('jeu').addEventListener('mousedown', (ev) => {
   const b = ev.target.closest('.bouton'); if (!b || ev.button || e.ecran !== 'jeu' || fin) return; ev.preventDefault(); const a = b.dataset.a; if (a === 'cartes') return aller('mescartes');

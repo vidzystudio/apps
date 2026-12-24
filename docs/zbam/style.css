@@ -10,6 +10,7 @@ button{font:inherit;font-stretch:125%;color:inherit}
 .partie #vue{visibility:visible}
 .e-choix #vue,.e-mescartes #vue{filter:blur(5px) brightness(.4)}.e-pause #vue{filter:blur(4px) brightness(.45)}
 body{cursor:var(--fleche),auto}button,#jeu .bouton{cursor:var(--doigt),pointer}.e-jeu #vue{cursor:var(--viseur),crosshair}
+#viseur{position:fixed;left:0;top:0;width:var(--viseur-taille);height:var(--viseur-taille);background:var(--viseur-image) center/contain no-repeat;pointer-events:none;z-index:50}
 #jeu .bouton{pointer-events:auto}.bouton:hover .tuile{border-color:var(--j)}.e-jeu .appui{animation:appui .16s}@keyframes appui{50%{scale:.86}}
 
 /* Bannière animée : chargement du site, puis fond du menu */
