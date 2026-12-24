@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Zbam</title>
+<meta name="claude:search" content="Zbam, un battle royale cartoon à spells vu d'en haut, jouable en solo contre des bots sur cinq maps, avec cinq modes (classique, éclair, trio, chasse au boss, Zbam Party), des skins et une boutique gratuite. On choisit un robot boxeur, un cactus cow-boy ou une étoile royale, on ouvre des coffres pour cumuler des cartes de pouvoir, et le sol s'effondre jusqu'au dernier debout. Brawler, arène, roguelike, jeu 3D au clavier et à la souris.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="images/z.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="e-intro">
+<div id="banniere">
+  <img id="decor" src="images/banniere/c-ciel.jpg" alt="">
+  <div class="c" id="b-loin" style="--p:0.15"><img class="soleil" src="images/banniere/c-soleil.webp" alt=""><img class="n1" src="images/banniere/c-nuage-1.webp" alt=""><img class="n2" src="images/banniere/c-nuage-2.webp" alt=""><img class="n3" src="images/banniere/c-nuage-3.webp" alt=""><img class="n4" src="images/banniere/c-nuage-2.webp" alt=""><img class="n5" src="images/banniere/c-nuage-3.webp" alt=""><img class="n6" src="images/banniere/c-nuage-1.webp" alt=""></div>
+  <div class="c" id="b-iles" style="--p:0.35"><img class="i1" src="images/banniere/c-ile-grande.webp" alt=""><img class="i2" src="images/banniere/c-ile-petite.webp" alt=""><img class="i3" src="images/banniere/c-ile-petite.webp" alt=""></div>
+  <div class="c" id="b-vitesse" style="--p:0.5"><img class="v1" src="images/banniere/c-vitesse.webp" alt=""><img class="v2" src="images/banniere/c-vitesse.webp" alt=""><img class="v3" src="images/banniere/c-vitesse.webp" alt=""></div>
+  <div class="c" id="b-sol" style="--p:0.7"><img class="explosion" src="images/banniere/c-explosion.webp" alt=""><img class="falaise" src="images/banniere/c-falaise.webp" alt=""><img class="pierres" src="images/banniere/c-pierres.webp" alt=""></div>
+  <div class="c" id="b-titre" style="--p:.25"><img id="b-logo" src="images/banniere/logo.webp" alt="Zbam"></div>
+  <div class="c" id="b-etoile" style="--p:0.9"><img class="eclair" src="images/banniere/c-eclair.webp" alt=""><img class="cape" src="images/banniere/c-etoile-cape.webp" alt=""><img class="corps" src="images/banniere/c-etoile-corps.webp" alt=""></div>
+  <div class="c" id="b-cactus" style="--p:1.05"><img class="t1" src="images/banniere/c-tir.webp" alt=""><img class="t2" src="images/banniere/c-tir.webp" alt=""><img class="corps" src="images/banniere/c-cactus-corps.webp" alt=""></div>
+  <div class="c" id="b-robot" style="--p:1.3"><img class="corps" src="images/banniere/c-robot-corps.webp" alt=""><img class="gant" src="images/banniere/c-robot-gant.webp" alt=""></div>
+</div>
+<div id="intro"><span class="eti" id="etape">CHARGEMENT</span><div id="jauge" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100"></div></div>
+<canvas id="vue" aria-label="Arène d'îles flottantes en 3D, vue d'en haut"></canvas>
+<div id="jeu" hidden>
+  <div id="blesse"></div>
+  <div id="monde"></div>
+  <div class="haut"><div class="eti" style="--t:-4deg"><span id="vivants"></span></div><div class="eti jaune petit" id="zone" style="--t:-4deg"></div><div class="eti petit" style="--t:-4deg">K.-O. <span id="kos">0</span></div><div class="eti petit jaune" style="--t:-4deg"><span class="piece"></span><span id="pieces">0</span></div></div>
+  <div class="droite"><canvas id="carte" width="220" height="220"></canvas><div id="journal"></div></div>
+  <div id="annonce"></div>
+  <div id="exploit"></div>
+  <div id="boss" hidden><span class="eti rouge" id="nomboss"></span><div><i id="vieboss"></i></div></div>
+  <div id="retour" hidden><span class="eti rouge">K.-O. !</span><span class="eti">TU REVIENS DANS <span id="compte"></span></span></div>
+  <div id="fuir" hidden><svg id="fleche" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l24 30H42v26H22V34H8z" fill="#ff4d6d" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg><span class="eti rouge">BOUGE !</span></div>
+  <div id="mescartes" class="bouton" data-a="cartes" hidden><div id="mestuiles"></div><div class="legende">MES CARTES<span class="touche"></span></div></div>
+  <div id="objets"></div>
+  <div id="spells"></div>
+</div>
+<main id="ecran" hidden></main>
+<p id="tactile">Il faut un clavier et une souris pour jouer.</p>
+<script type="module" src="js/intro.js"></script>
+</body>
+</html>
