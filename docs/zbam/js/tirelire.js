@@ -16,6 +16,7 @@ const DEFIS = [
   { id: 'ko', t: (n) => `Mets ${n} K.-O.`, n: 6, prix: 120, m: (r) => r.kos }, { id: 'coffres', t: (n) => `Ouvre ${n} coffres`, n: 8, prix: 100, m: (r) => r.coffres }, { id: 'degats', t: (n) => `Fais ${n.toLocaleString('fr-FR')} dégâts`, n: 2500, prix: 120, m: (r) => r.degats },
   { id: 'pieces', t: (n) => `Ramasse ${n} pièces sur la map`, n: 12, prix: 100, m: (r) => r.pieces }, { id: 'victoire', t: () => 'Gagne une partie', n: 1, prix: 200, m: (r) => +r.gagne }, { id: 'parties', t: (n) => `Joue ${n} parties`, n: 3, prix: 120, m: () => 1 },
   { id: 'trio', t: () => 'Joue une partie en Trio', n: 1, prix: 120, m: (r) => +(r.mode === 'trio') }, { id: 'boss', t: (n) => `Bats ${n} boss`, n: 2, prix: 180, m: (r) => r.boss }, { id: 'party', t: () => 'Joue une Zbam Party', n: 1, prix: 120, m: (r) => +(r.mode === 'party') }, { id: 'eclair', t: () => 'Finis dans les 3 premiers en Éclair', n: 1, prix: 150, m: (r) => +(r.mode === 'eclair' && r.place <= 3) },
+  { id: 'infini', t: () => 'Gagne une manche en Sans fin', n: 1, prix: 180, m: (r) => +(r.mode === 'infini' && r.gagne) },
   { id: 'persos', t: (n) => `Joue avec ${n} persos différents`, n: 2, prix: 120, m: (r, d) => { d.vus = [...new Set([...(d.vus ?? []), r.hero])]; return d.vus.length - d.fait; } },
 ];
 const jourDe = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();

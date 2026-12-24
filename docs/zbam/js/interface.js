@@ -25,7 +25,7 @@ export class Interface {
   touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = toucheJeu(e.dataset.a); }
   ecran(p, h = 0) { this.v.set(p.x, p.y + h, p.z).project(this.camera); return { x: (this.v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - this.v.y * 0.5) * innerHeight }; }
   /** La plaque en haut à gauche : combattants, équipes ou boss, selon le mode. */
-  compteur() { const { mode, vivants } = this.j; $('vivants').textContent = mode.boss ? `BOSS ${Math.min(mode.boss, this.j.bossBattus + 1)} SUR ${mode.boss}` : mode.equipe ? `${this.j.equipes().size} ÉQUIPES` : `${vivants} EN VIE`; $('kos').textContent = this.j.joueur.kos; }
+  compteur() { const { mode, vivants } = this.j; $('vivants').textContent = mode.boss ? `BOSS ${Math.min(mode.boss, this.j.bossBattus + 1)} SUR ${mode.boss}` : mode.equipe ? `${this.j.equipes().size} ÉQUIPES` : `${this.j.tournoi ? `MANCHE ${this.j.tournoi.manche} : ` : ''}${vivants} EN VIE`; $('kos').textContent = this.j.joueur.kos; }
   cartes() {
     const n = {}; for (const c of this.j.joueur.cartes) n[c] = (n[c] ?? 0) + 1;
     $('mescartes').hidden = !this.j.joueur.cartes.length; $('mestuiles').innerHTML = Object.entries(n).map(([id, k]) => `<div class="tuile mini" style="background:${RARETES[parId[id].rarete].couleur}">${ICONES[parId[id].icone](N, '#fff')}${k > 1 ? `<b>${k}</b>` : ''}</div>`).join('');

@@ -10,7 +10,7 @@ const local = () => Object.fromEntries(CLES.map((k) => [k, lire(k)]).filter(([, 
 function fusionner(a, b) {
   const r = { ...b, ...a }, [ta, tb] = [a['zbam-tirelire'], b['zbam-tirelire']], [ba, bb] = [a['zbam-bilan'], b['zbam-bilan']], union = (k) => [...new Set([...(ta[k] ?? []), ...(tb[k] ?? [])])];
   if (ta && tb) { const recent = (tb.jour ?? 0) > (ta.jour ?? 0) ? tb : ta; r['zbam-tirelire'] = { ...ta, zblings: Math.max(ta.zblings ?? 0, tb.zblings ?? 0), skins: union('skins'), trainee: union('trainee'), ko: union('ko'), jour: recent.jour, defis: recent.defis, cadeau: Math.max(ta.cadeau ?? 0, tb.cadeau ?? 0) }; }
-  if (ba && bb) { r['zbam-bilan'] = { ...ba }; for (const k of ['parties', 'victoires', 'points', 'record']) r['zbam-bilan'][k] = Math.max(ba[k] ?? 0, bb[k] ?? 0); r['zbam-bilan'].place = Math.min(ba.place ?? 20, bb.place ?? 20); }
+  if (ba && bb) { r['zbam-bilan'] = { ...ba }; for (const k of ['parties', 'victoires', 'points', 'record', 'infini']) r['zbam-bilan'][k] = Math.max(ba[k] ?? 0, bb[k] ?? 0); r['zbam-bilan'].place = Math.min(ba.place ?? 20, bb.place ?? 20); }
   return r;
 }
 

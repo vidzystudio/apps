@@ -1,6 +1,6 @@
 // Chargement du site : la bannière s'anime pendant que les fichiers arrivent, puis le menu prend le relais.
 const $ = (i) => document.getElementById(i), jauge = $('jauge'), CRANS = 16;
-const FICHIERS = ['js/lib/three.core.js', 'js/lib/three.module.js', 'images/robot.webp', 'images/cactus.webp', 'images/etoile.webp', 'images/scene.jpg', 'js/partie.js', 'js/terrain.js'];
+const FICHIERS = ['js/lib/three.core.js', 'js/lib/three.module.js', 'modeles/renard.bin', 'images/renard-peau.webp', 'modeles/robot.bin', 'images/maps/iles.webp', 'js/partie.js', 'js/terrain.js'];
 jauge.innerHTML = '<i></i>'.repeat(CRANS); $('banniere').classList.add('choc');
 addEventListener('pointermove', (e) => { if (!/e-(intro|menu)/.test(document.body.className)) return; const b = $('banniere').style; b.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3)); b.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3)); }); // la profondeur suit la souris
 

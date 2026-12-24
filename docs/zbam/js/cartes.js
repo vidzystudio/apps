@@ -44,7 +44,7 @@ export function passage(id, possedees) {
 
 /** Tire n cartes différentes. Un coffre doré donne au moins des rares. */
 export function tirer(n, possedees, dore = false) {
-  const reste = CARTES.filter((x) => possedees.filter((i) => i === x.id).length < x.max && (!dore || x.rarete > 0)), choix = [];
+  const reste = CARTES.filter((x) => possedees.filter((i) => i === x.id).length < x.max && (!dore || x.rarete > 0)), choix = []; if (!reste.length) reste.push(parId.bras, parId.cuirasse); // plus rien à prendre : ces deux-là n'ont pas de fin
   const poids = (x) => (RARETES[x.rarete].poids / CARTES.filter((y) => y.rarete === x.rarete).length) * (dore && x.rarete === 2 ? 3 : 1);
   while (choix.length < n && reste.length) {
     let k = Math.random() * reste.reduce((s, x) => s + poids(x), 0), i = 0;

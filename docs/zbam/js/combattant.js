@@ -38,9 +38,9 @@ export class Combattant {
     this.cartes.push(id); this.m = this.forces(); for (const c of this.cartes) parId[c].effet(this.m); if (this.relevee) this.m.chance = 0;
     const avant = this.vieMax; this.majVie(); this.vie += this.vieMax - avant; if (id === 'ddash') this.dashs++;
   }
-  majVie() { this.vieMax = this.base.vie + this.m.vie + (this.m.festin ? this.kos * 10 : 0); }
+  majVie() { this.vieMax = this.base.vie + this.m.vie + (this.m.festin ? Math.min(30, this.kos) * 10 : 0); }
   soigner(n) { this.vie = Math.min(this.vieMax, this.vie + n); }
-  puissance() { return this.m.degats * (this.vie < this.vieMax * 0.4 ? 1 + this.m.colere : 1) * (this.m.festin ? 1 + this.kos * 0.06 : 1); }
+  puissance() { return this.m.degats * (this.vie < this.vieMax * 0.4 ? 1 + this.m.colere : 1) * (this.m.festin ? 1 + Math.min(30, this.kos) * 0.06 : 1); }
   boire() { if (!this.objets.potion || this.vie >= this.vieMax) return false; this.objets.potion--; this.potion = 1; return true; }
   jeterBombe(j) {
     if (!this.objets.bombe || this.mode !== 'sol') return false; this.objets.bombe--;

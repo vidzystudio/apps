@@ -15,7 +15,6 @@ const N = '#0c1c30', W = '#fff';
 const L = (t, attr, taille = 50, classe = '', angle = -2) => `<${attr ? `button ${attr}` : 'div'} class="eti ${classe}" style="font-size:${taille}px;--t:${angle}deg">${t}</${attr ? 'button' : 'div'}>`;
 const va = (e) => `data-va="${e}"`;
 export const barre = (f, t, c, w, h = 22) => `<div class="jauge" style="--c:${c};width:${w}px;height:${h}px">${Array.from({ length: t }, (_, i) => `<i class="${i < f ? '' : 'o'}"></i>`).join('')}</div>`;
-const img = (id, s) => `<img src="images/${id}.webp" alt="" class="a" style="${s}">`;
 const face = (h, w, ht, o = '') => `<div class="T" style="width:${w}px;height:${ht}px;background:${HEROS[h].c};${o}"><img src="images/tetes/${HEROS[h].id}.webp" alt="" style="position:absolute;inset:0 -14px;width:calc(100% + 28px);height:100%;object-fit:cover"></div>`;
 const titre = (t, s = 88, c = 'heros') => `<div class="a entre" style="left:80px;top:62px">${L(t, 0, s, c, -3)}</div>`;
 const retour = (e) => `<div class="a" style="left:84px;bottom:58px">${L('RETOUR', va(e), 40)}</div>`;
@@ -70,6 +69,7 @@ const finPartie = (e) => `<div class="a finpartie">${gains(e.res.gains)}${e.res.
 const serie = (n, taille = 34) => L(`${ICONES.flamme('#ff5a1f', '#ffd21f')} SÉRIE x${n}`, 0, taille, 'flamme', -3);
 const place = (n, total) => `${n}${n === 1 ? (total === 6 ? 're' : 'er') : 'e'} sur ${total}`;
 
+const manches = (n) => `${n} manche${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''}`;
 const REGLAGES = [['auto', 'Visée'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
 /** Le total de tous les effets des cartes d'un combattant. Seuls ceux qui servent sont listés, la vie et les dégâts toujours. */
 function totaux(f) {
@@ -101,8 +101,8 @@ export const VUES = {
   },
 
   modes: (e) => { const m = modeDe(e.mode); return `<div class="points"></div>${aplat('polygon(0 0,58% 0,49% 17%,0 22%)', m.c)}<div class="a entre" style="left:80px;top:50px">${L('À QUOI ON JOUE ?', 0, 72, '', -3)}</div><div class="a" style="right:80px;top:56px">${solde()}</div>
-    <div class="a rangee" style="top:262px;gap:40px">${MODES.map((x) => `<button class="T tuilemode ${x.id === m.id ? 'choisi' : ''}" data-mode="${x.id}" style="--c:${x.c}" aria-pressed="${x.id === m.id}"><div>${ICONES[x.icone](x.id === m.id ? N : x.c, W)}<b>${x.nom}</b><span>${x.court}</span></div></button>`).join('')}</div>
-    <p class="a" style="left:0;right:0;top:584px;text-align:center;font-size:32px">${m.texte}</p>
+    <div class="a rangee" style="top:262px;gap:26px">${MODES.map((x) => `<button class="T tuilemode ${x.id === m.id ? 'choisi' : ''}" data-mode="${x.id}" style="--c:${x.c}" aria-pressed="${x.id === m.id}"><div>${ICONES[x.icone](x.id === m.id ? N : x.c, W)}<b>${x.nom}</b><span>${x.court}</span></div></button>`).join('')}</div>
+    <p class="a" style="left:0;right:0;top:584px;text-align:center;font-size:32px">${m.texte}${m.infini && e.bilan.infini ? ` Ton record : ${manches(e.bilan.infini)}.` : ''}</p>
     <div class="a rangee" style="top:668px;gap:34px">${[...MAPS, { id: 'hasard', nom: 'AU HASARD', piege: 'SURPRISE', c: '#ffd21f' }].map((x) => `<button class="nu tuilemap ${x.id === e.map ? 'choisi' : ''}" data-map="${x.id}" aria-pressed="${x.id === e.map}"><div class="T">${x.ciel ? `<img src="images/maps/${x.id}.webp" alt="">` : '<b>?</b>'}</div><span>${x.nom}</span><em style="background:${x.c}">${x.piege}</em></button>`).join('')}</div>
     ${retour('menu')}<div class="a" style="right:84px;bottom:50px">${L('SUIVANT', va('heros'), 64, 'jaune', -3)}</div>`; },
 
@@ -119,7 +119,7 @@ export const VUES = {
 
   heros: (e) => {
     const o = HEROS[e.hero], porte = tirelire.tenue(o.id), t = tenueDe(o.id, porte), s = SORTS[o.id], q = s[e.sort], icone = (k, actif) => ICONES[s[k].icone](actif ? N : k === 'ulti' ? W : o.c, actif ? W : o.d);
-    return `<div class="points"></div><div class="geant">${o.s.toUpperCase()}</div>${aplat('polygon(47% 0,76% 0,60% 100%,31% 100%)', t?.ton)}${porte ? `<div class="a scene3d" data-studio="${o.id}:${porte}" data-l="760" data-h="640" style="left:calc(50% - 450px);top:120px;width:760px;height:640px"></div>` : img(o.id, 'left:calc(50% - 440px);top:190px;width:730px;height:540px;object-fit:contain')}
+    return `<div class="points"></div><div class="geant">${o.s.toUpperCase()}</div>${aplat('polygon(47% 0,76% 0,60% 100%,31% 100%)', t?.ton)}<div class="a scene3d" data-studio="${o.id}:${porte}" data-l="760" data-h="640" style="left:calc(50% - 450px);top:120px;width:760px;height:640px"></div>
     ${titre(o.n, 66)}<div class="a" style="left:96px;top:212px">${L(o.r, 0, 32, '', -3)}</div>
     <div class="a" style="left:96px;top:326px;display:grid;gap:26px;font-size:28px">${['Vie', 'Vitesse', 'Dégâts'].map((n, i) => `<div>${n}${barre(o.v[i], 10, o.c, 400, 34)}</div>`).join('')}</div>
     <div class="a" style="right:80px;top:120px;width:560px"><div style="display:flex;gap:15px;justify-content:flex-end">${EMPLACEMENTS.map((k) => `<button class="T" data-sort="${k}" aria-label="${s[k].nom}" style="width:94px;height:88px;${k === e.sort ? `background:${o.c}` : ''}">${icone(k, k === e.sort)}</button>`).join('')}</div>
@@ -132,7 +132,7 @@ export const VUES = {
   chargement: (e) => {
     const { mode, map } = e.partie, l = e.noms, n = l.length, col = n > 4 ? Math.ceil(n / 2) : 4, EQUIPES = ['#ffd21f', '#ff4d6d', '#39a9ff', '#2ee6a0', '#c07bff', '#ff8a2a'], bord = (x, i) => (mode.equipe ? EQUIPES[x.equipe] : i ? '' : '#ffd21f'), large = n > 4 ? 132 : 210;
     const tete = (x, i) => { const b = bord(x, i) ? `border-color:${bord(x, i)}` : ''; return x.skin ? `<div class="T" style="width:${large}px;height:${large * 1.2}px;background:${tenueDe(HEROS[x.h].id, x.skin).ton};${b}"><canvas data-vignette="${HEROS[x.h].id}:${x.skin}" width="300" height="300" style="position:absolute;left:-32%;top:-8%;width:164%"></canvas></div>` : face(x.h, large, large * 1.2, b); };
-    return `<img class="fond" alt="" src="images/${map.id === 'iles' ? 'scene.jpg' : `maps/${map.id}.webp`}" style="filter:blur(6px) brightness(.4);transform:scale(1.03)">${titre(map.nom, 80)}<div class="a" style="left:100px;top:214px">${L(mode.nom + ' : ' + mode.court.toUpperCase(), 0, 32, '', -3)}</div><img src="images/banniere/logo.webp" alt="" class="a" style="right:80px;top:50px;width:460px">
+    return `<img class="fond" alt="" src="images/${`maps/${map.id}.webp`}" style="filter:blur(6px) brightness(.4);transform:scale(1.03)">${titre(map.nom, 80)}<div class="a" style="left:100px;top:214px">${L(e.tournoi ? `${mode.nom} : MANCHE ${e.tournoi.manche}` : mode.nom + ' : ' + mode.court.toUpperCase(), 0, 32, '', -3)}</div><img src="images/banniere/logo.webp" alt="" class="a" style="right:80px;top:50px;width:460px">
     <div class="a" style="left:0;right:0;top:${n > 4 ? 340 : 440}px;display:grid;justify-content:center;grid-template-columns:repeat(${col},${large + 4}px);gap:34px ${n > 4 ? 28 : 70}px">${l.map((x, i) => `<div style="text-align:center;font-size:18px;translate:${i >= col ? -23 : 23}px;${mode.equipe === 3 ? `margin-left:${(i % 3) * -10}px` : ''}">${tete(x, i)}<div style="margin-top:18px;color:${i ? W : '#ffd21f'}">${sur(x.nom)}</div></div>`).join('')}</div>
     <div class="a" style="left:100px;bottom:70px"><p style="margin-bottom:20px">${e.astuce}</p><div id="charge">${barre(0, 24, '#ffd21f', 1230, 46)}</div></div>`;
   },
@@ -140,8 +140,15 @@ export const VUES = {
   choix: (e) => `<div class="a entre" style="inset:56px 0 auto;text-align:center">${L(e.dore ? 'COFFRE DORÉ' : 'CHOISIS TA CARTE', 0, 78, 'jaune')}</div>
     <div class="a offre" style="left:0;right:0;top:248px;display:flex;justify-content:center;gap:105px">${e.choix.map((c, i) => carte(c, i + 1, [-4, 1.5, 4][i], 1, passage(c.id, e.joueur.cartes))).join('')}</div>`,
 
+  /** Mode Sans fin : une manche de gagnée. On prend une carte et la suivante démarre. */
+  manche: (e) => { const t = e.tournoi, n = t.manche; return `<div class="a entre" style="left:80px;top:54px">${L(`MANCHE ${n} GAGNÉE !`, 0, 84, 'jaune', -3)}</div>
+    <div class="a" style="right:80px;top:62px;display:grid;gap:26px;justify-items:end">${L(`${t.kos} K.-O.`, 0, 34, '', 2)}${t.nouveau && n > 1 ? L('NOUVEAU RECORD !', 0, 30, 'rouge', -3) : ''}</div>
+    <p class="a" style="left:0;right:0;top:226px;text-align:center;font-size:32px">Choisis une carte et tu repars. Les prochains ont tous gagné ${n > 1 ? `${n} manches d'affilée` : 'leur partie'}, eux aussi.</p>
+    <div class="a offre" style="left:0;right:0;top:318px;display:flex;justify-content:center;gap:105px">${e.choix.map((c, i) => carte(c, i + 1, [-4, 1.5, 4][i], 0.94, passage(c.id, e.joueur.cartes))).join('')}</div>
+    <div class="a" style="left:84px;bottom:50px">${L("M'ARRÊTER LÀ", va('menu'), 32, '', -2)}</div>`; },
+
   pause: (e) => `<div class="a" style="left:0;top:0;bottom:0;width:900px">${pan('polygon(0 0,100% 0,70% 100%,0 100%)')}</div>${titre('PAUSE', 130, 'jaune')}<img src="images/banniere/logo.webp" alt="" class="a" style="right:80px;top:50px;width:460px">
-    <div class="a entre" style="left:96px;top:380px;display:grid;gap:72px">${L('REPRENDRE', 'data-reprendre', 66, '', -3)}${L('RÉGLAGES', va('reglages'), 56, '', 1.5)}${L('QUITTER', va('menu'), 56, '', -1.5)}</div>${tirelire.tenue(HEROS[e.hero].id) ? `<div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="800" data-h="760" style="right:120px;top:210px;width:800px;height:760px"></div>` : img(HEROS[e.hero].id, 'right:120px;top:230px;width:800px;height:680px;object-fit:contain;transform:rotate(4deg)')}`,
+    <div class="a entre" style="left:96px;top:380px;display:grid;gap:72px">${L('REPRENDRE', 'data-reprendre', 66, '', -3)}${L('RÉGLAGES', va('reglages'), 56, '', 1.5)}${L('QUITTER', va('menu'), 56, '', -1.5)}</div><div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="800" data-h="760" style="right:120px;top:210px;width:800px;height:760px"></div>`,
 
   killcam: ({ ko }) => {
     const { par, c } = ko, tete = (f) => `<div class="T" style="width:150px;height:150px;background:${f.skin?.ton ?? f.hero.c}">${f.skin ? vignette(f.hero.id, f.skin.i + 1) : `<img src="images/tetes/${f.hero.id}.webp" alt="">`}</div>`;
@@ -151,7 +158,7 @@ export const VUES = {
   },
 
   ko: (e) => `<div class="tard vite">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}<div class="a" style="left:80px;top:80px">${L('K.-O. !', 0, 150, 'rouge', -4)}</div><div class="a" style="left:120px;top:345px">${L(e.res.par ? 'PAR ' + sur(e.res.par.nom.toUpperCase()) : 'TOMBÉ TOUT SEUL', 0, 50, '', -4)}</div>${e.res.perdue > 1 ? `<div class="a" style="left:150px;top:448px">${L(`SÉRIE DE ${e.res.perdue} TERMINÉE`, 0, 28, '', -3)}</div>` : ''}
-    <div class="a" style="left:150px;top:520px;display:grid;gap:28px">${stats([e.res.mode.boss ? ['Boss battus', `${e.res.boss} sur 3`] : ['Ta place', place(e.res.place, e.res.total)], ['K.-O.', e.res.kos], ['Dégâts', e.res.degats]])}</div>
+    <div class="a" style="left:150px;top:520px;display:grid;gap:28px">${stats([e.res.manche ? ['Manche', e.res.manche] : e.res.mode.boss ? ['Boss battus', `${e.res.boss} sur 3`] : ['Ta place', place(e.res.place, e.res.total)], ['K.-O.', e.res.kos], e.res.manche ? ['Record', manches(e.bilan.infini ?? 0)] : ['Dégâts', e.res.degats]])}</div>
     <div class="a" style="left:80px;bottom:56px;display:flex;gap:56px;align-items:center">${L('REJOUER', 'data-partir', 72, 'jaune', -3)}${L('MENU', va('menu'), 46, '', 2)}</div>${finPartie(e)}</div>`,
 
   victoire: (e) => `<div class="tard">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}
@@ -162,7 +169,7 @@ export const VUES = {
   cartes: () => `<div class="points"></div>${aplat('polygon(0 0,58% 0,49% 17%,0 22%)', '#ffd21f')}<div class="a entre" style="left:80px;top:50px">${L('LES CARTES', 0, 80, '', -3)}</div>
     <div class="a galerie">${CARTES.map((c, i) => carte(c, 0, [-2, 1.5, -1, 2][i % 4], 0.41)).join('')}</div>${retour('menu')}`,
 
-  reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}${img(HEROS[e.hero].id, 'right:20px;top:330px;width:620px;height:560px;object-fit:contain')}${titre('RÉGLAGES', 76, 'jaune')}
+  reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="620" data-h="700" style="right:20px;top:230px;width:620px;height:700px"></div>${titre('RÉGLAGES', 76, 'jaune')}
     <div class="a" style="left:141px;top:226px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.92">${REGLAGES.map(([k, n], i) => {
       const v = e.options[k], bouton = (d, t) => `<button data-regle="${k}|${d}" aria-label="${n}, ${t}" class="T petit"><span>${d > 0 ? '+' : '-'}</span></button>`;
       const reglage = k === 'auto' ? `${L(v ? 'AUTOMATIQUE' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'ZQSD, puis J K L M' : 'Tu vises toi-même'}</span>` : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;

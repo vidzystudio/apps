@@ -8,6 +8,7 @@ import { Cerveau } from './bots.js';
 import { HEROS } from './sorts.js';
 import { gantRobot } from './robot.js';
 import { tirer as tirerCartes } from './cartes.js';
+import { MANCHES } from './modes.js';
 import { G, forme, vetir } from './toon.js';
 import { sons } from './sons.js';
 
@@ -41,12 +42,19 @@ const SOLS = { epine: [MENTHE, 0x8dff6a], glace: [lum(0xa8ecff), 0x5cc8ff], feu:
 
 export class Partie {
   /** ui affiche tout : mot, nombre, journal, annonce, compteur, choisir, blesse. */
-  constructor({ scene, fx, ui, niveau, noms, mode, map }) {
-    Object.assign(this, { scene, fx, ui, niveau: NIVEAUX[niveau], mode, map, t: 0, tGeyser: 14, pieces: 0, bossBattus: 0, boss: null, monEquipe: mode.equipe ? 0 : null, gel: 0, fini: null, tirs: [], pieges: [], dangers: [], objetsVol: [], attente: [], butins: [] });
-    this.terrain = new Terrain(Math.floor(Math.random() * 1e6), map); scene.add(this.terrain.groupe);
+  constructor({ scene, fx, ui, niveau, noms, mode, map, tournoi = null }) {
+    Object.assign(this, { scene, fx, ui, tournoi, mode, map, t: 0, tGeyser: 14, pieces: 0, bossBattus: 0, boss: null, monEquipe: mode.equipe ? 0 : null, gel: 0, fini: null, tirs: [], pieges: [], dangers: [], objetsVol: [], attente: [], butins: [] });
+    this.regler(niveau); this.terrain = new Terrain(Math.floor(Math.random() * 1e6), map); scene.add(this.terrain.groupe);
     const a = Math.random() * 6.28, d = Math.random() * (mode.boss ? 4 : 12); this.zone = { x: Math.cos(a) * d, z: Math.sin(a) * d, etape: 0, temps: mode.premier, r: 90, fini: false };
-    this.placerButin(); this.combattants = this.departs().map((c, i) => { const n = noms[i], f = new Combattant(this, HEROS[n.h], n.nom, c.x, c.z, !i, { skin: n.skin, equipe: n.equipe, trainee: i ? null : tirelire.objet('trainee', tirelire.equipe('trainee'))?.c }); for (const k of tirerCartes(mode.cartes, [], mode.dorees)) f.prendre(k.id); f.vie = f.vieMax; if (i) f.cerveau = new Cerveau(); return f; });
+    this.placerButin(); this.combattants = this.departs().map((c, i) => { const n = noms[i], f = new Combattant(this, HEROS[n.h], n.nom, c.x, c.z, !i, { skin: n.skin, equipe: n.equipe, trainee: i ? null : tirelire.objet('trainee', tirelire.equipe('trainee'))?.c }); for (const k of tirerCartes(mode.cartes, [], mode.dorees)) f.prendre(k.id); if (tournoi) this.equiper(f, i); f.vie = f.vieMax; if (i) f.cerveau = new Cerveau(); return f; });
     this.joueur = this.combattants[0]; this.vivants = this.combattants.length; this.effetKo = tirelire.objet('ko', tirelire.equipe('ko')); this.preparerZone(); if (mode.boss) this.plusTard(6, () => this.lacherBoss(1));
+  }
+  /** Le niveau des bots, choisi dans les réglages. En mode Sans fin, il monte à chaque manche. */
+  regler(n) { this.niveau = this.tournoi ? MANCHES.niveau(NIVEAUX[n], this.tournoi.manche) : NIVEAUX[n]; }
+  /** Mode Sans fin : le joueur retrouve ses cartes, ses objets et ses K.-O. Les autres, gagnants eux aussi, arrivent avec les leurs. */
+  equiper(f, i) {
+    const t = this.tournoi; if (!i) { for (const id of t.cartes) f.prendre(id); f.kos = t.kos; f.majVie(); if (t.objets) f.objets = { ...t.objets }; return; }
+    for (let n = MANCHES.cartes(t.manche, t.cartes.length); n > 0; n--) f.prendre(tirerCartes(1, f.cartes)[0].id); if (t.manche > 1) f.kos = t.manche;
   }
   static composer(moi, hero, mode) {
     const n = [...NOMS].sort(() => Math.random() - 0.5); let tenues = 5; // peu de tenues différentes en même temps, pour ne pas alourdir le chargement
@@ -164,7 +172,7 @@ export class Partie {
     if (par?.estJoueur) this.enchainer(c);
     if (this.pres(sol) || par?.estJoueur) { this.ui.mot(par?.estJoueur && this.effetKo ? this.effetKo.mot : 'K.-O. !', { x: sol.x, y: 0, z: sol.z }, { h: 2.8, taille: par?.estJoueur ? 1.9 : 1.2, classe: 'rouge', duree: 1.1 }); sons.ko(par?.estJoueur || c.estJoueur ? 1 : 0.4 * this.pres(sol), this.cote(sol)); }
     this.ui.journal(par, c, chute); this.ui.compteur(this.vivants); this.compter(); c.retirer();
-    if (c.cartes.length || Math.random() < 0.4) this.lacher('carte', sol.x, sol.z); if (Math.random() < 0.6) this.lacher(Math.random() < 0.6 ? 'potion' : 'bombe', sol.x + 0.9, sol.z);
+    if (this.tournoi?.manche > 1 ? Math.random() < MANCHES.butin(this.tournoi.manche) : c.cartes.length || Math.random() < 0.4) this.lacher('carte', sol.x, sol.z); if (Math.random() < 0.6) this.lacher(Math.random() < 0.6 ? 'potion' : 'bombe', sol.x + 0.9, sol.z);
     if (par?.estJoueur) for (let i = 0; i < 2; i++) this.lacher('piece', sol.x - 0.9 + i * 0.4, sol.z + 0.9 - i * 0.5);
     if (c.estJoueur) this.serieKo = this.suiteKo = 0;
     if (c.boss) return this.bossBattu();
@@ -244,7 +252,7 @@ export class Partie {
   // ---------- Butin ----------
   placerButin() {
     const T = this.terrain, n = T.iles.length - 1, semer = (type, total, centre, marge) => { for (let i = 0; i < total; i++) { const p = T.place(i < centre ? 0 : 1 + (i % n), marge); if (p) this.lacher(type, p.x, p.z); } };
-    semer('coffre', PARTIE.coffres, 12, 0.9); semer('caisse', PARTIE.caisses, 14, 0.6); semer('piece', 26, 6, 0.3);
+    const k = this.tournoi ? MANCHES.butin(this.tournoi.manche) : 1; semer('coffre', Math.round(PARTIE.coffres * k), 12, 0.9); semer('caisse', PARTIE.caisses, 14, 0.6); semer('piece', 26, 6, 0.3);
   }
   lacher(type, x, z) {
     const m = forme('butin-' + type, FORMES[type]); m.position.set(x, 0, z); if (type === 'coffre') m.rotation.y = Math.random() - 0.5; this.scene.add(m); const vie = type === 'dore' ? PARTIE.vieDore : PARTIE.vieCoffre, b = { type, x, z, m, vie, vieMax: vie, choc: 0, pris: false, k: 0, t: Math.random() * 6, age: 0, chute: 0 };
