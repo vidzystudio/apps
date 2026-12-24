@@ -199,7 +199,10 @@ function cadrer() {
   const s = Math.min(innerWidth / 1920, innerHeight / 1080); Object.assign(scenette.style, { width: innerWidth / s + 'px', height: innerHeight / s + 'px', transform: `scale(${s})` });
 }
 /** Les graphismes légers se passent des halos et des couleurs de l'image finale. */
-function peindre() { if (e.options.beau) image.dessiner(scene, camera); else rendu.render(scene, camera); }
+const champ = new THREE.Frustum(), vueMonde = new THREE.Matrix4(), bulle = new THREE.Sphere(new THREE.Vector3(), 6);
+function peindre() {
+  if (j) { camera.updateMatrixWorld(); champ.setFromProjectionMatrix(vueMonde.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const c of j.combattants) if (c.modele.fig) { bulle.center.copy(c.p); bulle.center.y += 2; c.modele.fig.visible = champ.intersectsSphere(bulle); } } // les héros détaillés hors de l'écran ne coûtent rien
+  if (e.options.beau) image.dessiner(scene, camera); else rendu.render(scene, camera); }
 let avant = 0, lents = 0;
 function boucle(t) {
   const ecart = Math.min(0.5, (t - avant) / 1000); avant = t; avancer(Math.min(0.033, ecart)); if (j && ['jeu', 'choix', 'mescartes', 'pause', 'killcam', 'ko', 'victoire'].includes(e.ecran)) peindre();

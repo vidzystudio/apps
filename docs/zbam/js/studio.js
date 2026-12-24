@@ -17,6 +17,7 @@ function ouvrir() {
 function modele(id, n) { const k = id + n; if (!modeles.has(k)) { if (modeles.size > 6) modeles.delete(modeles.keys().next().value); modeles.set(k, creerModele(id, tenueDe(id, n))); } return modeles.get(k); }
 function photo(m, l, h, a, ouvert = 7.8, y = 1.72) {
   rendu.setPixelRatio(1); rendu.setSize(l, h, false); camera.aspect = l / h; camera.updateProjectionMatrix(); const r = ouvert / Math.min(1, camera.aspect); camera.position.set(0, y + 1.5 * (r / 9), r); camera.lookAt(0, y, 0);
+  if (m.haut) { camera.position.multiplyScalar(m.haut / 3.9); y *= 1.24; camera.lookAt(0, y, 0); } // les héros à corps humain sont plus grands
   m.racine.rotation.y = a; m.animer(0.016, { ...CALME, t }); scene.add(m.racine); rendu.render(scene, camera); m.racine.removeFromParent();
 }
 

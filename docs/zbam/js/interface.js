@@ -63,7 +63,7 @@ export class Interface {
     if (!vu) { if (b && !b.cache) { b.cache = true; b.e.style.display = 'none'; } return; }
     if (!b) { const e = document.createElement('div'); e.className = 'vie' + (f.estJoueur ? ' moi' : f.allie ? ' ami' : ''); e.innerHTML = '<span></span><em></em><div></div>'; if (f.estJoueur || f.allie || this.o.noms) e.firstChild.textContent = f.nom; $('monde').append(e); b = { e, barre: e.lastChild, badge: e.children[1], cartes: -1, n: -1, max: 0 }; this.vies.set(f, b); }
     if (b.cache) { b.cache = false; b.e.style.display = ''; }
-    const s = this.ecran(f.p, 3.5 * f.taille + (f.saut ? 4 : 0)), max = Math.max(5, Math.round(f.vieMax / 15)); b.e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
+    const s = this.ecran(f.p, (f.modele.haut ?? 3.5) * f.taille + (f.saut ? 4 : 0)), max = Math.max(5, Math.round(f.vieMax / 15)); b.e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
     const k = f.cartes.length; if (k !== b.cartes) { b.cartes = k; b.badge.textContent = k || ''; b.badge.className = k > 11 ? 'k3' : k > 5 ? 'k2' : ''; if (k) b.badge.animate([{ scale: 1.8 }, { scale: 1 }], 260); }
     if (max !== b.max) { b.max = max; b.barre.innerHTML = '<u></u>' + '<i></i>'.repeat(max) + '<s></s>'; b.n = -1; }
     const n = Math.ceil((f.vie / f.vieMax) * max); if (n !== b.n) { b.n = n; for (let i = 0; i < max; i++) b.barre.children[i + 1].className = i >= n ? 'vide' : ''; } b.barre.firstChild.style.width = (f.vie / f.vieMax) * 100 + '%'; b.barre.lastChild.style.width = (f.bouclier / 60) * 100 + '%';
@@ -108,7 +108,9 @@ export class Interface {
     });
   }
   dessinerCarte() {
-    const x = this.pinceau, T = 220, k = T / (TERRAIN.taille - 14), m = (v) => v * k + T / 2, j = this.j, f = j.joueur; x.clearRect(0, 0, T, T); x.strokeStyle = N; x.lineWidth = 3;
+    const x = this.pinceau, T = 220, k = T / (TERRAIN.taille - 14), m = (v) => v * k + T / 2, j = this.j, f = j.joueur, P = Math.tan(14 * Math.PI / 180); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 536, 440);
+    x.setTransform(2, 0, 2 * P, 2, 268 - T - T * P, 0); // le cadre est penché, pas la map : on la redresse dedans
+    x.strokeStyle = N; x.lineWidth = 3;
     for (const c of j.terrain.cases) { if (c.etat !== 'sol' && c.etat !== 'alerte') continue; x.fillStyle = c.etat === 'alerte' ? '#ff4d6d' : c.condamnee ? '#c9707f' : c.pont ? j.map.chemin[1] : j.terrain.iles[c.ile].amb.sol[0]; x.beginPath(); x.arc(m(c.x), m(c.z), 2.6 * k, 0, 7); x.fill(); }
     for (const b of j.butins) if (b.type === 'dore' && !b.pris) { x.fillStyle = '#ffd21f'; x.beginPath(); x.arc(m(b.x), m(b.z), 7, 0, 7); x.fill(); x.stroke(); }
     if (j.terrain.passages.length) for (const q of j.terrain.passages) if (q.actif) { x.fillStyle = q.portail ? '#5ce0f0' : '#ff3d7d'; x.beginPath(); x.arc(m(q.x), m(q.z), 5, 0, 7); x.fill(); x.stroke(); }

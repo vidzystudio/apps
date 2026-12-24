@@ -103,13 +103,13 @@ const GESTES = {
 };
 
 /** Le perdant : il s'envole, s'écrase sur le dos, puis s'assoit, sonné, des étoiles autour de la tête. */
-const SONNE = { duree: 1.9, boucle: 4, geste(c, u, v) {
+const SONNE = { duree: 1.9, boucle: 4, action: (u) => ({ assis: de(u, 1.25, 1.75) }), geste(c, u, v) {
   const vol = de(u, 0, 0.55), rebond = cloche(u, 0.55, 0.85), assis = de(u, 1.25, 1.75), r = c.f.racine, balance = sin((v / 4) * Math.PI * 4) * assis, m = c.m;
   c.decale(0, cloche(u, 0, 0.55) * 2.1 + rebond * 0.35 + vol * 0.62 * (1 - assis)); r.rotation.x = -vol * (Math.PI * 2.5) + assis * 1.32 + (vol >= 1 ? Math.PI * 2 : 0); r.rotation.z = balance * 0.13;
   m.corps.position.y -= assis * 0.28; m.corps.rotation.x += Math.cos((v / 4) * Math.PI * 4) * 0.1 * assis; if (m.pieds) m.pieds.forEach((p) => { p.position.z += assis * 0.75; p.position.y += assis * 0.16; p.rotation.x = -assis * 0.9; });
   const mou = vol, bas = 0.55 + (1 - assis) * 0.5; if (m.epaule) { c.droite(1.15, bas, 0.45, mou); m.droite.rotation.set(0.12 * assis, 0.5 * assis, 0); c.gauche(-1.1, bas, 0.45, mou); } else if (m.gants) for (const k of [0, 1]) c.gant(k, k ? 1.45 : -1.45, bas, 0.5, mou); else m.mains.forEach((g, k) => { c.vers(g, k ? 1.15 : -1.15, bas, 0.45, mou); g.rotation.x = 0.5 * assis; });
   if (c.quand(0.55)) { const p = c.lieu(0, 0, -0.8); c.fx.poussiere(p, 34, 3.4); c.fx.secouer(0.6); m.ecrase = 0.9; sons.onde(0.55); } if (c.quand(0.85)) c.fx.poussiere(c.lieu(0, 0, -0.8), 12, 2);
-  const k = de(u, 1.45, 1.8); for (let i = 0; i < 4; i++) { const o = c.objet('sonne', i), a = c.t * 3.2 + i * 1.571; o.scale.setScalar(Math.max(0.001, k)); o.position.set(sin(a) * 1.25, 3.05 + sin(a * 2) * 0.12, Math.cos(a) * 1.05); o.rotation.set(0, c.t * 4 + i, 0); }
+  const k = de(u, 1.45, 1.8); for (let i = 0; i < 4; i++) { const o = c.objet('sonne', i), a = c.t * 3.2 + i * 1.571; o.scale.setScalar(Math.max(0.001, k)); o.position.set(sin(a) * 1.25, (c.m.haut ? 2.75 : 3.05) + sin(a * 2) * 0.12, Math.cos(a) * 1.05); o.rotation.set(0, c.t * 4 + i, 0); }
 } };
 /** Une petite étoile dorée, pour celui qui voit trente-six chandelles. */
 function sonne(P) { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5, r = i % 2 ? 0.13 : 0.29; f[i ? 'lineTo' : 'moveTo'](sin(a) * r, Math.cos(a) * r); } P.add(new THREE.ExtrudeGeometry(f, { depth: 0.1, bevelEnabled: false }), 0xffd21f, { p: [0, 0, -0.05] }); }
@@ -142,7 +142,7 @@ class Acteur {
   maj(dt) {
     this.t += dt; this.dt = dt; const { f, m, t, attente } = this, c = Math.max(0, t - attente), u = c < this.duree ? c : this.duree + ((c - this.duree) % this.boucle), v = Math.max(0, u - this.duree), joue = t > attente; this.avant = this.u; this.u = joue ? u : -1;
     const d = this.angle - this.depart; f.racine.rotation.set(0, this.depart + Math.atan2(sin(d), Math.cos(d)) * de(t, 0, Math.max(0.2, attente - 0.1)), 0); f.racine.scale.setScalar(f.taille); this.x = this.y = 0;
-    m.animer(dt, { t, allure: joue ? this.allure ?? 0 : 0, action: null, tAction: 0, cote: 0, ...(joue && this.action?.(u)), penche: { x: 0, z: 0 } }); if (m.gauche) { m.gauche.rotation.set(0, 0, 0); m.gauche.scale.setScalar(1); m.droite.scale.setScalar(1); }
+    m.animer(dt, { t, allure: joue ? this.allure ?? 0 : 0, action: null, tAction: 0, cote: 0, humeur: this.geste === SONNE.geste ? (this.t < 1.6 ? 'aie' : 'triste') : joue ? (sin(t * 1.4) > 0 ? 'joie' : 'sourire') : undefined, ...(joue && this.action?.(u)), penche: { x: 0, z: 0 } }); if (m.gauche) { m.gauche.rotation.set(0, 0, 0); m.gauche.scale.setScalar(1); m.droite.scale.setScalar(1); }
     if (joue) this.geste(this, u, v); f.p.copy(this.lieu(this.x, 0, 0)); f.p.y = this.y * f.taille;
   }
 }
@@ -173,7 +173,7 @@ export class Celebration {
   }
   /** La caméra descend en face du héros, puis avance très lentement. */
   filmer() {
-    const { camera: cam, oeil: o, t, gagne } = this, k = de(t, 0, gagne ? 1.25 : 0.9), a = this.angle + sin(t * 0.35) * 0.1, g = this.f.taille, r = ((gagne ? 8.7 : 8.9) - Math.min(1, t / 9) * 0.9) * g * Math.max(1, 1.45 / cam.aspect), s = this.fx.secousse ** 2 * 0.25, b = this.base;
+    const { camera: cam, oeil: o, t, gagne } = this, k = de(t, 0, gagne ? 1.25 : 0.9), a = this.angle + sin(t * 0.35) * 0.1, g = this.f.taille * (this.f.modele.haut && gagne ? 1.17 : 1), r = ((gagne ? 8.7 : 8.9) - Math.min(1, t / 9) * 0.9) * g * Math.max(1, 1.45 / cam.aspect), s = this.fx.secousse ** 2 * 0.25, b = this.base;
     o.position.set(b.x + sin(a) * r, (gagne ? 2.9 : 3.6) * g, b.z + Math.cos(a) * r); o.lookAt(b.x, (gagne ? 2.3 : 1.6) * g, b.z); cam.position.lerpVectors(this.p0, o.position, k); cam.position.x += sin(t * 47) * s; cam.position.y += sin(t * 61) * s; cam.quaternion.slerpQuaternions(this.q0, o.quaternion, k);
     const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * 0.13 * k, 0, w, h); cam.updateMatrixWorld();
   }

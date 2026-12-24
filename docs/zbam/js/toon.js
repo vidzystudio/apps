@@ -78,6 +78,7 @@ function normalesLisses(pos) {
 
 /** La tenue en cours : tant que f s'exécute, toutes les formes fabriquées prennent ses couleurs. */
 let tenue = null;
+export const tenueEnCours = () => tenue;
 export function vetir(skin, f) { const avant = tenue; tenue = skin ?? null; try { return f(); } finally { tenue = avant; } }
 
 export class Pieces {

@@ -77,7 +77,7 @@ button.eti:hover,button.eti:focus-visible{background:var(--j);scale:1.07;transla
 .e-choix #jeu,.e-mescartes #jeu,.e-pause #jeu{opacity:0}
 .haut{left:calc(var(--u)*44);top:calc(var(--u)*34);display:grid;gap:calc(var(--u)*24);font-size:calc(var(--u)*32)}.haut .petit{font-size:calc(var(--u)*22);margin-left:calc(var(--u)*24)}
 .droite{right:calc(var(--u)*46);top:calc(var(--u)*30);display:grid;justify-items:end;gap:calc(var(--u)*24)}
-#carte{width:calc(var(--u)*205);height:calc(var(--u)*205);transform:skewX(-14deg);background:#0c1c30b8;border:calc(var(--u)*4) solid #fff;outline:calc(var(--u)*4) solid var(--n)}
+#carte{width:calc(var(--u)*250);height:calc(var(--u)*205);transform:skewX(-14deg);background:#0c1c30b8;border:calc(var(--u)*4) solid #fff;outline:calc(var(--u)*4) solid var(--n)}
 #journal{display:grid;gap:calc(var(--u)*17);justify-items:end;font-size:calc(var(--u)*17)}#journal>*{justify-self:end;--t:1deg}#journal em{font-style:normal;background:var(--r);padding:.1em .35em;margin:0 .5em}
 #annonce{left:0;right:0;top:calc(var(--u)*34);z-index:2;text-align:center;font-size:calc(var(--u)*50)}#annonce>*{animation:entre .25s both}
 #annonce>div{animation:frappe .35s cubic-bezier(.2,1.6,.4,1) both}#annonce img{width:calc(var(--u)*520);animation:frappe .35s cubic-bezier(.2,1.6,.4,1) both}

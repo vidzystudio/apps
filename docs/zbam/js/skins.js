@@ -1,6 +1,7 @@
 // Les tenues des héros : chaque skin remplace des couleurs du modèle, ajoute des accessoires et parfois une aura. Purement visuel.
 import * as THREE from './lib/three.module.js';
 import { G } from './toon.js';
+import { teinture } from './teinture.js';
 import { boyau, etoilePlate, feuille, tour } from './sculpture.js';
 
 export const PRIX = [300, 700, 1500];
@@ -37,8 +38,6 @@ const couronne = (y, k = 1, z = 0, c = OR, gemme = 0xff3d6e) => (P) => {
 const aureole = (y, c = 0xffe27a, k = 1) => (P) => P.add(new THREE.TorusGeometry(0.62 * k, 0.085, 8, 32), c, { p: [0, y, -0.1], r: [PI / 2 - 0.2, 0, 0] });
 const ailes = (y, z, c, k = 1) => (P) => { for (const q of cotes) P.add(AILE, c, { p: [q * 0.25, y, z], s: k, r: [0, q < 0 ? PI - 0.45 : 0.45, 0] }); };
 const pics = (c, y, z, n = 3, k = 1) => (P) => { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.55; P.add(PIC, c, { p: [Math.sin(a) * 0.75, y + Math.cos(a) * 0.25, z], s: k * (i % 2 === (n >> 1) % 2 ? 1.35 : 0.95), r: [-0.75, 0, -a], flat: true }); } };
-const queues = (c, bout) => (P) => { for (const a of [-1.05, -0.55, 0.55, 1.05]) P.add(boyau([[0, 0, 0], [0, 0.1, -0.5], [0, 0.6, -0.95], [0, 1.25, -1.0]], [0.12, 0.28, 0.32, 0.02], { haut: [1, 0, 0], n: 12, tour: 12, coul: (t) => (t > 0.66 ? bout : c) }), null, { p: [0, 0.72, -0.42], r: [0, a, 0] }); };
-const bandeau = (y, r, c) => (P) => { P.add(G.anneau, c, { p: [0, y, 0], s: [r, r * 0.87, 0.42], r: [PI / 2, 0, 0] }).add(G.boule, c, { p: [0.12, y, -r * 1.05], s: 0.16 }); for (const [l, q] of [[1.1, -0.9], [0.95, -1.5]]) P.add(PAN, c, { p: [0.15, y, -r * 1.05], s: [1, l, 1], r: [-0.7, 0, q] }); };
 const noeud = (x, y, z, c, k = 1) => (P) => { for (const q of cotes) P.add(G.boule, c, { p: [x + q * 0.24 * k, y, z], s: [0.25 * k, 0.19 * k, 0.12 * k], r: [0, 0, q * 0.45] }); P.add(G.boule, c, { p: [x, y, z + 0.05], s: 0.12 * k }); };
 const lunettes = (y, z, x = 0.36, k = 1) => (P) => { for (const q of cotes) P.add(G.cube, 0x14141f, { p: [q * x, y, z], s: [0.52 * k, 0.32 * k, 0.12], r: [0, q * 0.32, 0] }).add(G.cube, W, { p: [q * x - 0.12, y + 0.05, z + 0.075], s: [0.06, 0.2 * k, 0.02], r: [0, q * 0.32, -0.5], contour: false }); P.add(G.cube, 0x14141f, { p: [0, y + 0.06, z + 0.05], s: [0.3, 0.08, 0.1] }); };
 const astres = (l) => (P) => { for (const [x, y, z, s, c] of l) P.add(ASTRE, c, { p: [x, y, z], s, r: [0, Math.atan2(x, z), 0.2] }); };
@@ -61,9 +60,9 @@ export const SKINS = {
     { n: 'TROU NOIR', c: [0x1d1730, 0x5a1fc0, 0x260a5c, 0xc07bff, 0xe0a8ff, 0x8a4dff, 0xff7af0], ton: '#c07bff', aura: [0x8a4dff, 0xff7af0], acc: [aureole(3.45, 0xff7af0, 1.25)] },
   ],
   renard: [
-    { n: 'RENARD POLAIRE', c: [0xf2f7ff, 0x8fb4e0, 0xffffff, 0x2f8fff, 0x1f68c8, 0x2f8fff, 0xdfe6ff, 0xbfeaff], ton: '#9fd0ff' },
-    { n: 'OMBRE NINJA', c: [0x34324a, 0x1c1a2a, 0x8a88a8, 0xe92f3f, 0xb01a30, 0xff4a5a, 0x7b798c, 0xeef0ff], ton: '#ff4a5a', acc: [bandeau(1.98, 0.8, 0xe92f3f)] },
-    { n: 'NEUF QUEUES', c: [0xd92a2a, 0xffc93a, 0xfff0d0, 0xffc93a, 0xe09a12, 0xffb52a, 0xffe27a, 0xffe27a], ton: '#ff5a2a', aura: [0xff7a1a, 0xffd21f], acc: [queues(0xd92a2a, 0xffc93a)] },
+    { n: 'RENARD POLAIRE', c: [0xf2f7ff, 0x8fb4e0, 0xffffff, 0x2f8fff, 0x1f68c8, 0x2f8fff, 0xdfe6ff, 0xbfeaff], ton: '#9fd0ff', habit: 0xeaf2ff },
+    { n: 'OMBRE NINJA', c: [0x34324a, 0x1c1a2a, 0x8a88a8, 0xe92f3f, 0xb01a30, 0xff4a5a, 0x7b798c, 0xeef0ff], ton: '#ff4a5a', habit: 0x5c5878, front: 0xe92f3f },
+    { n: 'NEUF QUEUES', c: [0xd92a2a, 0xffc93a, 0xfff0d0, 0xffc93a, 0xe09a12, 0xffb52a, 0xffe27a, 0xffe27a], ton: '#ff5a2a', aura: [0xff7a1a, 0xffd21f], habit: 0xffe9b8, queues: 8 },
   ],
   scarabee: [
     { n: 'COCCINELLE', c: [0xe0303a, 0xf04a4a, 0xf4dcb4, 0x26242e, 0xffffff, 0x26242e, 0x4a4656], ton: '#ff5a5a' },
@@ -107,10 +106,12 @@ export const SKINS = {
   ],
 };
 
+const HUMAINS = new Set(['renard']); // héros à corps humain : teints par familles de couleurs
 const cle = (r, g, b) => (Math.round(r * 1000) << 20) ^ (Math.round(g * 1000) << 10) ^ Math.round(b * 1000);
 for (const [id, l] of Object.entries(SKINS)) l.forEach((s, i) => {
   const c = new THREE.Color(), table = new Map(); PARTIES[id].forEach((vieux, k) => { if (s.c[k]) for (const v of vieux) { c.set(v); table.set(cle(c.r, c.g, c.b), new THREE.Color(s.c[k])); } });
   Object.assign(s, { id, i, cle: `${id}:${i}`, niveau: i, prix: PRIX[i], teinte: (r, g, b) => table.get(cle(r, g, b)) });
+  if (HUMAINS.has(id)) { const f = s.pixel = teinture(s.c, s.habit), n = new THREE.Color(); s.teinte = (r, g, b) => { const e = c.setRGB(r, g, b).getRGB({}, THREE.SRGBColorSpace), q = f(e.r, e.g, e.b); return q ? n.setRGB(...q, THREE.SRGBColorSpace) : null; }; }
 });
 export const TOUS = Object.values(SKINS).flat();
 export const skinDe = (cleSkin) => TOUS.find((s) => s.cle === cleSkin) ?? null;
