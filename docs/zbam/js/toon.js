@@ -38,19 +38,22 @@ export const matierePieces = peinte(toon({ vertexColors: true }), 'decor');
 export const matiereHeros = toon({ vertexColors: true });
 matiereHeros.onBeforeCompile = (s) => {
   s.uniforms.uBord = AMBIANCE.uBord; s.uniforms.uClair = AMBIANCE.uClair;
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBord; uniform float uClair;').replace('#include <opaque_fragment>', `float bd = 1. - max(0., dot(normal, normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * uClair + uBord * (diffuseColor.rgb * .8 + .12) * smoothstep(.52, .68, bd) * smoothstep(-.1, .5, dot(normal, normalize(vec3(-.5, .8, .1)))) * .75;
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBord; uniform float uClair;').replace('#include <opaque_fragment>', `float bd = 1. - max(0., dot(normal, normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * uClair + uBord * (diffuseColor.rgb * .9 + .05) * smoothstep(.52, .68, bd) * smoothstep(-.1, .5, dot(normal, normalize(vec3(-.5, .8, .1)))) * .75;
 outgoingLight += (diffuseColor.rgb * 0.3 + 0.1) * smoothstep(0.962, 0.972, dot(normal, normalize(vec3(-0.42, 0.62, 0.66))));
 outgoingLight = min(outgoingLight, vec3(1.08)); // un héros blanc ne doit pas éblouir\n#include <opaque_fragment>`);
 };
 matiereHeros.customProgramCacheKey = () => 'heros';
 
+// Les traits fins passent un cheveu derrière la matière : ils ne traversent plus les coutures ni les plis.
+export const RECUL = (d) => `#include <project_vertex>
+vec4 recule = projectionMatrix * vec4(mvPosition.xyz * (1. + ${d} / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = recule.z / recule.w * gl_Position.w;`;
 const contours = new Map();
 export function matiereContour(epaisseur) {
   if (!contours.has(epaisseur)) {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }) /* le trait prend la couleur foncée de la pièce */;
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>',
-        `#include <begin_vertex>\ntransformed += normal * ${epaisseur.toFixed(4)};`);
+        `#include <begin_vertex>\ntransformed += normal * ${epaisseur.toFixed(4)};`).replace('#include <project_vertex>', s.recul ? RECUL('.05') : '#include <project_vertex>');
     };
     m.customProgramCacheKey = () => 'contour' + epaisseur;
     contours.set(epaisseur, m);
@@ -70,7 +73,7 @@ transformed += normal * clamp(.0055 * loin / projectionMatrix[1][1] * 2., .02, .
 vec4 recul = projectionMatrix * vec4(mvPosition.xyz * (1. + .13 / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = recul.z / recul.w * gl_Position.w;`);
 };
 ENCRE.customProgramCacheKey = () => 'encre';
-function traitFin(m) { if (!fins.has(m)) { const n = m.clone(); n.vertexColors = false; n.color.set(NOIR); n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = () => m.customProgramCacheKey() + '-noir'; fins.set(m, n); } return fins.get(m); }
+function traitFin(m) { if (!fins.has(m)) { const n = m.clone(); n.vertexColors = false; n.color.set(NOIR); n.onBeforeCompile = (s) => { s.recul = true; m.onBeforeCompile(s); }; n.customProgramCacheKey = () => m.customProgramCacheKey() + '-noir'; fins.set(m, n); } return fins.get(m); }
 /** Passe un héros à l'encre. */
 export function encrer(racine) {
   const l = []; racine.traverse((o) => { if (o.isMesh && o.material.side === THREE.BackSide) l.push(o); });

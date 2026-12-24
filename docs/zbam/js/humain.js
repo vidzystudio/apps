@@ -1,11 +1,11 @@
 // Les héros humanoïdes : une peau peinte posée sur un squelette, avec bras et jambes articulés.
 import * as THREE from './lib/three.module.js';
-import { forme, G, matiereHeros, tenueEnCours, toon } from './toon.js';
+import { forme, G, matiereHeros, RECUL, tenueEnCours, toon } from './toon.js';
 
 import { basket, ceinture, epaulette, foulard, sacoche, sangleCuisse, veste } from './tenue.js';
 import { FICHES } from './heros.js';
 import { nappe } from './nappe.js';
-import { teindre } from './teinture.js';
+import { teindre, teindrePeau } from './teinture.js';
 import { bandeauFront, Visage } from './visage.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, PI, min, max, abs } = Math;
@@ -13,7 +13,7 @@ const TAILLE = 1.02, LARGE = 1.1, EPAULE = 1.68; // l'épaule des anciens héros
 const doux = (t) => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); };
 
 function lisere(m) { // le trait foncé autour du héros
-  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * .021;'); };
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * .021;').replace('#include <project_vertex>', RECUL('.05')); };
   m.customProgramCacheKey = () => 'lisere'; return m;
 }
 const BOULE = new THREE.SphereGeometry(1, 12, 8);
@@ -22,13 +22,13 @@ const peinture = (o) => { const m = toon(o); m.onBeforeCompile = matiereHeros.on
 
 async function charger(id) {
   const lire = (u) => fetch(new URL(u, import.meta.url));
-  const [d, b, t] = await Promise.all([lire(`../modeles/${id}.json`).then((r) => r.json()), lire(`../modeles/${id}.bin`).then((r) => r.arrayBuffer()), new THREE.TextureLoader().loadAsync(new URL(`../images/${id}-peau.webp`, import.meta.url).href)]);
+  const [d, b, t, zones] = await Promise.all([lire(`../modeles/${id}.json`).then((r) => r.json()), lire(`../modeles/${id}.bin`).then((r) => r.arrayBuffer()), new THREE.TextureLoader().loadAsync(new URL(`../images/${id}-peau.webp`, import.meta.url).href), new THREE.ImageLoader().loadAsync(new URL(`../images/${id}-zones.png`, import.meta.url).href)]);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const g = new THREE.BufferGeometry(); let o = 0;
   const suite = (C, n) => { const a = new C(b.slice(o, o + n * C.BYTES_PER_ELEMENT)); o += n * C.BYTES_PER_ELEMENT; return a; };
   for (const [nom, C, k] of [['position', Float32Array, 3], ['normal', Float32Array, 3], ['uv', Float32Array, 2], ['skinWeight', Float32Array, 4], ['skinIndex', Uint8Array, 4]]) g.setAttribute(nom, new THREE.BufferAttribute(suite(C, d.n * k), k));
   g.setIndex(new THREE.BufferAttribute(suite(Uint32Array, d.t * 3), 1));
-  const r = { ...d, g, matiere: peinture({ map: t }), pos0: g.attributes.position.array.slice(), joints0: d.joints }; if (FICHES[id]?.carrure) batir(r, FICHES[id].carrure); return r;
+  const r = { ...d, id, zones, g, matiere: peinture({ map: t }), pos0: g.attributes.position.array.slice(), joints0: d.joints }; if (FICHES[id]?.carrure) batir(r, FICHES[id].carrure); return r;
 }
 /** Donne au corps sa carrure : chaque os est étiré ou épaissi, les suivants se décalent. [largeur, longueur, épaisseur] ou [grosseur, longueur] le long d'un bras. */
 function batir(d, C) {
@@ -71,7 +71,7 @@ const SOUPLES = {
 };
 // les matières d'un skin : les mêmes peintures, teintes une seule fois
 const garde_robe = new Map(), VOILES = new Map();
-function matiereDe(s, genre) { const t = tenueEnCours(); if (!t?.pixel) return s.matiere; const m = garde_robe.get(s) ?? garde_robe.set(s, new Map()).get(s); if (!m.has(t.cle)) m.set(t.cle, peinture({ map: teindre(s.matiere.map, t.pixel, genre) })); return m.get(t.cle); }
+function matiereDe(s, genre) { const t = tenueEnCours(); if (!t?.pixel) return s.matiere; const m = garde_robe.get(s) ?? garde_robe.set(s, new Map()).get(s); if (!m.has(t.cle)) m.set(t.cle, peinture({ map: s.zones ? teindrePeau(s.matiere.map, s.zones, s.id, t) : teindre(s.matiere.map, t.pixel, genre) })); return m.get(t.cle); }
 function poser(s, parent, p, genre) {
   const os = Array.from({ length: s.os }, (_, i) => { const b = new THREE.Bone(); b.position.z = i ? -s.long / s.os : 0; return b; }); os.forEach((b, i) => i && os[i - 1].add(b));
   const g = new THREE.Group(); g.position.set(...p); g.add(os[0]); const inv = os.map((_, i) => new THREE.Matrix4().makeTranslation(0, 0, (i * s.long) / s.os)), sq = new THREE.Skeleton(os, inv);
