@@ -1,4 +1,4 @@
-// Tout ce qu'on entend : les bruitages d'un seul studio (ESMTeam, sur Envato), plus les deux musiques.
+// Tout ce qu'on entend : les bruitages choisis par Yanis (studios TibaSFX et GameChestAudio, sur Envato), plus les deux musiques.
 // Les fichiers audio arrivent en arrière-plan : le jeu démarre sans les attendre.
 const paquets = import('./sons-bruitages.js').catch(() => null), disques = import('./sons-musiques.js').catch(() => null);
 const niveaux = { effets: 0.8, musique: 0.5 }, tampons = {}, enCours = {}, derniers = {}, dernier = {};
