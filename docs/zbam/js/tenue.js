@@ -11,30 +11,42 @@ const TIGE = fondre([[cone([0, 0.05, -0.05], [0, -0.2, -0.04], 0.155, 0.165)], [
 const CT = [0, -0.27, 0.06], dos = (y) => [0, y, -0.045];
 const semelle = (bas, haut, plus, galbe) => { const demi = (z) => { const t = (z + 0.3) / 0.86; return (0.155 + 0.05 * sin(PI * min(1, t * 0.95)) + 0.018 * t) * sqrt(max(0, 1 - abs(t * 2 - 1) ** 3.4)); }; // contour vu de dessus
   return grille(30, 7, (u, v) => { const a = u * PI * 2, z = 0.13 - 0.43 * cos(a), x = Math.sign(sin(a)) * demi(z), cap = v < 0.02 || v > 0.98, V = min(1, max(0, (v - 1 / 7) / (5 / 7))), e = cap ? 0 : 1 + plus + galbe * sin(PI * V), lev = 0.05 * max(0, (z - 0.32) / 0.24) ** 2; return cap ? [0, (v < 0.5 ? bas : haut) + lev * 0.5, 0.13] : [x * e, bas + (haut - bas) * V + lev, 0.13 + (z - 0.13) * e]; }, { ferme: true, envers: true }); };
-export function basket(k) { // k : +1 pour le pied gauche du héros, le côté extérieur est en +k
+export function basket(k, o = {}) {
+  const { t: RG_, f: RF_, c: CR_, co: CO_, n: NO_, nf: NF_, or: OR_, lacet, sous, sangle, etoiles, chaussette, plus } = { t: RG, f: RF, c: CR, co: CO, n: NO, nf: NF, or: OR, lacet: 0xfffdf6, sous: 0x6b5866, sangle: true, etoiles: true, chaussette: CR, ...o }; // k : +1 pour le pied gauche du héros, le côté extérieur est en +k
   return (P) => {
-    P.add(grille(28, 20, (u, v) => { const d = direction((u - 0.5) * 2 * PI, (v - 0.5) * PI * 0.998), r = rayon(TIGE, CT, ...d); return d.map((x, i) => CT[i] + x * r); }, { ferme: true }), RG);
+    P.add(grille(28, 20, (u, v) => { const d = direction((u - 0.5) * 2 * PI, (v - 0.5) * PI * 0.998), r = rayon(TIGE, CT, ...d); return d.map((x, i) => CT[i] + x * r); }, { ferme: true }), RG_);
     const sur = (l0, l1, t0, t1, n, m, h, c, o) => P.add(panneau(TIGE, (u, v) => [CT, direction(l0 + (l1 - l0) * u, t0 + (t1 - t0) * v)], n, m, h, o), c, { contour: false }), tour = (l0, l1, y0, y1, n, m, h, c, o) => P.add(panneau(TIGE, (u, v) => [dos((typeof y0 === 'function' ? y0(u) : y0) + ((typeof y1 === 'function' ? y1(u) : y1) - (typeof y0 === 'function' ? y0(u) : y0)) * v), direction(l0 + (l1 - l0) * u, 0)], n, m, h, o), c, { contour: false });
     // bout en caoutchouc, contrefort, empiècements
-    sur(-1.0, 1.0, -0.6, 0.08, 18, 8, 0.024, CR); for (const x of [-0.07, 0, 0.07]) P.add(G.mini, CO, { p: [x, -0.21 - abs(x) * 0.12, 0.37], s: [0.011, 0.007, 0.011], contour: false });
-    tour(PI - 0.85, PI + 0.85, -0.38, -0.13, 14, 6, 0.02, RF); for (const c of [-1, 1]) for (const [d, e] of [[0, 0.02], [0.24, 0.016]]) P.add(fil([[2.05, -0.3], [1.75, -0.02], [1.4, 0.12], [1.02, 0.38]].map(([l, t]) => { const D = direction(c * (l - d * 0.8), t - d * 0.25), r = rayon(TIGE, CT, ...D); return D.map((x, i) => CT[i] + x * r); }), (t) => e * (0.35 + 1.1 * t), 6, 16), d ? RF : CR, { contour: false });
+    sur(-1.0, 1.0, -0.6, 0.08, 18, 8, 0.024, CR_); for (const x of [-0.07, 0, 0.07]) P.add(G.mini, CO_, { p: [x, -0.21 - abs(x) * 0.12, 0.37], s: [0.011, 0.007, 0.011], contour: false });
+    tour(PI - 0.85, PI + 0.85, -0.38, -0.13, 14, 6, 0.02, RF_); for (const c of [-1, 1]) for (const [d, e] of [[0, 0.02], [0.24, 0.016]]) P.add(fil([[2.05, -0.3], [1.75, -0.02], [1.4, 0.12], [1.02, 0.38]].map(([l, t]) => { const D = direction(c * (l - d * 0.8), t - d * 0.25), r = rayon(TIGE, CT, ...D); return D.map((x, i) => CT[i] + x * r); }), (t) => e * (0.35 + 1.1 * t), 6, 16), d ? RF_ : CR_, { contour: false });
     // semelle épaisse à trois étages
-    P.add(semelle(-SOL + 0.05, -SOL + 0.175, 0.06, 0.045), CR); P.add(semelle(-SOL + 0.1, -SOL + 0.118, 0.115, 0.006), CO, { contour: false }); P.add(semelle(-SOL, -SOL + 0.065, 0.085, 0.012), 0x6b5866, { contour: false }); for (let i = 0; i < 7; i++) for (const c of [-1, 1]) P.add(G.cube, NF, { p: [c * 0.17, -SOL + 0.02, -0.14 + i * 0.085], s: [0.05, 0.05, 0.045], contour: false });
-    // languette rouge à étoile, col crème, chaussette
-    P.add(bloc(0.22, 0.36, 0.07, 0.05, 0.025), RG, { p: [0, 0.05, 0.155], r: [-0.2, 0, 0] }); P.add(bloc(0.17, 0.3, 0.03, 0.04, 0.012), RF, { p: [0, 0.05, 0.182], r: [-0.2, 0, 0], contour: false }); P.add(etoile(0.072, 0.02), CR, { p: [0, 0.1, 0.195], r: [-0.2, 0, 0], contour: false });
-    P.add(new THREE.TorusGeometry(0.15, 0.042, 7, 20), NO, { p: [0, 0.045, -0.05], r: [PI / 2 - 0.12, 0, 0], s: [1, 1.03, 1.1] }); for (const c of [-1, 1]) P.add(bloc(0.05, 0.2, 0.2, 0.02, 0.018), CR, { p: [c * 0.158, 0.035, 0.02], r: [0, 0, -c * 0.12] });
-    P.add(G.tube, CR, { p: [0, 0.14, -0.04], s: [0.118, 0.2, 0.118] }); for (const y of [0.15, 0.185, 0.22]) P.add(new THREE.TorusGeometry(0.118, 0.014, 4, 16), y === 0.185 ? CO : CR, { p: [0, y, -0.04], r: [PI / 2, 0, 0], contour: false });
-    P.add(fil([[0, 0.06, -0.21], [0, 0.13, -0.25], [0, 0.08, -0.275], [0, -0.03, -0.24]], 0.015, 6, 14), OR, { contour: false });
+    P.add(semelle(-SOL + 0.05, -SOL + 0.175, 0.06, 0.045), CR_); P.add(semelle(-SOL + 0.1, -SOL + 0.118, 0.115, 0.006), CO_, { contour: false }); P.add(semelle(-SOL, -SOL + 0.065, 0.085, 0.012), sous, { contour: false }); for (let i = 0; i < 7; i++) for (const c of [-1, 1]) P.add(G.cube, NF_, { p: [c * 0.17, -SOL + 0.02, -0.14 + i * 0.085], s: [0.05, 0.05, 0.045], contour: false });
+    plus?.(P, { sur, tour, pose: null, k });
+    // languette à étoile, col crème, chaussette
+    P.add(bloc(0.22, 0.36, 0.07, 0.05, 0.025), RG_, { p: [0, 0.05, 0.155], r: [-0.2, 0, 0] }); P.add(bloc(0.17, 0.3, 0.03, 0.04, 0.012), RF_, { p: [0, 0.05, 0.182], r: [-0.2, 0, 0], contour: false }); P.add(etoile(0.072, 0.02), CR_, { p: [0, 0.1, 0.195], r: [-0.2, 0, 0], contour: false });
+    P.add(new THREE.TorusGeometry(0.15, 0.042, 7, 20), NO_, { p: [0, 0.045, -0.05], r: [PI / 2 - 0.12, 0, 0], s: [1, 1.03, 1.1] }); for (const c of [-1, 1]) P.add(bloc(0.05, 0.2, 0.2, 0.02, 0.018), CR_, { p: [c * 0.158, 0.035, 0.02], r: [0, 0, -c * 0.12] });
+    P.add(G.tube, chaussette, { p: [0, 0.14, -0.04], s: [0.118, 0.2, 0.118] }); for (const y of [0.15, 0.185, 0.22]) P.add(new THREE.TorusGeometry(0.118, 0.014, 4, 16), y === 0.185 ? CO_ : chaussette, { p: [0, y, -0.04], r: [PI / 2, 0, 0], contour: false });
+    P.add(fil([[0, 0.06, -0.21], [0, 0.13, -0.25], [0, 0.08, -0.275], [0, -0.03, -0.24]], 0.015, 6, 14), OR_, { contour: false });
     // laçage en barres sur fond sombre, œillets
     const pose = (x, z, h = 0.02) => { let y = -0.24; for (let i = 0; i < 60 && TIGE(x, y, z) < 0; i++) y += 0.006; return [x, y + h, z]; };
-    P.add(grille(6, 10, (u, v) => { const b = u === 0 || u === 1 || v === 0 || v === 1; return pose((u - 0.5) * 0.17, 0.1 + v * 0.26, b ? -0.02 : 0.014); }, { envers: true }), NF, { contour: false });
-    for (let i = 0; i < 4; i++) { const z = 0.14 + i * 0.062, l = 0.108 - i * 0.004; P.add(fil([pose(-l, z + 0.012, 0.0), pose(-l * 0.5, z, 0.026), pose(0, z, 0.032), pose(l * 0.5, z, 0.026), pose(l, z + 0.012, 0.0)], 0.0175, 7, 12), 0xfffdf6, { contour: false }); for (const c of [-1, 1]) P.add(G.mini, OR, { p: pose(c * (l + 0.012), z + 0.012, 0.004), s: 0.019, contour: false }); }
+    P.add(grille(6, 10, (u, v) => { const b = u === 0 || u === 1 || v === 0 || v === 1; return pose((u - 0.5) * 0.17, 0.1 + v * 0.26, b ? -0.02 : 0.014); }, { envers: true }), NF_, { contour: false });
+    for (let i = 0; i < 4; i++) { const z = 0.14 + i * 0.062, l = 0.108 - i * 0.004; P.add(fil([pose(-l, z + 0.012, 0.0), pose(-l * 0.5, z, 0.026), pose(0, z, 0.032), pose(l * 0.5, z, 0.026), pose(l, z + 0.012, 0.0)], 0.0175, 7, 12), lacet, { contour: false }); for (const c of [-1, 1]) P.add(G.mini, OR_, { p: pose(c * (l + 0.012), z + 0.012, 0.004), s: 0.019, contour: false }); }
     // sangle à boucle
-    tour(-PI, PI, (u) => -0.12 - 0.035 * cos((u - 0.5) * 2 * PI) , (u) => -0.045 - 0.035 * cos((u - 0.5) * 2 * PI), 34, 4, 0.03, NO, { ferme: true }); P.add(boucle(0.1, 0.1, 0.014), OR, { p: [k * 0.2, -0.082, -0.03], r: [0, k * PI / 2, 0] });
-    P.add(etoile(0.058, 0.014), CR, { p: [k * 0.178, 0.0, -0.05], r: [0, k * PI / 2, 0], contour: false }); P.add(etoile(0.075, 0.016), CR, { p: [0, -0.24, -0.262], r: [0, PI, 0], contour: false });
+    if (sangle) { tour(-PI, PI, (u) => -0.12 - 0.035 * cos((u - 0.5) * 2 * PI) , (u) => -0.045 - 0.035 * cos((u - 0.5) * 2 * PI), 34, 4, 0.03, NO_, { ferme: true }); P.add(boucle(0.1, 0.1, 0.014), OR_, { p: [k * 0.2, -0.082, -0.03], r: [0, k * PI / 2, 0] }); }
+    if (etoiles) P.add(etoile(0.058, 0.014), CR_, { p: [k * 0.178, 0.0, -0.05], r: [0, k * PI / 2, 0], contour: false }); if (etoiles) P.add(etoile(0.075, 0.016), CR_, { p: [0, -0.24, -0.262], r: [0, PI, 0], contour: false });
   };
 }
 
+/** Une botte : tige lisse, bout renforcé, grosse semelle ; habiller ajoute le reste. */
+export function botte(k, { cuir, bout, semelle: sm, sous, dessous = bout, habiller }) {
+  return (P) => {
+    P.add(grille(28, 20, (u, v) => { const d = direction((u - 0.5) * 2 * PI, (v - 0.5) * PI * 0.998), r = rayon(TIGE, CT, ...d); return d.map((x, i) => CT[i] + x * r); }, { ferme: true }), cuir);
+    const sur = (l0, l1, t0, t1, n, m, h, c, o) => P.add(panneau(TIGE, (u, v) => [CT, direction(l0 + (l1 - l0) * u, t0 + (t1 - t0) * v)], n, m, h, o), c, { contour: false }), tour = (l0, l1, y0, y1, n, m, h, c, o) => P.add(panneau(TIGE, (u, v) => { const a = l0 + (l1 - l0) * u; return [dos(y0(a) + (y1(a) - y0(a)) * v), direction(a, 0)]; }, n, m, h, o), c, { contour: false });
+    if (bout) sur(-1.05, 1.05, -0.6, 0.12, 18, 8, 0.026, bout);
+    P.add(semelle(-SOL + 0.05, -SOL + 0.175, 0.07, 0.045), sm); P.add(semelle(-SOL, -SOL + 0.065, 0.1, 0.012), sous, { contour: false }); for (let i = 0; i < 7; i++) for (const c of [-1, 1]) P.add(G.cube, dessous, { p: [c * 0.175, -SOL + 0.025, -0.14 + i * 0.085], s: [0.05, 0.05, 0.045], contour: false });
+    const pose = (x, z, h = 0.02) => { let y = -0.24; for (let i = 0; i < 60 && TIGE(x, y, z) < 0; i++) y += 0.006; return [x, y + h, z]; }; habiller(P, { sur, tour, pose, k });
+  };
+}
 export function boucle(l, h, r) { const f = (a, b) => [[-a, -b + 0.02], [-a + 0.02, -b], [a - 0.02, -b], [a, -b + 0.02], [a, b - 0.02], [a - 0.02, b], [-a + 0.02, b], [-a, b - 0.02]].map((p) => new THREE.Vector2(...p)), s = new THREE.Shape(f(l / 2 + r * 0.6, h / 2 + r * 0.6)); s.holes.push(new THREE.Path(f(l / 2 - r * 0.6, h / 2 - r * 0.6))); const g = new THREE.ExtrudeGeometry(s, { depth: r, bevelThickness: r * 0.4, bevelSize: r * 0.35, bevelSegments: 2 }); g.translate(0, 0, -r / 2); return g; }
 /** Une sacoche bombée avec rabat, surpiqûres, attache et passant. */
 export function sacoche(l, h, p, c, rabat, extra) {
@@ -46,9 +58,9 @@ export function sacoche(l, h, p, c, rabat, extra) {
   };
 }
 // ---------- ceintures, sangles, foulard et petits accessoires de la veste
-const anneau = (rx, rz, y, h, ep, pente = 0, n = 28) => grille(n, 6, (u, v) => { const a = u * PI * 2, b = v * PI * 2, c = cos(b), s = sin(b), q = 1 + (ep * Math.sign(c) * abs(c) ** 0.35) / rx, sx = Math.sign(sin(a)) * abs(sin(a)) ** 0.85, sz = Math.sign(cos(a)) * abs(cos(a)) ** 0.85; return [sx * rx * q, y + pente * sin(a) + (h / 2) * Math.sign(s) * abs(s) ** 0.35, sz * rz * q]; }, { ferme: true });
+export const anneau = (rx, rz, y, h, ep, pente = 0, n = 28) => grille(n, 6, (u, v) => { const a = u * PI * 2, b = v * PI * 2, c = cos(b), s = sin(b), q = 1 + (ep * Math.sign(c) * abs(c) ** 0.35) / rx, sx = Math.sign(sin(a)) * abs(sin(a)) ** 0.85, sz = Math.sign(cos(a)) * abs(cos(a)) ** 0.85; return [sx * rx * q, y + pente * sin(a) + (h / 2) * Math.sign(s) * abs(s) ** 0.35, sz * rz * q]; }, { ferme: true });
 /** Une boucle carrée en métal, avec ardillon et bout de sangle. */
-const fermoir = (P, x, y, z, l, h, c = AR, r = 0, fond = RG) => { P.add(bloc(l * 0.95, h * 0.62, 0.02, 0.01, 0.008), fond, { p: [x, y, z - 0.012], r: [0, 0, r], contour: false }); P.add(boucle(l * 1.12, h * 1.12, 0.016), 0x3a2430, { p: [x, y, z - 0.008], r: [0, 0, r], contour: false }); P.add(boucle(l, h, 0.017), c, { p: [x, y, z], r: [0, 0, r], contour: false }); P.add(G.mini, OR, { p: [x, y, z + 0.004], s: 0.012, contour: false }); };
+export const fermoir = (P, x, y, z, l, h, c = AR, r = 0, fond = RG) => { P.add(bloc(l * 0.95, h * 0.62, 0.02, 0.01, 0.008), fond, { p: [x, y, z - 0.012], r: [0, 0, r], contour: false }); P.add(boucle(l * 1.12, h * 1.12, 0.016), 0x3a2430, { p: [x, y, z - 0.008], r: [0, 0, r], contour: false }); P.add(boucle(l, h, 0.017), c, { p: [x, y, z], r: [0, 0, r], contour: false }); P.add(G.mini, OR, { p: [x, y, z + 0.004], s: 0.012, contour: false }); };
 export function ceinture(P) { // repère du bassin
   P.add(anneau(0.262, 0.238, 0.238, 0.098, 0.018), RG); P.add(anneau(0.264, 0.24, 0.282, 0.012, 0.022), RF, { contour: false }); P.add(anneau(0.264, 0.24, 0.194, 0.012, 0.022), RF, { contour: false });
   P.add(anneau(0.268, 0.245, 0.128, 0.085, 0.018, -0.012), CR); P.add(anneau(0.27, 0.247, 0.128, 0.01, 0.021, -0.012), CO, { contour: false }); P.add(anneau(0.285, 0.262, 0.045, 0.085, 0.02, -0.05), RG);

@@ -58,6 +58,29 @@ export function matiereContour(epaisseur) {
   return contours.get(epaisseur);
 }
 
+// L'encre des héros, façon bande dessinée : un gros trait noir autour de la silhouette, sous tous les angles, et des traits fins à l'intérieur.
+// Le gros trait garde la même épaisseur à l'écran, de près comme de loin. Il est repoussé un peu derrière le corps, pour ne pas noyer les détails.
+const NOIR = 0x09060b, fins = new Map();
+const ENCRE = new THREE.MeshBasicMaterial({ color: NOIR, side: THREE.BackSide, fog: false });
+ENCRE.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+float loin = -(modelViewMatrix * vec4(position, 1.)).z; vec3 nM = (modelMatrix * vec4(normal, 0.)).xyz;
+transformed += normal * clamp(.0055 * loin / projectionMatrix[1][1] * 2., .02, .15) / max(.05, length(nM));`)
+    .replace('#include <project_vertex>', `#include <project_vertex>
+vec4 recul = projectionMatrix * vec4(mvPosition.xyz * (1. + .13 / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = recul.z / recul.w * gl_Position.w;`);
+};
+ENCRE.customProgramCacheKey = () => 'encre';
+function traitFin(m) { if (!fins.has(m)) { const n = m.clone(); n.vertexColors = false; n.color.set(NOIR); n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = () => m.customProgramCacheKey() + '-noir'; fins.set(m, n); } return fins.get(m); }
+/** Passe un héros à l'encre. */
+export function encrer(racine) {
+  const l = []; racine.traverse((o) => { if (o.isMesh && o.material.side === THREE.BackSide) l.push(o); });
+  for (const o of l) {
+    if (o.material.vertexColors) o.material = traitFin(o.material);
+    let g; if (o.isSkinnedMesh) { g = new THREE.SkinnedMesh(o.geometry, ENCRE); g.bind(o.skeleton, o.bindMatrix); } else g = new THREE.Mesh(o.geometry, ENCRE);
+    if (o.morphTargetInfluences) g.morphTargetInfluences = o.morphTargetInfluences; g.frustumCulled = o.frustumCulled; g.userData.peau = true; o.add(g);
+  }
+}
+
 // Normales moyennées par position : le contour reste fermé même sur les volumes à facettes.
 function normalesLisses(pos) {
   const cumul = new Map(), cles = [];
@@ -66,7 +89,7 @@ function normalesLisses(pos) {
     a.fromArray(pos, i); b.fromArray(pos, i + 3); c.fromArray(pos, i + 6);
     b.sub(a); c.sub(a); b.cross(c);
     for (let k = 0; k < 3; k++) {
-      const cle = [0, 1, 2].map((d) => Math.round(pos[i + k * 3 + d] * 500)).join();
+      const p = i + k * 3, cle = ((Math.round(pos[p] * 500) + 65536) * 131072 + Math.round(pos[p + 1] * 500) + 65536) * 131072 + Math.round(pos[p + 2] * 500) + 65536;
       cles.push(cle);
       if (!cumul.has(cle)) cumul.set(cle, new THREE.Vector3());
       cumul.get(cle).add(b);

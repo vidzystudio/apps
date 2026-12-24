@@ -1,7 +1,7 @@
 // Les tenues des héros : chaque skin remplace des couleurs du modèle, ajoute des accessoires et parfois une aura. Purement visuel.
 import * as THREE from './lib/three.module.js';
 import { G } from './toon.js';
-import { teinture } from './teinture.js';
+import { teintureDe } from './teinture.js';
 import { boyau, etoilePlate, feuille, tour } from './sculpture.js';
 
 export const PRIX = [300, 700, 1500];
@@ -45,19 +45,19 @@ const astres = (l) => (P) => { for (const [x, y, z, s, c] of l) P.add(ASTRE, c, 
 // id du héros : trois tenues (rare, épique, légendaire). c : une couleur par partie. acc : accessoires. aura : couleurs des particules. ton : couleur de l'interface.
 export const SKINS = {
   robot: [
-    { n: 'TÊTE BRÛLÉE', c: [0x4a4f63, 0x2c3042, 0x232636, 0xff4a2f, 0xff7a4a, 0xff5a3a], ton: '#ff5a3a', acc: [astres([[0.55, 2.12, 0.62, 1, 0xff4a2f]])] },
-    { n: 'PÈRE ZBAM', c: [0xfff0e2, 0xe92f3f, 0xc41f35, 0x2fae5a, 0x54cf7c, 0x4be8ff], ton: '#e92f3f', noel: true, acc: [bonnet(2.28, 1.05, -0.05)] },
-    { n: 'TOUT EN OR', c: [0xffd84a, 0xf0a51e, 0xa8661a, 0xfff3b8, 0xffffff, 0xffffff], ton: '#ffd21f', aura: [0xffd21f, 0xfff6c0], acc: [couronne(2.42, 0.9, -0.05)] },
+    { n: 'TÊTE BRÛLÉE', c: [0x4a4f63, 0x2c3042, 0x232636, 0xff4a2f, 0xff7a4a, 0xff5a3a], ton: '#ff5a3a', habit: 0x3a3f52 },
+    { n: 'PÈRE ZBAM', c: [0xfff0e2, 0xe92f3f, 0xc41f35, 0x2fae5a, 0x54cf7c, 0x4be8ff], ton: '#e92f3f', noel: true, habit: 0xf4f8ff, tete: [bonnet(0.4, 0.74, -0.04)] },
+    { n: 'TOUT EN OR', c: [0xffd84a, 0xf0a51e, 0xa8661a, 0xfff3b8, 0xffffff, 0xffffff], ton: '#ffd21f', aura: [0xffd21f, 0xfff6c0], habit: 0xffe9a0, tete: [couronne(0.46, 0.8, -0.05)] },
   ],
   cactus: [
-    { n: 'SHÉRIF DE NUIT', c: [0x5b62c9, 0x3f3f96, 0xffd21f, 0xe09a12, 0x2a2d4a, 0x1a1c30, 0xb98cff, 0xdfe6ff], ton: '#7f86ff' },
-    { n: 'CACTUS GIVRÉ', c: [0x8fdcf2, 0x55b4e0, 0x2f7dff, 0x1f5cc8, 0xeef6ff, 0x9cc4ea, 0xffffff, 0xdfe6ff], ton: '#8fdcf2', acc: [pics(0xd6f6ff, 1.5, -0.75, 5)] },
-    { n: 'EL DIABLO', c: [0xd8283a, 0x9c1426, 0x26202c, 0x15121a, 0x26202c, 0xff7a1a, 0xffb52a, 0xffb52a], ton: '#ff3a3a', aura: [0xff5a1f, 0xffd21f], acc: [cornes(0.82, 2.25, 0.05, 0xf6e6c8, 1.15)] },
+    { n: 'SHÉRIF DE NUIT', c: [0x5b62c9, 0x3f3f96, 0xffd21f, 0xe09a12, 0x2a2d4a, 0x1a1c30, 0xb98cff, 0xdfe6ff], ton: '#7f86ff', pantalon: 0x34385c },
+    { n: 'CACTUS GIVRÉ', c: [0x8fdcf2, 0x55b4e0, 0x2f7dff, 0x1f5cc8, 0xeef6ff, 0x9cc4ea, 0xffffff, 0xdfe6ff], ton: '#8fdcf2', pantalon: 0x6f9cc8, dos: [pics(0xd6f6ff, 0.12, -0.3, 5, 0.62)] },
+    { n: 'EL DIABLO', c: [0xd8283a, 0x9c1426, 0x26202c, 0x15121a, 0x26202c, 0xff7a1a, 0xffb52a, 0xffb52a], ton: '#ff3a3a', aura: [0xff5a1f, 0xffd21f], pantalon: 0x4a2028, tete: [cornes(0.4, 0.42, 0.05, 0xf6e6c8, 0.75)] },
   ],
   etoile: [
     { n: 'ÉTOILE BONBON', c: [0xff7fc0, 0x8fe3d8, 0x55bfb4, 0xfff0a8, 0xffb6de, 0xffffff, 0xffffff], ton: '#ff7fc0' },
-    { n: 'ÉTOILE DE MER', c: [0xff7a3a, 0x1f9fc0, 0x146a90, 0xffe0c0, 0xffb07a, 0xfff1d6, 0xffffff], ton: '#ff8a4a', acc: [astres([[0.62, 1.95, 0.42, 1.1, 0xffe0c0]])] },
-    { n: 'TROU NOIR', c: [0x1d1730, 0x5a1fc0, 0x260a5c, 0xc07bff, 0xe0a8ff, 0x8a4dff, 0xff7af0], ton: '#c07bff', aura: [0x8a4dff, 0xff7af0], acc: [aureole(3.45, 0xff7af0, 1.25)] },
+    { n: 'ÉTOILE DE MER', c: [0xff7a3a, 0x1f9fc0, 0x146a90, 0xffe0c0, 0xffb07a, 0xfff1d6, 0xffffff], ton: '#ff8a4a', tete: [astres([[0.42, 0.2, 0.2, 0.55, 0xffe0c0]])] },
+    { n: 'TROU NOIR', c: [0x1d1730, 0x5a1fc0, 0x260a5c, 0xc07bff, 0xe0a8ff, 0x8a4dff, 0xff7af0], ton: '#c07bff', aura: [0x8a4dff, 0xff7af0], tete: [aureole(1.02, 0xff7af0, 0.95)] },
   ],
   renard: [
     { n: 'RENARD POLAIRE', c: [0xf2f7ff, 0x8fb4e0, 0xffffff, 0x2f8fff, 0x1f68c8, 0x2f8fff, 0xdfe6ff, 0xbfeaff], ton: '#9fd0ff', habit: 0xeaf2ff },
@@ -65,9 +65,9 @@ export const SKINS = {
     { n: 'NEUF QUEUES', c: [0xd92a2a, 0xffc93a, 0xfff0d0, 0xffc93a, 0xe09a12, 0xffb52a, 0xffe27a, 0xffe27a], ton: '#ff5a2a', aura: [0xff7a1a, 0xffd21f], habit: 0xffe9b8, queues: 8 },
   ],
   scarabee: [
-    { n: 'COCCINELLE', c: [0xe0303a, 0xf04a4a, 0xf4dcb4, 0x26242e, 0xffffff, 0x26242e, 0x4a4656], ton: '#ff5a5a' },
-    { n: 'CHEVALIER ROYAL', c: [0x3450c8, 0xf0f2fa, 0xf4dcb4, 0xffd21f, 0x6fd0ff, 0x8a8fb0, 0xffe27a], ton: '#6f8fff', acc: [astres([[0, 2.15, 0.86, 1.1, 0xffd21f]])] },
-    { n: 'SCARABÉE MAUDIT', c: [0x3a2458, 0x5a2f8c, 0x8a7aa0, 0x7dff5a, 0x9dff6a, 0x241838, 0x7dff5a], ton: '#8dff6a', aura: [0x7dff5a, 0x5a2f8c], acc: [pics(0x7dff5a, 1.5, -0.8, 5)] },
+    { n: 'COCCINELLE', c: [0xe0303a, 0xf04a4a, 0xf4dcb4, 0x26242e, 0xffffff, 0x26242e, 0x4a4656], ton: '#ff5a5a', habit: 0x34303e, tete: [astres([[0.3, 0.38, 0.2, 0.45, 0x26242e], [-0.3, 0.38, 0.2, 0.45, 0x26242e]])] },
+    { n: 'CHEVALIER ROYAL', c: [0x3450c8, 0xf0f2fa, 0xf4dcb4, 0xffd21f, 0x6fd0ff, 0x8a8fb0, 0xffe27a], ton: '#6f8fff', tete: [astres([[0, 0.36, 0.4, 0.62, 0xffd21f]])] },
+    { n: 'SCARABÉE MAUDIT', c: [0x3a2458, 0x5a2f8c, 0x8a7aa0, 0x7dff5a, 0x9dff6a, 0x241838, 0x7dff5a], ton: '#8dff6a', aura: [0x7dff5a, 0x5a2f8c], habit: 0x8a7aa0, dos: [pics(0x7dff5a, 0.2, -0.32, 5, 0.6)] },
   ],
   crabe: [
     { n: 'CRABE DES GLACES', c: [0x4fb0f0, 0x2f8bd6, 0xeef6ff, 0xe6f6ff, 0x2f5f9c, 0x1f5c9c], ton: '#5cc8ff' },
@@ -90,9 +90,9 @@ export const SKINS = {
     { n: 'EMPEREUR', c: [0x241f3a, 0x7a2fc0, 0xfff6e0, 0xffe27a, 0xf0b52a, 0xffb01f, 0xffc93a, 0xff5fd0, 0xb04dff], ton: '#c07bff', aura: [0xffd21f, 0xc07bff], acc: [couronne(2.62, 0.95, -0.26)] },
   ],
   sorciere: [
-    { n: 'CRAPAUD BLEU', c: [0x3f9ff0, 0x26304a, 0x141a2c, 0x26304a, 0xffd21f, 0xffe04a, 0x2f7dff, 0x5cd8ff, 0xffffff, 0x1f4fc0, 0xbfe8ff], ton: '#5cb8ff' },
-    { n: 'BONNE FÉE', c: [0xb8f0a0, 0xff8fce, 0xd05fa0, 0xffffff, 0xffe27a, 0xff8fb0, 0xff7fc0, 0xffc0e4, 0xffffff, 0xe04f9c, 0xffffff], ton: '#ff9fd4', acc: [ailes(1.05, -0.62, 0xe6fbff, 0.95)] },
-    { n: 'REINE DES MARAIS', c: [0x3f6a3a, 0x1c1a26, 0x0e2a1c, 0x1c1a26, 0x9dff4a, 0x9dff4a, 0x1fa04a, 0x7dff3a, 0xe6ffb0, 0x2a8a2a, 0x8ab86a], ton: '#9dff4a', aura: [0x7dff3a, 0x1fa04a], acc: [cornes(0.95, 2.05, 0.05, 0x9dff4a, 0.95)] },
+    { n: 'CRAPAUD BLEU', c: [0x3f9ff0, 0x26304a, 0x141a2c, 0x26304a, 0xffd21f, 0xffe04a, 0x2f7dff, 0x5cd8ff, 0xffffff, 0x1f4fc0, 0xbfe8ff], ton: '#5cb8ff', cheveux: 0xffe04a, habit: 0xbfe8ff },
+    { n: 'BONNE FÉE', c: [0xb8f0a0, 0xff8fce, 0xd05fa0, 0xffffff, 0xffe27a, 0xff8fb0, 0xff7fc0, 0xffc0e4, 0xffffff, 0xe04f9c, 0xffffff], ton: '#ff9fd4', cheveux: 0xffd84a, habit: 0xffffff, dos: [ailes(0.2, -0.42, 0xe6fbff, 0.95)] },
+    { n: 'REINE DES MARAIS', c: [0x3f6a3a, 0x1c1a26, 0x0e2a1c, 0x1c1a26, 0x9dff4a, 0x9dff4a, 0x1fa04a, 0x7dff3a, 0xe6ffb0, 0x2a8a2a, 0x8ab86a], ton: '#9dff4a', aura: [0x7dff3a, 0x1fa04a], cheveux: 0x9dff4a, habit: 0x4a5a40, tete: [cornes(0.5, 0.42, 0.05, 0x9dff4a, 0.7)] },
   ],
   citrouille: [
     { n: 'PASTÈQUE', c: [0x58b83c, 0x2f7a30, 0xe0344c, 0xff8a96, 0xffe6e6, 0xff3d5e, 0xffe0e4, 0x6a8a3a, 0x9ad84a, 0x26242e, 0xff5a6e], ton: '#6fd44a' },
@@ -106,12 +106,12 @@ export const SKINS = {
   ],
 };
 
-const HUMAINS = new Set(['renard']); // héros à corps humain : teints par familles de couleurs
+const HUMAINS = new Set(['renard', 'robot', 'cactus', 'etoile', 'scarabee', 'sorciere']); // héros à corps humain : teints par familles de couleurs
 const cle = (r, g, b) => (Math.round(r * 1000) << 20) ^ (Math.round(g * 1000) << 10) ^ Math.round(b * 1000);
 for (const [id, l] of Object.entries(SKINS)) l.forEach((s, i) => {
   const c = new THREE.Color(), table = new Map(); PARTIES[id].forEach((vieux, k) => { if (s.c[k]) for (const v of vieux) { c.set(v); table.set(cle(c.r, c.g, c.b), new THREE.Color(s.c[k])); } });
   Object.assign(s, { id, i, cle: `${id}:${i}`, niveau: i, prix: PRIX[i], teinte: (r, g, b) => table.get(cle(r, g, b)) });
-  if (HUMAINS.has(id)) { const f = s.pixel = teinture(s.c, s.habit), n = new THREE.Color(); s.teinte = (r, g, b) => { const e = c.setRGB(r, g, b).getRGB({}, THREE.SRGBColorSpace), q = f(e.r, e.g, e.b); return q ? n.setRGB(...q, THREE.SRGBColorSpace) : null; }; }
+  if (HUMAINS.has(id)) { const f = s.pixel = teintureDe(id, s), n = new THREE.Color(); s.teinte = (r, g, b) => { const e = c.setRGB(r, g, b).getRGB({}, THREE.SRGBColorSpace), q = f(e.r, e.g, e.b); return q ? n.setRGB(...q, THREE.SRGBColorSpace) : null; }; }
 });
 export const TOUS = Object.values(SKINS).flat();
 export const skinDe = (cleSkin) => TOUS.find((s) => s.cle === cleSkin) ?? null;

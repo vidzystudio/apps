@@ -3,6 +3,8 @@ import * as THREE from './lib/three.module.js';
 const { sin, cos, PI, min, max, abs, hypot, sqrt } = Math;
 
 export const ovale = (x, y, z, rx, ry, rz) => (a, b, c) => { const p = (a - x) / rx, q = (b - y) / ry, r = (c - z) / rz, k = hypot(p, q, r); return (k * (k - 1)) / (hypot(p / rx, q / ry, r / rz) || 1e-6); };
+/** Une boîte aux coins ronds : n = 2 donne une boule, 5 presque un cube. */
+export const boite = (x, y, z, rx, ry, rz, n = 4) => (a, b, c) => ((abs((a - x) / rx) ** n + abs((b - y) / ry) ** n + abs((c - z) / rz) ** n) ** (1 / n) - 1) * min(rx, ry, rz);
 export const cone = (A, B, ra, rb) => (x, y, z) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], t = min(1, max(0, ((x - A[0]) * d[0] + (y - A[1]) * d[1] + (z - A[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); return hypot(x - A[0] - d[0] * t, y - A[1] - d[1] * t, z - A[2] - d[2] * t) - ra - (rb - ra) * t; };
 const mou = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
 /** liste : [forme, fondu, creux]. Un creux enlève de la matière. */
