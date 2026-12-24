@@ -18,47 +18,51 @@ body{cursor:var(--fleche),auto}button,#jeu .bouton{cursor:var(--doigt),pointer}.
 #banniere{position:fixed;left:0;top:0;width:max(100vw,177.6vh);aspect-ratio:1671/941;translate:max(calc((100vw - 100%)/2),-10.5%) max(calc((100vh - 100%)/2),-3%);overflow:hidden;display:none}
 .e-intro #banniere,.e-menu #banniere{display:block}
 #banniere img{position:absolute;display:block}#decor{inset:0;width:100%;height:100%}.c{position:absolute;inset:0;transform:translate(calc(var(--mx,0)*var(--p)*-1.1%),calc(var(--my,0)*var(--p)*-1.1%))}
-.soleil{left:69.78%;top:0.21%;width:11.73%;animation:soleil 5s ease-in-out infinite}
-.n1{left:-1.80%;top:-0.85%;width:23.94%;animation:nuage 26s ease-in-out infinite alternate}
-.n2{left:33.51%;top:36.13%;width:16.76%;animation:nuage 19s ease-in-out infinite alternate-reverse}
-.n3{left:-4.19%;top:53.13%;width:14.96%;animation:nuage 22s -6s ease-in-out infinite alternate}
-.n4{left:25.73%;top:2.55%;width:19.75%;opacity:.8;animation:nuage 30s -9s ease-in-out infinite alternate}
-.n5{left:91.56%;top:35.07%;width:14.36%;animation:nuage 24s -4s ease-in-out infinite alternate-reverse}
-.n6{left:1.80%;top:73.33%;width:19.75%;opacity:.75;animation:nuage 28s -14s ease-in-out infinite alternate-reverse}
-.i1{left:81.75%;top:0.85%;width:17.95%;animation:ile 5.4s ease-in-out infinite}
-.i2{left:92.16%;top:24.02%;width:10.05%;animation:ile 4.3s -1.2s ease-in-out infinite}
-.i3{left:86.89%;top:39.53%;width:7.90%;animation:ile 3.8s -2.4s ease-in-out infinite;opacity:.9}
-.v1{left:59.84%;top:15.94%;width:40.69%;animation:file .9s linear infinite}
-.v2{left:58.65%;top:35.07%;width:35.91%;animation:file .75s -.3s linear infinite}
-.v3{left:67.62%;top:45.70%;width:33.51%;animation:file 1.05s -.6s linear infinite}
-.explosion{left:70.50%;top:63.76%;width:25.73%;transform-origin:46% 61%;animation:eclate 2.6s 1s ease-in-out infinite both}
-.falaise{left:41.29%;top:67.16%;width:59.61%;animation:monte .6s .1s cubic-bezier(.2,1.3,.4,1) both}
-.pierres{left:71.21%;top:66.10%;width:22.14%;animation:monte .7s .35s cubic-bezier(.2,1.3,.4,1) both,pierres 3.4s 1.2s ease-in-out infinite}
-#b-logo{left:12.5%;top:3.6%;width:52.5%;animation:frappe .5s .75s cubic-bezier(.2,1.6,.4,1) both,pulse 2.6s 1.6s ease-in-out infinite}
-#b-etoile img,#b-cactus img,#b-robot img{will-change:transform}
-#b-etoile .corps{left:63.85%;top:21.79%;width:12.21%;animation:arrive .6s .45s cubic-bezier(.2,1.3,.4,1) both,plane 3.1s 1.2s ease-in-out infinite}
-#b-etoile .cape{left:72.53%;top:24.02%;width:14.96%;transform-origin:4% 88%;animation:arrive .6s .45s cubic-bezier(.2,1.3,.4,1) both,plane 3.1s 1.2s ease-in-out infinite,cape .85s ease-in-out infinite alternate}
-.eclair{left:47.88%;top:34.86%;width:16.76%;transform-origin:98% 24%;animation:foudre 1.7s 1.4s infinite both}
-#b-cactus .corps{left:69.42%;top:48.67%;width:20.23%;transform-origin:60% 60%;animation:arrive .6s .6s cubic-bezier(.2,1.3,.4,1) both,plane 2.6s 1.3s ease-in-out infinite reverse,recul 1.1s 1.5s infinite}
-.t1{left:60.44%;top:65.04%;width:11.37%;animation:tir 1.1s 1.5s linear infinite both}
-.t2{left:62.72%;top:69.93%;width:11.37%;animation:tir 1.1s 1.62s linear infinite both}
-#b-robot .corps{left:45.72%;top:43.46%;width:21.54%;transform-origin:40% 60%;animation:arrive .6s .25s cubic-bezier(.2,1.3,.4,1) both,buste 2.6s 1.3s ease-in-out infinite}
-#b-robot .gant{left:35.43%;top:60.36%;width:17.00%;transform-origin:93% 7%;animation:arrive .6s .25s cubic-bezier(.2,1.3,.4,1) both,gant 2.6s 1.3s ease-in-out infinite}
+.k-soleil{left:25.96%;top:56.54%;width:6.34%;animation:soleil 5s ease-in-out infinite}
+.s1{left:14%;top:33%;width:30%;opacity:.55;animation:nuage 34s ease-in-out infinite alternate}.s2{left:56%;top:3%;width:32%;opacity:.4;animation:nuage 40s -12s ease-in-out infinite alternate-reverse}.s3{left:26%;top:50%;width:24%;opacity:.5;animation:nuage 30s -20s ease-in-out infinite alternate}
+.n1{left:86%;top:44%;width:21%;animation:nuage 27s -5s ease-in-out infinite alternate-reverse}.n2{left:-6%;top:44%;width:15%;opacity:.85;animation:nuage 24s ease-in-out infinite alternate}.n3{left:36%;top:56%;width:15%;opacity:.8;animation:nuage 22s -9s ease-in-out infinite alternate}
+.n4{left:20%;top:82%;width:32%;animation:nuage 25s -3s ease-in-out infinite alternate}.n5{left:-9%;top:88%;width:28%;animation:nuage 29s -15s ease-in-out infinite alternate-reverse}
+#banniere .c>img{transform:rotate(var(--a,0deg))}#b-fond img,#b-milieu img,#b-avant img{will-change:transform}
+.k-fumee{left:0.58%;top:6.68%;width:12.35%;--a:1.6deg;transform-origin:44% 100%;animation:fume 3.6s ease-in-out infinite}
+.k-ile-volcan{left:-2.39%;top:20.17%;width:18.22%;--a:3.5deg;animation:ile 5.6s ease-in-out infinite}.k-ile-sucrerie{left:19.19%;top:27.43%;width:10.90%;--a:-1.0deg;animation:ile 4.6s -1.4s ease-in-out infinite}.k-ile-glace{left:8.26%;top:39.71%;width:14.47%;animation:ile 5.1s -2.6s ease-in-out infinite}.k-ile-nebuleuse{left:86.84%;top:1.81%;width:12.92%;animation:ile 4.9s -.8s ease-in-out infinite}.k-ile-verte{left:-5.47%;top:56.41%;width:41.96%;--a:2.9deg;animation:ile 7.5s -3s ease-in-out infinite;--h:1.4%}
+#b-logo{left:13.8%;top:1.4%;width:44.2%;animation:frappe .5s .75s cubic-bezier(.2,1.6,.4,1) both,pulse 2.6s 1.6s ease-in-out infinite}
+.k-chouette{left:46.78%;top:18.96%;width:11.92%;animation:arrive .6s 0.5s cubic-bezier(.2,1.3,.4,1) both,plane 3.1s 1.1s ease-in-out infinite}
+.k-raton{left:59.37%;top:12.83%;width:9.74%;--a:-0.4deg;--ty:-7%;--r:3deg;animation:arrive .6s 0.42s cubic-bezier(.2,1.3,.4,1) both,plane 2.7s 1.05s ease-in-out infinite}
+.k-citrouille{left:68.85%;top:9.57%;width:9.36%;--a:-0.6deg;--ty:9%;--r:-5deg;transform-origin:50% 10%;animation:arrive .6s 0.36s cubic-bezier(.2,1.3,.4,1) both,plane 3.4s .96s ease-in-out infinite}
+.k-axolotl{left:77.79%;top:7.02%;width:11.37%;--a:-2.2deg;--ty:-9%;--tx:-3%;--r:6deg;animation:arrive .6s 0.3s cubic-bezier(.2,1.3,.4,1) both,plane 2.9s .9s ease-in-out infinite}
+.k-pingouin{left:31.37%;top:22.94%;width:10.51%;--a:-2.3deg;--rx:9%;--ry:3%;--r:5deg;animation:arrive .6s 0.6s cubic-bezier(.2,1.3,.4,1) both,recule 2.2s 1.2s ease-out infinite}
+.k-neige{left:29.90%;top:26.57%;width:3.83%;transform-origin:100% 60%;animation:souffle 2.2s 1.2s ease-out infinite both}
+.k-cactus{left:43.33%;top:27.60%;width:9.16%;--a:-2.4deg;--rx:6%;--ry:3%;--r:4deg;animation:arrive .6s 0.52s cubic-bezier(.2,1.3,.4,1) both,recule 1.3s 1.2s ease-out infinite}
+.k-tir{left:39.17%;top:34.22%;width:5.74%;--a:180.0deg;animation:tir 1.3s 1.2s linear infinite both}
+.k-etoile{left:51.84%;top:26.59%;width:17.74%;--a:-2.1deg;--ty:6%;--r:-2deg;animation:arrive .6s 0.44s cubic-bezier(.2,1.3,.4,1) both,plane 3s 1.04s ease-in-out infinite}
+.k-scarabee{left:69.66%;top:24.65%;width:17.56%;transform-origin:55% 60%;animation:arrive .6s 0.34s cubic-bezier(.2,1.3,.4,1) both,marteau 2.4s .94s ease-in-out infinite}
+.k-sorciere{left:85.14%;top:23.32%;width:14.15%;--a:-4.6deg;--ty:-6%;--r:3deg;animation:arrive .6s 0.28s cubic-bezier(.2,1.3,.4,1) both,plane 3.3s .88s ease-in-out infinite}
+.k-colline{left:35.17%;top:77.26%;width:66.03%;animation:monte .6s .1s cubic-bezier(.2,1.3,.4,1) both}
+.k-cailloux{left:43.36%;top:73.33%;width:53.83%;animation:jaillit 1.5s 1s ease-out infinite both}.k-cailloux.bis{left:47%;scale:-1 1;animation-delay:1.75s}
+.k-crabe{left:78.04%;top:47.08%;width:21.15%;--a:-1.8deg;transform-origin:50% 80%;animation:surgit-b .6s 0.22s cubic-bezier(.2,1.3,.4,1) both,court 1.05s .82s ease-in-out infinite}
+.k-robot-corps{left:67.95%;top:44.21%;width:14.38%;--a:-0.6deg;transform-origin:55% 85%;animation:surgit-b .6s 0.3s cubic-bezier(.2,1.3,.4,1) both,buste 2.4s .9s ease-in-out infinite}
+.k-robot-gant{left:62.32%;top:59.09%;width:11.12%;transform-origin:85% 10%;animation:surgit-b .6s 0.3s cubic-bezier(.2,1.3,.4,1) both,gant 2.4s .9s ease-in-out infinite}
+.k-renard-corps{left:41.25%;top:40.47%;width:27.17%;--a:1.3deg;transform-origin:45% 90%;--r:.9deg;animation:surgit-b .6s 0.4s cubic-bezier(.2,1.3,.4,1) both,court 1.2s 1s ease-in-out infinite}
+.k-renard-foulard{left:44.14%;top:45.06%;width:28.11%;transform-origin:48% 70%;--r:.9deg;animation:surgit-b .6s 0.4s cubic-bezier(.2,1.3,.4,1) both,court 1.2s 1s ease-in-out infinite,foulard .8s ease-in-out infinite alternate}
+.lueur{position:absolute;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff,var(--c) 28%,transparent 68%);mix-blend-mode:screen;animation:lueur var(--d) 1.1s ease-in-out infinite alternate both}@keyframes lueur{from{opacity:.1;scale:.7}to{opacity:.6;scale:1.1}}
+.eclat{position:absolute;left:43.9%;top:87.6%;width:9%;aspect-ratio:1;background:radial-gradient(#fff 0 7%,#ffe35acc 14%,transparent 40%),linear-gradient(#fff,#fff) 50%/2.5% 90% no-repeat,linear-gradient(#fff,#fff) 50%/90% 2.5% no-repeat;-webkit-mask:radial-gradient(#000 10%,transparent 68%);mask:radial-gradient(#000 10%,transparent 68%);animation:eclat 2.4s 1.3s infinite both}@keyframes eclat{0%,55%,100%{scale:0;rotate:0deg}12%{scale:1.15;rotate:35deg}28%{scale:.55;rotate:60deg}}
 .e-intro #banniere.choc{animation:tremble .4s .95s both}
-@keyframes soleil{50%{scale:1.05}}@keyframes nuage{from{translate:-7% 0}to{translate:9% 0}}@keyframes ile{50%{translate:0 5%;rotate:-1deg}}@keyframes monte{from{translate:0 90%;opacity:0}}
-@keyframes file{0%{translate:34% -26%;opacity:0}30%{opacity:.85}100%{translate:-34% 26%;opacity:0}}
-@keyframes eclate{0%,100%{opacity:.75;scale:.97}12%{opacity:1;scale:1.09}30%{opacity:.6;scale:.94}55%{opacity:.95;scale:1.02}}
-@keyframes pierres{0%,100%{translate:0 3%}50%{translate:0 -6%;rotate:2.5deg}}
-@keyframes arrive{from{translate:130% -70%;opacity:0}}
+@keyframes soleil{50%{scale:1.05}}@keyframes nuage{from{translate:-7% 0}to{translate:9% 0}}@keyframes ile{50%{translate:0 var(--h,4%);rotate:-.8deg}}@keyframes monte{from{translate:0 90%;opacity:0}}
+@keyframes fume{0%,100%{scale:1;rotate:-1deg}50%{scale:1.05 1.09;rotate:1.5deg}}
+@keyframes arrive{from{translate:190% -110%;scale:.4;opacity:0}}
+@keyframes surgit-b{from{translate:55% -45%;scale:.15;opacity:0}}
 @keyframes frappe{from{scale:3.2;opacity:0}}
 @keyframes pulse{0%,100%{rotate:0deg}50%{rotate:-.8deg;scale:1.015}}
-@keyframes plane{0%,100%{translate:0 0}50%{translate:-.25vw .9vw}}
-@keyframes cape{from{transform:rotate(-3deg) skewY(2deg)}to{transform:rotate(5deg) skewY(-4deg) scaleX(.96)}}
-@keyframes recul{0%,14%,100%{transform:none}5%{transform:translate(2.6%,-1.6%) rotate(3.5deg)}}
-@keyframes buste{0%,30%,100%{translate:0 0;rotate:0deg}42%{translate:1.6% -1.4%;rotate:4deg}54%{translate:-3% 2%;rotate:-5deg}72%{translate:-.5% .4%;rotate:0deg}}
-@keyframes gant{0%,30%,100%{translate:0 0;rotate:0deg;scale:1}42%{translate:7% -7%;rotate:7deg;scale:.93}54%{translate:-15% 11%;rotate:-5deg;scale:1.14 1.12}62%{translate:-11% 8%;scale:1.08}78%{translate:1% -1%;scale:.99}}
-@keyframes foudre{0%,52%{opacity:0;scale:.1 1}56%{opacity:1;scale:1}62%{opacity:.4}67%{opacity:1}80%,100%{opacity:0}}
-@keyframes tir{0%{translate:38% -18%;opacity:0;scale:.4}12%{opacity:1;scale:1}85%{opacity:1}100%{translate:-190% 88%;opacity:0}}
+@keyframes plane{0%,100%{translate:0 0;rotate:0deg}50%{translate:var(--tx,-1.5%) var(--ty,7%);rotate:var(--r,2deg)}}
+@keyframes recule{0%,45%,100%{translate:0 0;rotate:0deg}7%{translate:var(--rx) var(--ry);rotate:var(--r)}72%{translate:0 5%}}
+@keyframes marteau{0%,100%{translate:0 0;rotate:0deg}38%{translate:2% -5%;rotate:7deg}52%{translate:-4% 4%;rotate:-7deg}70%{translate:-1% 1%;rotate:-1deg}}
+@keyframes court{0%,50%,100%{translate:0 0;scale:1.012 .985;rotate:0deg}25%{translate:-.4% -2.6%;scale:.995 1.012;rotate:var(--r,1.8deg)}75%{translate:.4% -2.6%;scale:.995 1.012;rotate:calc(var(--r,1.8deg)*-1)}}
+@keyframes foulard{from{transform:rotate(-2deg) skewY(2.5deg)}to{transform:rotate(2.5deg) skewY(-3.5deg) scaleX(.97)}}
+@keyframes buste{0%,34%,100%{translate:0 0;rotate:0deg}16%{translate:0 -2%}44%{translate:2.5% -1.5%;rotate:3deg}56%{translate:-3.5% 1%;rotate:-4deg}74%{translate:-.5% 0;rotate:0deg}}
+@keyframes gant{0%,34%,100%{translate:0 0;rotate:0deg;scale:1}16%{translate:0 -4%}44%{translate:6% -7%;rotate:6deg;scale:.93}56%{translate:-9% 8%;rotate:-4deg;scale:1.2}64%{translate:-7% 6%;scale:1.14}80%{translate:0 0;scale:.99}}
+@keyframes souffle{0%{translate:35% 0;scale:.2;opacity:0}8%{translate:0 0;scale:1.25;opacity:1}30%{scale:1.05;opacity:1}100%{translate:-70% -45%;scale:1.5;opacity:0}}
+@keyframes tir{0%{translate:45% 25%;opacity:0;scale:.3}6%{translate:20% 12%;opacity:1;scale:1.1}16%{opacity:1}26%,100%{translate:-95% -60%;opacity:0}}
+@keyframes jaillit{0%{translate:0 16%;opacity:0}18%{opacity:1}65%{opacity:1}100%{translate:-1.5% -16%;opacity:0}}
 @keyframes tremble{0%,100%{transform:none}20%{transform:translate(-9px,7px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-5px,-4px)}80%{transform:translate(4px,3px)}}
 #intro{position:fixed;left:calc(100vw*.05);bottom:calc(100vh*.08);width:min(36vw,560px);min-width:270px;transition:translate .35s,opacity .35s}
 #intro.fini{translate:-120% 0;opacity:0}
@@ -136,7 +140,7 @@ button.carte:hover,button.carte:focus-visible{rotate:0deg;translate:0 -22px;scal
 .tard.vite{--retard:1.9s;animation-delay:1.8s}
 .calme .entre{animation:none}@keyframes entre{from{translate:-60px;opacity:0}}
 #tactile{display:none;position:fixed;inset:auto 0 0;padding:12px;background:var(--r);text-align:center;font:800 15px/1.3 Nunito,sans-serif}@media(pointer:coarse) and (hover:none){#tactile{display:block}}
-@media(prefers-reduced-motion:reduce){*,#banniere *{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.t1,.t2,.eclair,#b-vitesse{display:none}}
+@media(prefers-reduced-motion:reduce){*,#banniere *{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.k-tir,.k-neige,.eclat{display:none}}
 
 /* Écussons de rang : l'image, puis les étoiles du niveau par-dessus */
 .ecusson{position:relative;margin:0 auto}.rang .ecusson{margin:-52px -10px 0}.echelle .ecusson{margin:-40px auto 0}.ecusson>*{position:absolute;inset:0;width:100%;height:100%}
