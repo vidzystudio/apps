@@ -11,7 +11,7 @@ export class Entrees {
     this.tenues = new Set(); this.souris = { x: 0, y: 0.3 }; this.ecoute = null;
     const perdu = () => { this.vider(); action('perdu'); };
     addEventListener('keydown', (e) => {
-      if (this.ecoute) { e.preventDefault(); if (e.code === 'Escape') this.repondre(null); else if (permise(e.code)) this.repondre(e.code, e.key); return; }
+      if (this.ecoute) { e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape') this.repondre(null); else if (permise(e.code)) this.repondre(e.code, e.key); return; }
       if (!enJeu() && menus(e)) { e.preventDefault(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest?.('input') && e.key !== 'Escape')) return; let a = actionDe(e.code);
       if (enJeu()) { if (!a && !e.repeat && autre(e.code)) a = actionDe(e.code); if (!a) return; this.tenues.add(e.code); e.preventDefault(); if (!e.repeat) action(a, e.code); } else if (!e.repeat && action(a, e.code)) e.preventDefault();

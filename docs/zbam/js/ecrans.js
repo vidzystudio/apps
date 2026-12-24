@@ -2,7 +2,7 @@
 import { ICONES } from './icones.js';
 import { EMPLACEMENTS, HEROS, SORTS } from './sorts.js';
 import { NIVEAU, RANGS, ecusson, rangDe } from './rangs.js';
-import { COMMANDES, touche, toucheJeu } from './touches.js';
+import { COMMANDES, touche } from './touches.js';
 import { CARTES, RARETES, parId, passage } from './cartes.js';
 import { NIVEAUX } from './reglages.js';
 import { MAPS } from './maps.js';
@@ -16,6 +16,7 @@ const L = (t, attr, taille = 50, classe = '', angle = -2) => `<${attr ? `button 
 const va = (e) => `data-va="${e}"`;
 export const barre = (f, t, c, w, h = 22) => `<div class="jauge" style="--c:${c};width:${w}px;height:${h}px">${Array.from({ length: t }, (_, i) => `<i class="${i < f ? '' : 'o'}"></i>`).join('')}</div>`;
 const AIDE = '<kbd><svg viewBox="0 0 20 20" aria-label="flèche gauche"><path d="M15 2v16L3 10z" fill="currentColor"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-label="flèche droite"><path d="M5 2v16l12-8z" fill="currentColor"/></svg></kbd><span>puis</span><kbd>ENTRÉE</kbd>';
+const plein = () => !!document.fullscreenElement;
 const face = (h, w, ht, o = '') => `<div class="T" style="width:${w}px;height:${ht}px;background:${HEROS[h].c};${o}"><img src="images/tetes/${HEROS[h].id}.webp" alt="" style="position:absolute;inset:0 -14px;width:calc(100% + 28px);height:100%;object-fit:cover"></div>`;
 const titre = (t, s = 88, c = 'heros') => `<div class="a entre" style="left:80px;top:62px">${L(t, 0, s, c, -3)}</div>`;
 const retour = (e) => `<div class="a" style="left:84px;bottom:58px">${L('RETOUR', va(e), 40)}</div>`;
@@ -71,7 +72,7 @@ const serie = (n, taille = 34) => L(`${ICONES.flamme('#ff5a1f', '#ffd21f')} SÉR
 const place = (n, total) => `${n}${n === 1 ? (total === 6 ? 're' : 'er') : 'e'} sur ${total}`;
 
 const manches = (n) => `${n} manche${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''}`;
-const REGLAGES = [['auto', 'Je joue avec'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
+const REGLAGES = [['auto', 'Je joue avec'], ['plein', 'Plein écran'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
 /** Le total de tous les effets des cartes d'un combattant. Seuls ceux qui servent sont listés, la vie et les dégâts toujours. */
 function totaux(f) {
   const m = f.m, pc = (v) => `${v < 0 ? '-' : '+'}${Math.round(Math.abs(v) * 100)} %`, ko = m.festin ? f.kos : 0;
@@ -83,7 +84,7 @@ function totaux(f) {
 
 export const VUES = {
   menu: ({ bilan: b, compte }) => `<div class="a entre" style="left:0;top:36%;bottom:0;width:650px">${pan('polygon(0 0,100% 8%,84% 100%,0 100%)')}</div>
-    <div class="a entre" style="left:76px;top:calc(36% + 70px);display:grid;gap:34px">${L('JOUER', va('modes'), 80, 'jaune', -4)}<div style="position:relative;margin-top:28px">${L('BOUTIQUE', va('boutique'), 50, '', 1.5)}${tirelire.cadeau ? `<div class="a" style="left:352px;top:-20px">${L('CADEAU !', 0, 25, 'rouge', 7)}</div>` : ''}</div>${L('CARTES', va('cartes'), 44, '', -1.5)}${L('RÉGLAGES', va('reglages'), 44, '', 1.5)}${L('PLEIN ÉCRAN', 'data-plein', 32, '', -1)}</div>
+    <div class="a entre" style="left:76px;top:calc(36% + 70px);display:grid;gap:34px">${L('JOUER', va('modes'), 80, 'jaune', -4)}<div style="position:relative;margin-top:28px">${L('BOUTIQUE', va('boutique'), 50, '', 1.5)}${tirelire.cadeau ? `<div class="a" style="left:352px;top:-20px">${L('CADEAU !', 0, 25, 'rouge', 7)}</div>` : ''}</div>${L('CARTES', va('cartes'), 44, '', -1.5)}${L('RÉGLAGES', va('reglages'), 44, '', 1.5)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', 32, '', -1)}</div>
     <div class="a" style="right:60px;top:44px;display:flex;gap:44px;align-items:center">${L(compte.pseudo ? sur(compte.pseudo) : compte.perdu ? 'RECONNECTE-TOI' : 'MON COMPTE', va('compte'), 32, compte.perdu ? 'rouge' : '', -2)}${solde()}</div>${b.serie ? `<div class="a" style="right:70px;top:150px">${serie(b.serie)}</div>` : ''}
     <button class="a rang" ${va('rangs')} style="right:60px;bottom:50px;zoom:.72" aria-label="Mon rang : ${rangDe(b.points).titre}">${rang(b.points)}</button>`,
 
@@ -124,7 +125,7 @@ export const VUES = {
     ${titre(o.n, 66)}<div class="a" style="left:96px;top:212px">${L(o.r, 0, 32, '', -3)}</div>
     <div class="a" style="left:96px;top:326px;display:grid;gap:26px;font-size:28px">${['Vie', 'Vitesse', 'Dégâts'].map((n, i) => `<div>${n}${barre(o.v[i], 10, o.c, 400, 34)}</div>`).join('')}</div>
     <div class="a" style="right:80px;top:120px;width:560px"><div style="display:flex;gap:15px;justify-content:flex-end">${EMPLACEMENTS.map((k) => `<button class="T" data-sort="${k}" aria-label="${s[k].nom}" style="width:94px;height:88px;${k === e.sort ? `background:${o.c}` : ''}">${icone(k, k === e.sort)}</button>`).join('')}</div>
-      <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd>${toucheJeu(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
+      <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd>${touche(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
     <div class="a" style="right:76px;top:566px;width:600px"><div style="display:flex;justify-content:flex-end;margin-bottom:30px">${L(t ? t.n : 'SKINS', 0, 30, '', -2)}</div><div class="tenues">${[0, 1, 2, 3].map((i) => tuileSkin(o.id, i, i === porte, `data-porter="${o.id}|${i}"`)).join('')}</div></div>
     <div class="a choixheros">${HEROS.map((x, i) => `<button data-hero="${i}" class="nu" aria-label="${x.n}">${face(i, 118, 112, i === e.hero ? 'border-color:#ffd21f;outline-color:#ffd21f' : 'filter:brightness(.72)')}</button>`).join('')}</div>
     ${retour('modes')}<div class="a" style="right:84px;bottom:50px">${L('GO !', 'data-partir', 92, 'jaune', -4)}</div>`;
@@ -149,7 +150,7 @@ export const VUES = {
     <div class="a aide" style="bottom:44px">${AIDE}</div><div class="a" style="left:84px;bottom:50px">${L("M'ARRÊTER LÀ", va('menu'), 32, '', -2)}</div>`; },
 
   pause: (e) => `<div class="a" style="left:0;top:0;bottom:0;width:900px">${pan('polygon(0 0,100% 0,70% 100%,0 100%)')}</div>${titre('PAUSE', 130, 'jaune')}<img src="images/banniere/logo.webp" alt="" class="a" style="right:80px;top:50px;width:460px">
-    <div class="a entre" style="left:96px;top:380px;display:grid;gap:72px">${L('REPRENDRE', 'data-reprendre', 66, '', -3)}${L('RÉGLAGES', va('reglages'), 56, '', 1.5)}${L('QUITTER', va('menu'), 56, '', -1.5)}</div><div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="800" data-h="760" style="right:120px;top:210px;width:800px;height:760px"></div>`,
+    <div class="a entre" style="left:96px;top:380px;display:grid;gap:52px">${L('REPRENDRE', 'data-reprendre', 66, '', -3)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', plein() ? 36 : 50, '', 1)}${L('RÉGLAGES', va('reglages'), 56, '', 1.5)}${L('QUITTER', va('menu'), 56, '', -1.5)}</div><div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="800" data-h="760" style="right:120px;top:210px;width:800px;height:760px"></div>`,
 
   killcam: ({ ko }) => {
     const { par, c } = ko, tete = (f) => `<div class="T" style="width:150px;height:150px;background:${f.skin?.ton ?? f.hero.c}">${f.skin ? vignette(f.hero.id, f.skin.i + 1) : `<img src="images/tetes/${f.hero.id}.webp" alt="">`}</div>`;
@@ -171,16 +172,16 @@ export const VUES = {
     <div class="a galerie">${CARTES.map((c, i) => carte(c, 0, [-2, 1.5, -1, 2][i % 4], 0.41)).join('')}</div>${retour('menu')}`,
 
   reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="620" data-h="700" style="right:20px;top:230px;width:620px;height:700px"></div>${titre('RÉGLAGES', 76, 'jaune')}
-    <div class="a" style="left:141px;top:226px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.92">${REGLAGES.map(([k, n], i) => {
+    <div class="a" style="left:164px;top:254px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.86">${REGLAGES.map(([k, n], i) => {
       const v = e.options[k], bouton = (d, t) => `<button data-regle="${k}|${d}" aria-label="${n}, ${t}" class="T petit"><span>${d > 0 ? '+' : '-'}</span></button>`;
-      const reglage = k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Visée auto, ZQSD et J K L M' : 'Tu vises toi-même'}</span>` : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
+      const reglage = k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Le jeu vise pour toi' : 'Tu vises toi-même'}</span>` : k === 'plein' ? L(plein() ? 'OUI' : 'NON', 'data-plein', 32, plein() ? 'jaune' : '') : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
       return `<div style="display:flex;align-items:center;gap:30px;margin-left:${-i * 8}px"><span style="width:520px;font-size:31px">${n}</span>${reglage}</div>`;
     }).join('')}</div>
     <div class="a" style="left:440px;bottom:58px">${L('CHANGER LES TOUCHES', va('touches'), 40, 'jaune', 1)}</div>${retour(e.avant)}`,
 
-  touches: (e) => `<div class="points"></div>${aplat('polygon(91% 0,100% 0,100% 100%,73% 100%)')}${titre('LES TOUCHES', 100, 'jaune')}
+  touches: (e) => `<div class="points"></div>${aplat('polygon(91% 0,100% 0,100% 100%,73% 100%)')}${titre('LES TOUCHES', 64, 'jaune')}<div class="a" style="left:830px;top:84px;display:flex;gap:40px">${[['souris', 'AVEC LA SOURIS'], ['clavier', 'CLAVIER SEUL']].map(([k, t]) => L(t, `data-profil="${k}" aria-pressed="${(k === 'clavier') === e.options.auto}"`, 34, (k === 'clavier') === e.options.auto ? 'jaune' : '', (k === 'clavier') === e.options.auto ? -3 : 0)).join('')}</div>
     <div class="a" style="left:120px;top:262px;display:grid;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(8,64px);grid-auto-flow:column;gap:18px 90px">${COMMANDES.map((c) => `<div class="commande"><span>${c.texte}</span>${L(e.ecoute === c.action ? 'APPUIE...' : touche(c.action), `data-touche="${c.action}" aria-label="${c.texte}, ${touche(c.action)}"`, 32, e.ecoute === c.action ? 'jaune' : '')}</div>`).join('')}</div>
-    <p class="a" style="left:750px;top:690px;width:630px">${e.ecoute ? 'Appuie sur la touche ou le bouton de souris que tu veux. Pour le clic gauche, reclique sur le même bouton. Échap pour annuler.' : 'Clique sur une touche pour la changer. Si elle sert déjà, les deux actions échangent. La molette règle le zoom, Échap met toujours en pause.'}</p>
+    <p class="a" style="left:750px;top:690px;width:630px">${e.ecoute ? e.options.auto ? 'Appuie sur la touche que tu veux. Échap pour annuler.' : 'Appuie sur la touche ou le bouton de souris que tu veux. Pour le clic gauche, reclique sur le même bouton. Échap pour annuler.' : `Choisis une touche pour la changer. Si elle sert déjà, les deux actions échangent. ${e.options.auto ? 'Les flèches marchent aussi pour bouger' : 'La molette règle le zoom'}, Échap met toujours en pause.`}</p>
     ${retour('reglages')}<div class="a" style="left:440px;bottom:58px">${L('TOUT REMETTRE PAR DÉFAUT', 'data-defaut', 40, '', 1)}</div>`,
 
   mescartes: (e) => {

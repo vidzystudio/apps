@@ -129,7 +129,7 @@ scenette.addEventListener('click', (ev) => {
   else if (d.acheter) { const [genre, id] = d.acheter.split('|'); if (tirelire.acheter(genre, id)) { sons.coffre(); sons.pret('ulti'); } aller('boutique'); }
   else if (d.equiper) { const [genre, id] = d.equiper.split('|'), k = id.split(':'); if (genre === 'skin') tirelire.porter(k[0], +k[1] + 1); else tirelire.equiper(genre, id); aller('boutique'); }
   else if (d.hero) { e.hero = +d.hero; e.sort = 'direct'; aller('heros'); } else if (d.sort) { e.sort = d.sort; aller('heros'); }
-  else if ('plein' in d) { if (document.fullscreenElement) document.exitFullscreen(); else racine.requestFullscreen?.().catch(() => {}); }
+  else if ('plein' in d) pleinEcran(); else if (d.profil) { o.auto = d.profil === 'clavier'; appliquer(); refaire(b); }
   else if (d.touche) ecouter(d.touche); else if ('defaut' in d) { reinitialiser(); majTouches(); }
   else if (d.bascule) { o[d.bascule] = d.bascule === 'niveau' ? (o.niveau + 1) % NIVEAUX.length : !o[d.bascule]; appliquer(); aller('reglages'); scenette.querySelector(`[data-bascule="${d.bascule}"]`).focus(); }
   else if (d.regle) { const [k, v] = d.regle.split('|'); o[k] = Math.max(0, Math.min(10, o[k] + +v)); appliquer(); aller('reglages'); scenette.querySelector(`[data-regle="${d.regle}"]`).focus(); }
@@ -140,6 +140,12 @@ function essayer(cle) { const [id, i] = cle.split(':'); e.rayon = 'skins'; e.ess
 scenette.addEventListener('submit', async (ev) => {
   ev.preventDefault(); const f = ev.target, v = Object.fromEntries(new FormData(f)), b = f.querySelector('[type=submit]'), dire = (t) => { const x = $('erreur'); if (x) x.textContent = t; }; if (b.disabled) return; b.disabled = true; dire('');
   try { await { creer: () => compte.inscrire(v.pseudo, v.passe), entrer: () => compte.connecter(v.pseudo, v.passe), secours: () => compte.secourir(v.pseudo, v.code, v.passe), supprimer: () => compte.supprimer(v.passe) }[f.dataset.genre](); if (compte.code) { sons.coffre(); aller('compte'); } } catch (x) { dire(x.message); b.disabled = false; }
+});
+/** En plein écran, on demande au navigateur de laisser Échap au jeu : il met en pause au lieu de quitter le plein écran. Safari ne sait pas le faire. */
+function pleinEcran() { if (document.fullscreenElement) document.exitFullscreen(); else racine.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {}); }
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && e.ecran === 'jeu' && !fin) aller('pause'); // Échap a fait sortir du plein écran : on met aussi en pause
+  else if (!e.ecoute && ['menu', 'pause', 'reglages'].includes(e.ecran)) aller(e.ecran);
 });
 function majTouches() { if (j) ui.touches(); if (e.ecran === 'touches') aller('touches'); }
 function ecouter(action) {

@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { ICONES } from './icones.js';
 import { EMPLACEMENTS } from './sorts.js';
-import { toucheJeu } from './touches.js';
+import { touche } from './touches.js';
 import { RARETES, parId } from './cartes.js';
 import { TERRAIN } from './reglages.js';
 import { sons } from './sons.js';
@@ -22,7 +22,7 @@ export class Interface {
     this.objets = [...$('objets').querySelectorAll('.tuile')]; this.compteur(); this.cartes(); this.touches(); this.boss(null); this.dernierSolde = -1; $('retour').hidden = true; if (f.skin?.ton) document.documentElement.style.setProperty('--h', f.skin.ton);
   }
   /** Remet à jour les touches affichées, après un changement dans les réglages. */
-  touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = toucheJeu(e.dataset.a); }
+  touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = touche(e.dataset.a); }
   ecran(p, h = 0) { this.v.set(p.x, p.y + h, p.z).project(this.camera); return { x: (this.v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - this.v.y * 0.5) * innerHeight }; }
   /** La plaque en haut à gauche : combattants, équipes ou boss, selon le mode. */
   compteur() { const { mode, vivants } = this.j; $('vivants').textContent = mode.boss ? `BOSS ${Math.min(mode.boss, this.j.bossBattus + 1)} SUR ${mode.boss}` : mode.equipe ? `${this.j.equipes().size} ÉQUIPES` : `${this.j.tournoi ? `MANCHE ${this.j.tournoi.manche} : ` : ''}${vivants} EN VIE`; $('kos').textContent = this.j.joueur.kos; }
