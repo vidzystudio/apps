@@ -11,7 +11,7 @@ const suivi = setInterval(() => { // la jauge suit les vrais fichiers, sans alle
 }, 50);
 
 try {
-  await Promise.all(FICHIERS.map(async (f) => { const r = await fetch(f); if (!r.ok) throw new Error(f); await r.arrayBuffer(); pret += 0.9 / FICHIERS.length; }));
+  await Promise.all(FICHIERS.map(async (f) => { const r = await fetch(f.startsWith('js/') ? import.meta.resolve('.' + f.slice(2)) : f); if (!r.ok) throw new Error(f); await r.arrayBuffer(); pret += 0.9 / FICHIERS.length; }));
   await (await import('./compte.js')).compte.demarrer(); // la bonne progression doit être en place avant de charger le jeu
   const { demarrer } = await import('./principal.js'); pret = 1;
   while (montre < 0.999 && location.hash !== '#test') await attendre(50);
