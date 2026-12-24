@@ -9,7 +9,8 @@ import { EMPLACEMENTS, HEROS } from './sorts.js';
 import { VUES, barre } from './ecrans.js';
 import { sons } from './sons.js';
 import { resultat } from './rangs.js';
-import { associer, reinitialiser, toutClavier } from './touches.js';
+import { associer, mainDroite, reinitialiser, toutClavier } from './touches.js';
+import { Clavier } from './clavier.js';
 import { curseurs } from './curseur.js';
 import { Celebration } from './celebration.js';
 import { Image } from './image.js';
@@ -72,7 +73,7 @@ let film = null, revoir = null, fete = null, visee = 0, tenue = null, j = null, 
 const offres = [], cible = new THREE.Vector3(), viseur = new THREE.Vector3(), rayon = new THREE.Raycaster(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
 const ui = new Interface(camera, e.options); ui.choisir = (choix, dore) => { offres.push({ choix, dore }); if (e.ecran === 'jeu') reprendre(); };
 
-function appliquer() { sons.regler({ musique: e.options.musique / 10, effets: e.options.effets / 10 }); racine.style.setProperty('--k', 0.75 + e.options.taille * 0.05); curseurs(e.options.curseur); entrees.libre.regler(e.options.sensi); toutClavier(e.options.auto); if (j) ui.touches(); ecrire('zbam-options', e.options); j?.regler(e.options.niveau); }
+function appliquer() { sons.regler({ musique: e.options.musique / 10, effets: e.options.effets / 10 }); racine.style.setProperty('--k', 0.75 + e.options.taille * 0.05); curseurs(e.options.curseur); entrees.libre.regler(e.options.auto ? 5 : e.options.sensi); toutClavier(e.options.auto); if (j) ui.touches(); ecrire('zbam-options', e.options); j?.regler(e.options.niveau); }
 function quitter() { if (j) { if (!j.fini && j.t > 1) compter({ gagne: false, place: j.mode.equipe ? j.equipes().size : j.vivants }); // partir en pleine partie compte comme un K.-O.
      film?.couper(); film = revoir = null; fete?.fin(); fete = null; ciel.visible = meteo.visible = false; j.liberer(); j = null; } offres.length = 0; fin = 0; prochain = null; }
 
@@ -82,7 +83,7 @@ function aller(ecran) {
   scenette.classList.toggle('calme', ecran === e.ecran); e.ecran = ecran; e.joueur = j?.joueur; entrees.vider(); tenue = null; document.body.className = `e-${ecran}${j ? ' partie' : ''}`;
   sons.musique(j && ecran !== 'chargement' ? 'combat' : 'menu', ['pause', 'choix', 'mescartes', 'killcam', 'ko', 'victoire', 'manche'].includes(ecran) || (!!j && ['reglages', 'touches'].includes(ecran)));
   scenette.hidden = ecran === 'jeu'; $('jeu').hidden = !j || !['jeu', 'choix', 'mescartes', 'pause'].includes(ecran); if (ecran === 'jeu') { entrees.libre.prendre(); return document.activeElement?.blur(); } entrees.libre.lacher();
-  racine.style.setProperty('--h', HEROS[e.hero].c); scenette.innerHTML = VUES[ecran](e); studio.installer(scenette);
+  racine.style.setProperty('--h', HEROS[e.hero].c); const garde = menus.retenir(); scenette.innerHTML = VUES[ecran](e); studio.installer(scenette); menus.replacer(ecran, garde);
 }
 /** Montre la prochaine offre de cartes en attente, ou relance le combat. */
 function reprendre() { const o = offres.shift(); if (!o) return aller('jeu'); e.choix = o.choix; e.dore = o.dore; aller('choix'); }
@@ -150,6 +151,7 @@ addEventListener('wheel', (ev) => { if (e.ecran !== 'jeu') return; e.options.rec
 function agir(a) {
   const f = j.joueur; if (!f.vivant) return; if (a === 'potion') { if (f.boire()) sons.potion(); } else if (a === 'bombe') { viser(f); f.jeterBombe(j); } else if (EMPLACEMENTS.includes(a) && a !== 'direct') prochain = { a, t: 0.2 };
 }
+const menus = new Clavier(scenette, () => e.options.auto);
 const entrees = new Entrees($('vue'), () => e.ecran === 'jeu', (a, code) => {
   const jeu = e.ecran === 'jeu';
   if (a === 'perdu') { if (jeu && !fin) aller('pause'); return; }
@@ -158,7 +160,9 @@ const entrees = new Entrees($('vue'), () => e.ecran === 'jeu', (a, code) => {
   if (e.ecran === 'mescartes') { if (a !== 'cartes' && a !== 'pause') return false; reprendre(); return true; }
   if (a === 'pause') { if (jeu && !fin) aller('pause'); else if (e.ecran === 'pause') reprendre(); return; }
   if (!jeu || fin) return; if (a === 'cartes') aller('mescartes'); else agir(a);
-}, $('viseur'));
+}, $('viseur'), (ev) => menus.touche(ev), (code) => { // J, K, L ou M en plein combat : le joueur veut jouer sans souris
+  if (e.options.auto || !mainDroite(code)) return false; e.options.auto = true; appliquer(); ui.annonce('CLAVIER SEUL', 'jaune'); return true;
+});
 // Les tuiles de l'interface se cliquent aussi. Dans ce cas on vise tout seul l'ennemi le plus proche.
 $('jeu').addEventListener('mousedown', (ev) => {
   const b = ev.target.closest('.bouton'); if (!b || ev.button || e.ecran !== 'jeu' || fin) return; ev.preventDefault(); const a = b.dataset.a; if (a === 'cartes') return aller('mescartes');

@@ -192,3 +192,12 @@ button.carte:hover,button.carte:focus-visible{rotate:0deg;translate:0 -22px;scal
 #erreur{color:#ff8fa3;font-size:28px!important;min-height:1.35em}button:disabled{opacity:.55}
 .code{font-size:74px;letter-spacing:.04em;color:var(--j);margin:56px 0 64px;user-select:text;-webkit-user-select:text;cursor:text}
 .secours #erreur{position:absolute;left:930px;top:235px;width:680px}.secours form .eti{position:absolute;left:930px;top:330px}.formulaire p+form{margin-top:26px}
+
+/* Menus au clavier : le bouton choisi se voit de loin, et la souris se fait oublier jusqu'à ce qu'on la bouge */
+.clavier,.clavier *{cursor:none!important}.clavier #ecran{pointer-events:none}
+.clavier #ecran :focus{animation:choisi .7s ease-in-out infinite alternate;outline:8px solid var(--j);outline-offset:5px}
+.clavier #ecran button.eti:focus{background:var(--j);scale:1.07;translate:.15em 0;outline:.11em solid var(--n);outline-offset:0;box-shadow:0 0 0 .22em #fff,0 0 0 .4em var(--r)}
+.clavier #ecran .carte:focus{rotate:0deg;translate:0 -22px;scale:1.06;outline:8px solid var(--n);outline-offset:0;box-shadow:0 0 0 14px var(--c),0 0 0 28px var(--j)}.clavier .offre:focus-within .carte:not(:focus){filter:brightness(.6)}
+@keyframes choisi{to{filter:brightness(1.12)}}
+.aide{left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;font-size:24px}.aide kbd{font-size:26px;padding:10px 18px}.aide svg{width:24px;height:24px;display:block}
+.e-manche.partie #ecran .carte:focus{translate:0 6px;scale:1.03}

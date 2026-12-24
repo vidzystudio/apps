@@ -5,15 +5,16 @@ import { actionDe, permise } from './touches.js';
 const DEPLACEMENTS = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] };
 
 export class Entrees {
-  /** action(nom, code) renvoie vrai si la touche a servi. enJeu() dit si un combat est en cours. */
-  constructor(zone, enJeu, action, viseur) {
+  /** action(nom, code) renvoie vrai si la touche a servi. enJeu() dit si un combat est en cours. menus(e) reçoit les touches hors combat, autre(code) celles du combat qui ne servent à rien. */
+  constructor(zone, enJeu, action, viseur, menus, autre) {
     this.libre = new Souris(zone, viseur, enJeu, () => action('pause', 'Escape'));
     this.tenues = new Set(); this.souris = { x: 0, y: 0.3 }; this.ecoute = null;
     const perdu = () => { this.vider(); action('perdu'); };
     addEventListener('keydown', (e) => {
       if (this.ecoute) { e.preventDefault(); if (e.code === 'Escape') this.repondre(null); else if (permise(e.code)) this.repondre(e.code, e.key); return; }
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest?.('input') && e.key !== 'Escape')) return; const a = actionDe(e.code);
-      if (enJeu()) { if (!a) return; this.tenues.add(e.code); e.preventDefault(); if (!e.repeat) action(a, e.code); } else if (!e.repeat && action(a, e.code)) e.preventDefault();
+      if (!enJeu() && menus(e)) { e.preventDefault(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest?.('input') && e.key !== 'Escape')) return; let a = actionDe(e.code);
+      if (enJeu()) { if (!a && !e.repeat && autre(e.code)) a = actionDe(e.code); if (!a) return; this.tenues.add(e.code); e.preventDefault(); if (!e.repeat) action(a, e.code); } else if (!e.repeat && action(a, e.code)) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.tenues.delete(e.code));
     addEventListener('blur', perdu); document.addEventListener('visibilitychange', () => { if (document.hidden) perdu(); });

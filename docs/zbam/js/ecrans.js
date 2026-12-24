@@ -2,7 +2,7 @@
 import { ICONES } from './icones.js';
 import { EMPLACEMENTS, HEROS, SORTS } from './sorts.js';
 import { NIVEAU, RANGS, ecusson, rangDe } from './rangs.js';
-import { COMMANDES, touche } from './touches.js';
+import { COMMANDES, touche, toucheJeu } from './touches.js';
 import { CARTES, RARETES, parId, passage } from './cartes.js';
 import { NIVEAUX } from './reglages.js';
 import { MAPS } from './maps.js';
@@ -15,6 +15,7 @@ const N = '#0c1c30', W = '#fff';
 const L = (t, attr, taille = 50, classe = '', angle = -2) => `<${attr ? `button ${attr}` : 'div'} class="eti ${classe}" style="font-size:${taille}px;--t:${angle}deg">${t}</${attr ? 'button' : 'div'}>`;
 const va = (e) => `data-va="${e}"`;
 export const barre = (f, t, c, w, h = 22) => `<div class="jauge" style="--c:${c};width:${w}px;height:${h}px">${Array.from({ length: t }, (_, i) => `<i class="${i < f ? '' : 'o'}"></i>`).join('')}</div>`;
+const AIDE = '<kbd><svg viewBox="0 0 20 20" aria-label="flèche gauche"><path d="M15 2v16L3 10z" fill="currentColor"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-label="flèche droite"><path d="M5 2v16l12-8z" fill="currentColor"/></svg></kbd><span>puis</span><kbd>ENTRÉE</kbd>';
 const face = (h, w, ht, o = '') => `<div class="T" style="width:${w}px;height:${ht}px;background:${HEROS[h].c};${o}"><img src="images/tetes/${HEROS[h].id}.webp" alt="" style="position:absolute;inset:0 -14px;width:calc(100% + 28px);height:100%;object-fit:cover"></div>`;
 const titre = (t, s = 88, c = 'heros') => `<div class="a entre" style="left:80px;top:62px">${L(t, 0, s, c, -3)}</div>`;
 const retour = (e) => `<div class="a" style="left:84px;bottom:58px">${L('RETOUR', va(e), 40)}</div>`;
@@ -70,7 +71,7 @@ const serie = (n, taille = 34) => L(`${ICONES.flamme('#ff5a1f', '#ffd21f')} SÉR
 const place = (n, total) => `${n}${n === 1 ? (total === 6 ? 're' : 'er') : 'e'} sur ${total}`;
 
 const manches = (n) => `${n} manche${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''}`;
-const REGLAGES = [['auto', 'Visée'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
+const REGLAGES = [['auto', 'Je joue avec'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
 /** Le total de tous les effets des cartes d'un combattant. Seuls ceux qui servent sont listés, la vie et les dégâts toujours. */
 function totaux(f) {
   const m = f.m, pc = (v) => `${v < 0 ? '-' : '+'}${Math.round(Math.abs(v) * 100)} %`, ko = m.festin ? f.kos : 0;
@@ -123,7 +124,7 @@ export const VUES = {
     ${titre(o.n, 66)}<div class="a" style="left:96px;top:212px">${L(o.r, 0, 32, '', -3)}</div>
     <div class="a" style="left:96px;top:326px;display:grid;gap:26px;font-size:28px">${['Vie', 'Vitesse', 'Dégâts'].map((n, i) => `<div>${n}${barre(o.v[i], 10, o.c, 400, 34)}</div>`).join('')}</div>
     <div class="a" style="right:80px;top:120px;width:560px"><div style="display:flex;gap:15px;justify-content:flex-end">${EMPLACEMENTS.map((k) => `<button class="T" data-sort="${k}" aria-label="${s[k].nom}" style="width:94px;height:88px;${k === e.sort ? `background:${o.c}` : ''}">${icone(k, k === e.sort)}</button>`).join('')}</div>
-      <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd>${touche(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
+      <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd>${toucheJeu(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
     <div class="a" style="right:76px;top:566px;width:600px"><div style="display:flex;justify-content:flex-end;margin-bottom:30px">${L(t ? t.n : 'SKINS', 0, 30, '', -2)}</div><div class="tenues">${[0, 1, 2, 3].map((i) => tuileSkin(o.id, i, i === porte, `data-porter="${o.id}|${i}"`)).join('')}</div></div>
     <div class="a choixheros">${HEROS.map((x, i) => `<button data-hero="${i}" class="nu" aria-label="${x.n}">${face(i, 118, 112, i === e.hero ? 'border-color:#ffd21f;outline-color:#ffd21f' : 'filter:brightness(.72)')}</button>`).join('')}</div>
     ${retour('modes')}<div class="a" style="right:84px;bottom:50px">${L('GO !', 'data-partir', 92, 'jaune', -4)}</div>`;
@@ -138,14 +139,14 @@ export const VUES = {
   },
 
   choix: (e) => `<div class="a entre" style="inset:56px 0 auto;text-align:center">${L(e.dore ? 'COFFRE DORÉ' : 'CHOISIS TA CARTE', 0, 78, 'jaune')}</div>
-    <div class="a offre" style="left:0;right:0;top:248px;display:flex;justify-content:center;gap:105px">${e.choix.map((c, i) => carte(c, i + 1, [-4, 1.5, 4][i], 1, passage(c.id, e.joueur.cartes))).join('')}</div>`,
+    <div class="a offre" style="left:0;right:0;top:248px;display:flex;justify-content:center;gap:105px">${e.choix.map((c, i) => carte(c, i + 1, [-4, 1.5, 4][i], 1, passage(c.id, e.joueur.cartes))).join('')}</div><div class="a aide" style="bottom:56px">${AIDE}</div>`,
 
   /** Mode Sans fin : une manche de gagnée. On prend une carte et la suivante démarre. */
   manche: (e) => { const t = e.tournoi, n = t.manche; return `<div class="a entre" style="left:80px;top:54px">${L(`MANCHE ${n} GAGNÉE !`, 0, 84, 'jaune', -3)}</div>
     <div class="a" style="right:80px;top:62px;display:grid;gap:26px;justify-items:end">${L(`${t.kos} K.-O.`, 0, 34, '', 2)}${t.nouveau && n > 1 ? L('NOUVEAU RECORD !', 0, 30, 'rouge', -3) : ''}</div>
     <p class="a" style="left:0;right:0;top:226px;text-align:center;font-size:32px">Choisis une carte et tu repars. Les prochains ont tous gagné ${n > 1 ? `${n} manches d'affilée` : 'leur partie'}, eux aussi.</p>
     <div class="a offre" style="left:0;right:0;top:318px;display:flex;justify-content:center;gap:105px">${e.choix.map((c, i) => carte(c, i + 1, [-4, 1.5, 4][i], 0.94, passage(c.id, e.joueur.cartes))).join('')}</div>
-    <div class="a" style="left:84px;bottom:50px">${L("M'ARRÊTER LÀ", va('menu'), 32, '', -2)}</div>`; },
+    <div class="a aide" style="bottom:44px">${AIDE}</div><div class="a" style="left:84px;bottom:50px">${L("M'ARRÊTER LÀ", va('menu'), 32, '', -2)}</div>`; },
 
   pause: (e) => `<div class="a" style="left:0;top:0;bottom:0;width:900px">${pan('polygon(0 0,100% 0,70% 100%,0 100%)')}</div>${titre('PAUSE', 130, 'jaune')}<img src="images/banniere/logo.webp" alt="" class="a" style="right:80px;top:50px;width:460px">
     <div class="a entre" style="left:96px;top:380px;display:grid;gap:72px">${L('REPRENDRE', 'data-reprendre', 66, '', -3)}${L('RÉGLAGES', va('reglages'), 56, '', 1.5)}${L('QUITTER', va('menu'), 56, '', -1.5)}</div><div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="800" data-h="760" style="right:120px;top:210px;width:800px;height:760px"></div>`,
@@ -172,7 +173,7 @@ export const VUES = {
   reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="620" data-h="700" style="right:20px;top:230px;width:620px;height:700px"></div>${titre('RÉGLAGES', 76, 'jaune')}
     <div class="a" style="left:141px;top:226px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.92">${REGLAGES.map(([k, n], i) => {
       const v = e.options[k], bouton = (d, t) => `<button data-regle="${k}|${d}" aria-label="${n}, ${t}" class="T petit"><span>${d > 0 ? '+' : '-'}</span></button>`;
-      const reglage = k === 'auto' ? `${L(v ? 'AUTOMATIQUE' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'ZQSD, puis J K L M' : 'Tu vises toi-même'}</span>` : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
+      const reglage = k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Visée auto, ZQSD et J K L M' : 'Tu vises toi-même'}</span>` : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
       return `<div style="display:flex;align-items:center;gap:30px;margin-left:${-i * 8}px"><span style="width:520px;font-size:31px">${n}</span>${reglage}</div>`;
     }).join('')}</div>
     <div class="a" style="left:440px;bottom:58px">${L('CHANGER LES TOUCHES', va('touches'), 40, 'jaune', 1)}</div>${retour(e.avant)}`,

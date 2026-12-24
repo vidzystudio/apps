@@ -11,6 +11,8 @@ const SECOURS = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowR
 const MAIN_DROITE = { KeyJ: ['direct', 'J'], KeyK: ['a', 'K'], KeyL: ['e', 'L'], Semicolon: ['ulti', 'M'] };
 let clavier = false;
 export const toutClavier = (v) => { clavier = v; };
+/** L'action de la main droite pour une touche qui ne sert encore à rien. */
+export const mainDroite = (code) => MAIN_DROITE[code]?.[0];
 const NOMS = { Souris0: 'CLIC', Souris1: 'MOLETTE', Souris2: 'CLIC DR.', Souris3: 'SOURIS 4', Souris4: 'SOURIS 5', Space: 'ESPACE', Tab: 'TAB', Enter: 'ENTRÉE', Backspace: 'RETOUR', ShiftLeft: 'MAJ', ShiftRight: 'MAJ DR.', CapsLock: 'VERR.', ArrowUp: 'HAUT', ArrowDown: 'BAS', ArrowLeft: 'GAUCHE', ArrowRight: 'DROITE', Delete: 'SUPPR', Insert: 'INSER', Home: 'DÉBUT', End: 'FIN', PageUp: 'PAGE +', PageDown: 'PAGE -' };
 const INTERDITES = /^(Escape|F\d+|Control|Alt|Meta|OS|ContextMenu|PrintScreen|Pause|ScrollLock|NumLock|Unidentified|$)/;
 
