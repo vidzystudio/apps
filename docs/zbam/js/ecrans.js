@@ -158,7 +158,7 @@ export const VUES = {
   },
 
   ko: (e) => `<div class="tard vite">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}<div class="a" style="left:80px;top:80px">${L('K.-O. !', 0, 150, 'rouge', -4)}</div><div class="a" style="left:120px;top:345px">${L(e.res.par ? 'PAR ' + sur(e.res.par.nom.toUpperCase()) : 'TOMBÉ TOUT SEUL', 0, 50, '', -4)}</div>${e.res.perdue > 1 ? `<div class="a" style="left:150px;top:448px">${L(`SÉRIE DE ${e.res.perdue} TERMINÉE`, 0, 28, '', -3)}</div>` : ''}
-    <div class="a" style="left:150px;top:520px;display:grid;gap:28px">${stats([e.res.manche ? ['Manche', e.res.manche] : e.res.mode.boss ? ['Boss battus', `${e.res.boss} sur 3`] : ['Ta place', place(e.res.place, e.res.total)], ['K.-O.', e.res.kos], e.res.manche ? ['Record', manches(e.bilan.infini ?? 0)] : ['Dégâts', e.res.degats]])}</div>
+    <div class="a" style="left:150px;top:520px;display:grid;gap:28px">${stats([e.res.manche ? ['Manche', e.res.manche] : e.res.mode.boss ? ['Boss battus', `${e.res.boss} sur 3`] : ['Ta place', place(e.res.place, e.res.total)], ['K.-O.', e.res.kos], e.res.manche ? ['Record', `${e.bilan.infini ?? 0} gagnée${(e.bilan.infini ?? 0) > 1 ? 's' : ''}`] : ['Dégâts', e.res.degats]])}</div>
     <div class="a" style="left:80px;bottom:56px;display:flex;gap:56px;align-items:center">${L('REJOUER', 'data-partir', 72, 'jaune', -3)}${L('MENU', va('menu'), 46, '', 2)}</div>${finPartie(e)}</div>`,
 
   victoire: (e) => `<div class="tard">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}
