@@ -42,7 +42,7 @@ export class Interface {
   }
   boss(f) { this.leBoss = f; $('boss').hidden = !f; $('jeu').classList.toggle('avecboss', !!f); if (f) { $('nomboss').textContent = f.nom.toUpperCase() + ' GÉANT'; this.compteur(); } }
   annonce(t, c = '', genre = t) { this.afficher(`<div>${eti(t, c)}</div>`, genre); }
-  logo() { this.afficher('<img src="images/banniere/logo.webp" alt="Zbam">', 'logo'); }
+  logo() { this.afficher('<img src="images/banniere/logo-zbam.svg" alt="Zbam">', 'logo'); }
   afficher(html, genre) { this.file = this.file.filter((a) => a.genre !== genre); this.file.push({ html, genre }); if (!this.tAnnonce) this.suivante(); }
   suivante() { const a = this.file.shift(); $('annonce').innerHTML = a?.html ?? ''; this.tAnnonce = a ? setTimeout(() => this.suivante(), 2300) : 0; }
   blesse() { $('blesse').animate([{ opacity: 0.55 }, { opacity: 0 }], 320); }

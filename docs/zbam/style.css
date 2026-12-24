@@ -24,7 +24,8 @@ body{cursor:var(--fleche),auto}button,#jeu .bouton{cursor:var(--doigt),pointer}.
 #b-traits i:nth-child(1){--x:40%;--y:20%;--h:5px;--c:#ffb27a;--d:1.1s;--r:-.2s}#b-traits i:nth-child(2){--x:62%;--y:62%;--h:4px;--c:#ffd75e;--d:1.4s;--r:-.7s}#b-traits i:nth-child(3){--x:18%;--y:58%;--h:3px;--c:#ffc79a;--d:1.7s;--r:-1.1s}#b-traits i:nth-child(4){--x:72%;--y:28%;--h:6px;--c:#ffe58f;--d:.95s;--r:-.5s}#b-traits i:nth-child(5){--x:30%;--y:80%;--h:4px;--c:#ffd9b8;--d:1.3s;--r:-.9s}
 #b-rubans{width:100%;height:100%;overflow:hidden}.trace{fill:none;stroke:#fff;stroke-width:150;stroke-dasharray:1 1.4;animation:ruban 2.8s 1.72s cubic-bezier(.3,0,.3,1) infinite both}
 #m-feu .trace{animation-duration:3.6s;animation-delay:1.15s}.cyan{fill:#7feaff;stroke:#e6fcff;stroke-width:2;filter:drop-shadow(0 0 7px #2fd4ff)}.feu{fill:url(#feu);filter:drop-shadow(0 0 8px #ff6a5e)}
-#b-logo{left:2.2%;top:7.5%;width:45%;animation:frappe .5s .75s cubic-bezier(.2,1.6,.4,1) both,pulse 2.6s 1.6s ease-in-out infinite}
+#b-logo{left:4.5%;top:5.5%;width:30%;transition:width .3s;animation:frappe .5s .75s cubic-bezier(.2,1.6,.4,1) both,pulse 2.6s 1.6s ease-in-out infinite}
+body:not(.e-intro):not(.e-logo) #b-logo{left:3.6%;top:5%;width:21.5%}
 .e-intro #banniere.choc{animation:tremble .4s .95s both}
 @keyframes ombre{from{scale:.2 0;opacity:0}}@keyframes ruban{0%{stroke-dashoffset:1}22%,62%{stroke-dashoffset:0}84%,100%{stroke-dashoffset:-1.2}}
 @keyframes file{0%{translate:34% -26%;opacity:0}30%{opacity:.85}100%{translate:-34% 26%;opacity:0}}
