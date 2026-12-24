@@ -68,7 +68,7 @@ const GESTES = {
   // Elle disparaît, surgit en grand pour faire peur, puis rigole
   citrouille: { duree: 1.8, boucle: 2.8, geste(c, u, v) {
     const peur = de(u, 0.75, 0.9) * (1 - de(u, 1.4, 1.75)), rit = cloche(v, 0.2, 1.7), pose = de(u, 1.4, 1.75);
-    c.taille(u < 0.75 ? 1 - de(u, 0.05, 0.3) : de(u, 0.72, 0.88) * (1 + peur * 0.45)); c.droite(1.25, 2.15, 0.7, peur); c.gauche(-1.25, 2.5, 0.7, peur); c.droite(0.55, 1.15, 0.75, pose); c.gauche(-1.15, 2.5 + sin((v / 2.8) * Math.PI * 4) * 0.12, 0.4, pose); c.m.gauche.rotation.z = sin((v / 2.8) * Math.PI * 4) * 0.35 * pose;
+    c.taille(u < 0.75 ? 1 - de(u, 0.05, 0.3) : de(u, 0.72, 0.88) * (1 + peur * 0.12)); c.droite(1.25, 2.15, 0.7, peur); c.gauche(-1.25, 2.5, 0.7, peur); c.droite(0.55, 1.15, 0.75, pose); c.gauche(-1.15, 2.5 + sin((v / 2.8) * Math.PI * 4) * 0.12, 0.4, pose); c.m.gauche.rotation.z = sin((v / 2.8) * Math.PI * 4) * 0.35 * pose;
     c.m.corps.rotation.z += peur * sin(u * 45) * 0.06; c.m.corps.rotation.x += peur * 0.18 - rit * 0.2; c.m.corps.position.y += Math.abs(sin(v * 16)) * 0.16 * rit;
     if (c.quand(0.15) || c.quand(0.75)) { const p = c.lieu(0, 0, 0); c.fx.poussiere(p, 20, 2.4); for (let i = 0; i < 16; i++) c.fx.grain(p.x, 1.4, p.z, (Math.random() - 0.5) * 9, Math.random() * 5, (Math.random() - 0.5) * 9, 0.3, 0.5, i % 2 ? 0x4a3560 : 0xc8ff4a, 3); } if (c.quand(0.78)) { sons.onde(0.8); c.fx.secouer(0.5); }
     if (pose && c.hasard(12)) { const p = c.lieu(-1.15, 1.9, 0.5); c.fx.grain(p.x, p.y, p.z, (Math.random() - 0.5), 1.6, 0, 0.13, 0.8, 0xc8ff4a, 0.5); }

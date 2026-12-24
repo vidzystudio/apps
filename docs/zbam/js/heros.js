@@ -281,3 +281,4 @@ export const FICHES = {
     suivre(h, c) { h.onde(h.cape, c, 0.1, 0.5, 0.08); h.onde(h.echarpe, c, -0.02, -0.05, 0.05, true); },
   },
 };
+export const OUTILS = { I, M, bague, sangle, surCeinture, plat, chaine, etoileGravee, coque, rayonne, col, pelerine, surPelerine, garder, chaussures, libre, brille, lisse, borne };

@@ -25,7 +25,27 @@ const FAMILLES = {
   scarabee: [[165, 205, 0.3, 1, 0.42, 1, 0, 0.6, 0.68], [165, 205, 0.3, 1, 0, 0.42, 0, 0.6, 0.68], [28, 60, 0.55, 1, 0.55, 1, 3, 1, 0.84], [15, 48, 0.08, 0.42, 0.68, 1, 'habit', 0.98, 0.22], [235, 330, 0, 0.3, 0.42, 1, 6, 0.72, 0.13]],
   sorciere: [[58, 105, 0.4, 1, 0.3, 1, 0, 0.83, 0.75], [262, 305, 0.35, 1, 0.45, 1, 1, 0.66, 0.68], [262, 305, 0.35, 1, 0, 0.45, 2, 0.44, 0.75], [25, 58, 0.58, 1, 0.55, 1, 4, 1, 0.8], [160, 195, 0.4, 1, 0.2, 1, 'cheveux', 0.54, 0.77], [12, 50, 0.06, 0.4, 0.68, 1, 'habit', 0.98, 0.13]],
 };
+// Les six derniers héros : chaque couleur du modèle rejoint la plus proche de cette palette, puis prend la teinte que le skin (s.pal) donne à cette partie. Sans partie, elle ne bouge pas.
+const CUIR = [[0x74443a, 'cuir'], [0x5e342e, 'cuir'], [0x8a4c34, 'cuir'], [0x8a5a3a, 'cuir']], DORE = [[0xffbe2e, 'or'], [0xd98a12, 'or'], [0xffe07a, 'or']], FIXE = [[0xffffff], [0x0e0a12]];
+const PALETTES = {
+  crabe: [[0xf4553a, 'peau'], [0xe2382f, 'peau'], [0xb3242a, 'peau'], [0xe02c3a, 'peau'], [0x453b4e, 'habit'], [0x2c2533, 'habit'], [0x37343f, 'habit'], [0xfae4cc, 'chemise'], [0xe4c4aa, 'chemise'], [0x4c3a44, 'cuir'], [0x1d1a24], ...CUIR, ...DORE, ...FIXE],
+  raton: [[0xc9b8b2, 'poil'], [0xa8948f, 'poil'], [0x8a7680, 'poil'], [0x57464f, 'masque'], [0x3a2c38, 'masque'], [0x5c9a34, 'habit'], [0x457a28, 'habit'], [0x2f5a1c, 'habit'], [0x86c63a, 'feuille'], [0xf6e8e0, 'creme'], [0xfae4cc, 'creme'], [0x6e6a40, 'manche'], [0xc4e830, 'feuille'], [0xb8e04a, 'feuille'], ...CUIR, ...DORE, ...FIXE],
+  chouette: [[0x463ea6, 'habit'], [0x2c2670, 'habit'], [0x5c54c0, 'habit'], [0xfbeee4, 'plumes'], [0xe4d6ee, 'plumes'], [0xc9b2da, 'plumes'], [0x4a405c, 'bas'], [0x38304a, 'bas'], [0x2f9dff, 'gemme'], [0xb8ecff, 'gemme'], ...CUIR, ...DORE, ...FIXE],
+  pingouin: [[0x3a3450, 'plumes'], [0x4a4260, 'plumes'], [0x2460d8, 'habit'], [0x173f9c, 'habit'], [0xfae6d0, 'fourrure'], [0xe4c4aa, 'fourrure'], [0x2e386c, 'bas'], [0xff8a1f, 'lunettes'], [0xe07010, 'lunettes'], [0x3cc8ff, 'glace'], [0xd9dbea], [0x9a9ab8], [0xf6f0fa], ...CUIR, ...DORE, ...FIXE],
+  citrouille: [[0xff8a1f, 'ecorce'], [0xe07418, 'ecorce'], [0xb85410, 'ecorce'], [0xffb050, 'ecorce'], [0xffa030, 'ecorce'], [0x8a36a8, 'cape'], [0x5a2478, 'cape'], [0x7c2480, 'doublure'], [0x5e5268, 'corps'], [0x6a2c8c, 'cape'], [0x42185c, 'cape'], [0x9c48bc, 'cape'], [0x9c2c94, 'doublure'], [0xc452b8, 'doublure'], [0x4a3e54, 'corps'], [0x3c3246, 'corps'], [0x5aa82c, 'feuille'], [0xb8f02e, 'feu'], [0xf4ffb0, 'feu'], ...CUIR, ...DORE, ...FIXE],
+  axolotl: [[0xfda9c2, 'peau'], [0xffcfe0, 'peau'], [0xf4567e, 'branchies'], [0xd93a66, 'branchies'], [0x4a40a8, 'habit'], [0x322a78, 'habit'], [0x5e54c4, 'habit'], [0xfbe6d0, 'creme'], [0x2fc0f4, 'eau'], [0xc8f6ff, 'eau'], [0xded2ee, 'creme'], ...CUIR, ...DORE, ...FIXE],
+};
+const lab = (r, g, b) => { const l = (x) => (x > 0.04045 ? ((x + 0.055) / 1.055) ** 2.4 : x / 12.92), f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); r = l(r); g = l(g); b = l(b); const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const eclat = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
+function parPalette(id, s) {
+  const P = PALETTES[id].map(([hex, part]) => { const o = lire(hex), but = part && s.pal[part]; return { l: lab(...o), e: Math.max(0.05, eclat(...o)), but: but == null ? null : lire(but) }; });
+  return (r, g, b) => {
+    const [L, A, B] = lab(r, g, b); let m = null, d = 1e9; for (const q of P) { const e = ((L - q.l[0]) * 0.45) ** 2 + (A - q.l[1]) ** 2 + (B - q.l[2]) ** 2; if (e < d) { d = e; m = q; } }
+    if (!m.but) return null; const k = Math.min(1.2, Math.max(0.3, eclat(r, g, b) / m.e)); return m.but.map((x) => Math.min(1, x * k));
+  };
+}
 export function teintureDe(id, s) {
+  if (PALETTES[id]) return parPalette(id, s);
   const F = FAMILLES[id]?.map(([a, b, c, d, e, f, p, v0, s0]) => [a, b, c, d, e, f, typeof p === 'number' ? s.c[p] : s[p], v0, s0]).filter((f) => f[6]).map((f) => { f[6] = lire(f[6]); return f; }); if (!F) return teinture(s.c, s.habit);
   return (r, g, b) => {
     const v = Math.max(r, g, b), e = v - Math.min(r, g, b), t = v ? e / v : 0, h = !e ? 0 : v === r ? (((g - b) / e) * 60 + 360) % 360 : v === g ? 120 + ((b - r) / e) * 60 : 240 + ((r - g) / e) * 60;
@@ -41,10 +61,16 @@ const ZONES = {
   scarabee: [[0x2c7a84, 0], [0x523a3c, 'cuir'], [0xfae2cc, 'habit'], [0xfac428, 3]],
   sorciere: [[0xa0cc2c, 0], [0x682a9e, 1], [0x3e303e, 2], [0xfae2cc, 'habit']],
   renard: [[0xfb802e, 0], [0xf8e8d4, 'habit'], [0x5c4850, 'pantalon'], [0xe82430, 3], [0xfac428, 6]],
+  crabe: [[0x3e3646, 'habit'], [0xec5438, 'peau'], [0xfae4cc, 'chemise'], [0xfae4ce, 'chemise'], [0x5c3e38, 'cuir']],
+  raton: [[0x4e802c, 'habit'], [0xfae6d4, 'creme'], [0x585834, 'manche'], [0xdec0ac, 'creme'], [0x5c543c, 'manche']],
+  chouette: [[0x3e368e, 'habit'], [0xfaeae2, 'plumes'], [0x4a405c, 'bas'], [0x383048, 'bas'], [0xffbe2e, 'or']],
+  pingouin: [[0x225cce, 'habit'], [0xfae4cc, 'fourrure'], [0x2e386c, 'bas'], [0x3c3654, 'plumes']],
+  citrouille: [[0x4a3e54, 'corps'], [0x342a3c, 'corps'], [0xffbe2e, 'or']],
+  axolotl: [[0x4a40a0, 'habit'], [0xfaa4be, 'peau'], [0xfae8d2, 'creme'], [0xded2ee, 'creme'], [0x382e80, 'habit']],
 };
 /** Recolore la peau zone par zone : une zone, une couleur, avec la même ombre douce. */
 export function teindrePeau(map, zones, id, s) {
-  const Z = ZONES[id].map(([, p]) => { const but = typeof p === 'number' ? s.c[p] : s[p]; return but == null ? null : [16, 8, 0].map((d) => (but >> d) & 255); });
+  const Z = ZONES[id].map(([, p]) => { const but = typeof p === 'number' ? s.c[p] : s.pal ? s.pal[p] : s[p]; return but == null ? null : [16, 8, 0].map((d) => (but >> d) & 255); });
   const lit = (im) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
   const V = ZONES[id].map(([v]) => [16, 8, 0].map((d) => (v >> d) & 255)), px = lit(map.image), z = lit(zones), l = map.image.width, h = map.image.height, o = new Uint8Array(px.length);
   for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {

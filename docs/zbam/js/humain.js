@@ -3,11 +3,13 @@ import * as THREE from './lib/three.module.js';
 import { forme, G, matiereHeros, RECUL, tenueEnCours, toon } from './toon.js';
 
 import { basket, ceinture, epaulette, foulard, sacoche, sangleCuisse, veste } from './tenue.js';
-import { FICHES } from './heros.js';
+import { FICHES as PREMIERS } from './heros.js';
+import { SUITE } from './heros-suite.js';
 import { nappe } from './nappe.js';
 import { teindre, teindrePeau } from './teinture.js';
 import { bandeauFront, Visage } from './visage.js';
 
+const FICHES = { ...PREMIERS, ...SUITE };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, PI, min, max, abs } = Math;
 const TAILLE = 1.02, LARGE = 1.1, EPAULE = 1.68; // l'épaule des anciens héros est à 1.05 : les gestes sont remontés d'autant
 const doux = (t) => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); };
@@ -65,6 +67,7 @@ const pan = (long, large) => souple({ long, os: 5, anneaux: 40, tours: 18, secti
   teinte: (t, a) => (t > 0.965 ? 0x4a2530 : abs(cos(a)) > 0.95 ? 0xa8152c : sin(t * 15 + cos(a) * 4) > 0.62 ? 0xbf1c31 : sin(t * 15 + cos(a) * 4) < -0.86 ? 0xff4a50 : 0xe92d38) });
 const queue = (long, os, anneaux, tours) => souple({ long, os, anneaux, tours, section: (t, a) => { let r = 0.08 + 0.29 * sin(PI * min(1, t ** 0.72 * 0.98)) ** 0.9 * (1 - 0.1 * t); r *= Math.sqrt(max(0, 1 - max(0, (t - 0.84) / 0.16) ** 1.7)) || 0.004; const m = 1 + 0.1 * dent(a + t * 1.2, 7) * sin(PI * t) + 0.05 * sin(t * 26 + a * 3) * sin(PI * t); return [t > 0.998 ? 0.004 : r * m, t > 0.998 ? 0.004 : r * m * 0.94, 0]; },
     teinte: (t, a) => { const z = t + dent(a, 7) * 0.09; return z > 0.7 ? (dent(a + t * 2, 9) > 0.8 ? 0xe9cdb6 : 0xfff0dc) : z > 0.655 ? 0x5c2f2e : t < 0.1 ? 0xd9641f : dent(a + t * 1.2, 7) < 0.2 ? 0xdf6a24 : sin(a) < -0.55 ? 0xffa45c : 0xf8863a; } });
+const SOUPLESSE = new Map();
 const SOUPLES = {
   queue: queue(1.9, 7, 44, 28), petite: queue(1.75, 5, 20, 14),
   panA: pan(2.15, 0.25), panB: pan(1.65, 0.2),
@@ -152,13 +155,14 @@ export class Humain {
     this.arme = new THREE.Group(); this.poing = new THREE.Group(); this.fig.add(this.arme, this.poing); this.main = (n, f, e) => { const g = n === 'D' ? this.arme : this.poing; g.add(forme(id + '-main' + n, f, 0.02)); g.taille = e; g.scale.setScalar(e); };
     let rang = 0; this.voile = (spec, os) => { const cle = id + '-voile' + rang++, s = VOILES.get(cle) ?? VOILES.set(cle, (() => { const v = nappe(spec); return { ...v, matiere: peinture({ map: v.map }) }; })()).get(cle), pas = s.long / s.os, J = nom[os], os_ = Array.from({ length: s.os }, (_, i) => { const b = new THREE.Bone(); b.position.y = i ? -pas : 0; return b; }); os_.forEach((b, i) => i && os_[i - 1].add(b));
       const g = new THREE.Group(); g.position.set(-J[0], s.haut - J[1], -J[2]); g.add(os_[0]); const sq = new THREE.Skeleton(os_, os_.map((_, i) => new THREE.Matrix4().makeTranslation(0, i * pas - s.haut, 0))); for (const m of [matiereDe(s, 'tissu'), TRAIT]) { const q = new THREE.SkinnedMesh(s.g, m); q.bind(sq, new THREE.Matrix4()); q.frustumCulled = false; q.castShadow = m !== TRAIT; q.userData.peau = true; g.add(q); } sur(os).add(g); return { os: os_, g }; };
+    this.souple = (n, spec, os, p) => poser(SOUPLESSE.get(id + n) ?? SOUPLESSE.set(id + n, souple(spec)).get(id + n), sur(os), p, 'poil');
     this.visage = new Visage(peinture, TRAIT, F.tete); this.visage.g.position.set(...F.tetePos); this.visage.g.scale.setScalar(F.teteTaille); o.tete.add(this.visage.g); const p = forme(id + '-tete', F.tete.pieces, 0.021); p.scale.set(...(F.tete.piecesTaille ?? [1, 1, 1])); p.position.y = F.tete.piecesHaut ?? 0; this.visage.g.add(p);
     this.sacs = []; F.habiller(this); if (F.deux) { this.epaule.position.y = EPAULE - 1.05; this[F.deux] = [this.gauche, this.droite]; this.bras = [-1, 1].map((k) => { const b = new THREE.Object3D(); b.position.set(k * 1.08, 1.45, 0); return b; }); }
   }
 
   /** Un tissu : il pend, se soulève dans la course et suit les jambes. devant : un pan accroché devant. */
   onde(n, c, repos, course, vent, devant) {
-    const l = this.jambes, v = min(1, c.m + (c.dash ? 1 : 0)), pousse = devant ? min(0, min(l[0], l[1])) * 0.75 : max(0, l[0], l[1]) * 0.35; const N = n.os.length;
+    const l = this.jambes, v = min(1, c.m + (c.dash ? 1 : 0)), pousse = devant ? min(0, min(l[0], l[1])) * 0.75 : max(0, l[0], l[1]) * (n.pousse ?? 0.35); const N = n.os.length;
     n.os.forEach((b, i) => { b.rotation.set((i ? 0 : pousse) + (repos + (course - repos) * v) * (i ? 0.45 : 1) * (i && devant ? -0.6 : 1) + sin(c.t * (2 + v * 8) - i * 0.9) * vent * (0.35 + v * 0.8) * (i / N + 0.3), 0, sin(c.t * (1.6 + v * 5) - i * 0.8) * vent * 0.4 - c.vrille * 0.05); });
     n.os[0].rotation.x -= (this.o.bassin.rotation.x + (devant ? 0 : this.o.ventre.rotation.x)) * 0.8;
   }
@@ -190,7 +194,7 @@ export class Humain {
   tendre() {
     const o = this.o, base = q3.copy(o.bassin.quaternion).multiply(o.ventre.quaternion).multiply(o.torse.quaternion);
     this.origine = (this.origine ?? V()).copy(o.torse.position).applyQuaternion(q1.copy(o.bassin.quaternion).multiply(o.ventre.quaternion)).add(v1.copy(o.ventre.position).applyQuaternion(o.bassin.quaternion)).add(o.bassin.position);
-    if (this.F) { const Z_ = this.epaules, mise = (c) => { if (!Z_) return; c.x *= Z_.x; c.y = Z_.y1 + (c.y - Z_.y0) * Z_.l; if (!this.allonge) c.z *= Z_.l; }; const c = this._d ??= V(), E = this.epaule; this.droite.updateMatrix(); E.updateMatrix(); q1.copy(E.quaternion).multiply(this.droite.quaternion); const qd = this._q ??= Q(); qd.copy(q1); c.copy(this.droite.position).applyQuaternion(E.quaternion).add(E.position).divide(this.fig.scale); mise(c); this.placer(this.membres[1], this.arme, c, base, 1, qd); this.arme.scale.multiply(this.droite.scale); c.copy(this.gauche.position); c.y += EPAULE - 1.05; c.divide(this.fig.scale); mise(c); this.placer(this.membres[0], this.poing, c, base, -1, this.gauche.quaternion); this.poing.scale.multiply(this.gauche.scale); return; }
+    if (this.F) { const Z_ = this.epaules, mise = (c) => { if (!Z_) return; c.x *= Z_.x; c.y = Z_.y1 + (c.y - Z_.y0) * Z_.l; if (!this.allonge) c.z *= Z_.l; }; const c = this._d ??= V(), E = this.epaule; this.droite.updateMatrix(); E.updateMatrix(); q1.copy(E.quaternion).multiply(this.droite.quaternion); const qd = this._q ??= Q(); qd.copy(q1); c.copy(this.droite.position).applyQuaternion(E.quaternion).add(E.position).divide(this.fig.scale); mise(c); this.placer(this.membres[1], this.arme, c, base, 1, qd); this.arme.scale.multiply(this.droite.scale); c.copy(this.gauche.position); c.y += EPAULE - 1.05; c.divide(this.fig.scale); mise(c); this.placer(this.membres[0], this.poing, c, base, -1, this.gauche.quaternion); this.poing.scale.multiply(this.gauche.scale); this.F.apres?.(this); return; }
     const E = this.epaule, cible = this._d ??= V(); this.droite.updateMatrix(); E.updateMatrix();
     cible.copy(this.droite.position).applyQuaternion(E.quaternion).add(E.position).divide(this.fig.scale); this.plier(this.membres[1], cible, base);
     // la main ne quitte jamais le poignet, même si la cible est trop loin
