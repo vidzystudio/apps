@@ -48,7 +48,7 @@ export const sons = {
         effets = ctx.createGain(); effets.connect(c); musique = ctx.createGain(); musique.connect(c); voile = ctx.createBiquadFilter(); voile.type = 'lowpass'; voile.frequency.value = 18000; voile.connect(musique);
         this.regler(niveaux); charger(); document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()));
       }
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume(); // interrupted : un appel ou une autre appli sur iPhone
     } catch { ctx = null; }
   },
   regler(n) { Object.assign(niveaux, n); if (ctx) { effets.gain.value = niveaux.effets * 0.95; musique.gain.value = niveaux.musique * 0.62; } },

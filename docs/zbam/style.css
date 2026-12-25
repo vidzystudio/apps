@@ -106,7 +106,6 @@ button.carte:hover,button.carte:focus-visible{rotate:0deg;translate:0 -22px;scal
 .choixheros{left:50%;transform:translateX(-50%);bottom:40px;display:grid;grid-template-columns:repeat(6,auto);gap:22px 20px}.choixheros button{transition:translate .12s}.choixheros button:hover{translate:0 -8px}
 .entre{animation:entre .28s both}.tard{--retard:.75s;position:absolute;inset:0;animation:tard .4s .55s cubic-bezier(.2,.9,.3,1) both}@keyframes tard{from{translate:-110vw;opacity:0}}
 .calme .entre{animation:none}@keyframes entre{from{translate:-60px;opacity:0}}
-#tactile{display:none;position:fixed;inset:auto 0 0;padding:12px;background:var(--r);text-align:center;font:800 15px/1.3 Nunito,sans-serif}@media(pointer:coarse) and (hover:none){#tactile{display:block}}
 @media(prefers-reduced-motion:reduce){*,#banniere *{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}#b-traits,#b-rubans{display:none}}
 
 /* Écussons de rang : l'image, puis les étoiles du niveau par-dessus */

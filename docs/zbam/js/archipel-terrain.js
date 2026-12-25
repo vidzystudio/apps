@@ -1,5 +1,6 @@
 // Mode Mon archipel : le sol qui s'agrandit parcelle par parcelle, et tout ce qui est posé dessus.
 import * as THREE from './lib/three.module.js';
+import { TEL } from './appareil.js';
 import { TERRAIN } from './reglages.js';
 import { ARBRES, FALAISE, MOTIFS, TOUCHES, Terrain, cristal, rocher, ruine } from './terrain.js';
 import { G, forme, matiereContour, matierePieces } from './toon.js';
@@ -27,7 +28,7 @@ function cabane(P, m) {
 }
 const dalle = (P, c) => P.add(HEX, 0xffffff, { p: [0, 0.07, 0], s: [1.32, 0.14, 1.32] }).add(HEX, c, { p: [0, 0.15, 0], s: [1.08, 0.1, 1.08], contour: false });
 const HEX = new THREE.CylinderGeometry(1, 1, 1, 6);
-const LEGERE = new THREE.SphereGeometry(1, 9, 6); // l'archipel a des dizaines d'arbres : leur feuillage est plus simple que dans un combat
+const LEGERE = TEL ? new THREE.SphereGeometry(1, 7, 5) : new THREE.SphereGeometry(1, 9, 6); // l'archipel a des dizaines d'arbres : leur feuillage est plus simple que dans un combat
 
 /** Le modèle de ce qui se récolte dans un monde. */
 function modele(r, m, al, k) {
@@ -68,7 +69,7 @@ export class Monde extends Terrain {
 
   /** Le sol : l'herbe, la neige ou la cendre de chaque monde, une clairière sur les lieux importants, un trait entre les parcelles. */
   peindre() {
-    const P = 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea; x.lineCap = x.lineJoin = 'round';
+    const P = TEL ? 2048 : 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea; x.lineCap = x.lineJoin = 'round';
     const hexa = (ca, r) => { x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(m(ca.x + Math.sin((i / 3) * Math.PI) * r), m(ca.z + Math.cos((i / 3) * Math.PI) * r)); x.closePath(); };
     const flaque = (px, pz, r, coul, dents = 4, creux = 0.12) => { const n = Math.round(r * dents), d0 = al() * 6; x.fillStyle = coul; x.beginPath(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, d = r * (1 + 0.07 * Math.sin(a * 3 + d0) + 0.04 * Math.sin(a * 7 + d0 * 2)) + (i % 2 ? creux : -creux) * (0.3 + al()); x.lineTo(m(px + Math.cos(a) * d), m(pz + Math.sin(a) * d)); } x.fill(); };
     for (const p of this.parcelles) {
@@ -79,7 +80,7 @@ export class Monde extends Terrain {
     }
     const bords = (test) => { x.beginPath(); for (const ca of this.cases) ca.voisins.forEach((v, i) => { if (!test(ca, v)) return; const [q, r] = COTES[i + 1], a = Math.atan2(R3 * (q + r / 2), 1.5 * r); for (const s of [-1, 1]) { const b = a + (s * Math.PI) / 6; x[s < 0 ? 'moveTo' : 'lineTo'](m(ca.x + Math.sin(b) * S * 0.985), m(ca.z + Math.cos(b) * S * 0.985)); } }); x.stroke(); };
     x.strokeStyle = '#5a3a6a'; x.globalAlpha = 0.28; x.lineWidth = 0.07 * u; bords((a, b) => b && b.parcelle !== a.parcelle); x.globalAlpha = 1; x.lineWidth = 0.09 * u; bords((a, b) => !b);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = TEL ? 2 : 8; return t;
   }
 
   decorer() {
@@ -95,7 +96,7 @@ export class Monde extends Terrain {
       });
     }
     for (const m of MONDES) for (let k = 0; k < 6; k++) {
-      const l = this.cases.filter((c) => c.ile === m.i && c.i % 6 === k && !c.decors.length && ['bois', 'pierre', 'filon', 'monstres', 'depart'].includes(c.parcelle.genre)); if (!l.length) continue;
+      const l = this.cases.filter((c) => c.ile === m.i && c.i % 6 === k && !c.decors.length && ['bois', 'pierre', 'filon', 'monstres', 'depart'].includes(c.parcelle.genre)); if (!l.length) continue; if (TEL) { this.semerPres(l, `motif-${m.map.id}-${k}`, (P) => MOTIFS[m.map.motif](P, k, al)); continue; }
       const mailles = forme(`motif-${m.map.id}-${k}`, (P) => MOTIFS[m.map.motif](P, k, al)).children.map((x, i) => { const im = new THREE.InstancedMesh(x.geometry, i ? matiereContour(0.045) : matierePieces, l.length), o = this.iles[m.i]; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(o.x, 0, o.z), 34); this.groupe.add(im); return im; });
       this.kits.push(mailles); l.forEach((c, i) => { c.kit = { mailles, i }; });
     }

@@ -1,4 +1,5 @@
 // Chargement du site : la bannière s'anime pendant que les fichiers arrivent, puis le menu prend le relais.
+import './appareil.js';
 import { animer } from './banniere.js';
 const $ = (i) => document.getElementById(i), jauge = $('jauge'), CRANS = 16;
 const FICHIERS = ['js/lib/three.core.js', 'js/lib/three.module.js', 'modeles/renard.bin', 'images/renard-peau.webp', 'modeles/robot.bin', 'images/maps/iles.webp', 'js/partie.js', 'js/terrain.js'];

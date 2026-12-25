@@ -1,0 +1,93 @@
+/* Zbam au doigt. Chargé seulement sur téléphone et tablette, par js/appareil.js. */
+.tel{--u:calc(clamp(.55px,min(100vw/1240,100vh/630),1.5px)*var(--k));--sg:env(safe-area-inset-left,0px);--sd:env(safe-area-inset-right,0px);--sh:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--b:clamp(46px,min(15vh,9vw),92px);overscroll-behavior:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.tel body{position:fixed;inset:0;overscroll-behavior:none}
+.tel kbd,.tel .touche,.tel .aide,.tel #viseur{display:none!important}
+.tel button{touch-action:manipulation}
+.tel button.eti:hover{scale:none;translate:none}.tel button.eti:not(.jaune,.vert,.rouge):hover{background:#fff}.tel button.eti:active{scale:.94;background:var(--j)}
+.tel button.carte:hover{rotate:var(--t);translate:none;scale:none}.tel button.carte:active{scale:.96}
+.tel .tuilemode:hover,.tel .tuilemap:hover,.tel .article:hover,.tel .persos button:hover,.tel .tenues button:hover,.tel button.rang:hover{translate:none}
+.tel #ecran button:focus-visible{outline-color:var(--n);outline-width:6px;outline-offset:0}.tel #ecran .nu:focus-visible{outline:0}
+/* Flouter la 3D coûte cher à un téléphone : on l'assombrit seulement */
+.tel :is(.e-manche,.e-choix,.e-mescartes,.e-grandecarte,.e-pause) #vue{filter:none;opacity:.35}
+
+/* Téléphone tenu debout */
+#tourne{display:none;position:fixed;inset:0;z-index:60;place-content:center;justify-items:center;gap:34px;background:var(--n);text-align:center;font-size:min(20px,4.6vw)}
+#tourne svg{width:110px;animation:tourne 2.2s infinite cubic-bezier(.6,0,.3,1)}@keyframes tourne{0%,20%{rotate:0deg}55%,85%{rotate:-90deg}100%{rotate:0deg}}
+@media(orientation:portrait){.tel body:not(.e-logo) #tourne{display:grid}}
+
+/* Joystick */
+#manche{width:116px;height:116px;left:calc(var(--sg) + 104px);top:calc(100% - var(--sb) - 100px);translate:-50% -50%;border-radius:50%;background:#0c1c3055;border:4px solid #ffffff80;outline:4px solid #0c1c3066;opacity:.6}
+#manche i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff;border:5px solid var(--n);box-shadow:0 0 0 4px #fff}
+#manche.actif{opacity:1;border-color:#fff}#manche.actif i{background:var(--j)}
+
+/* Les boutons sous le pouce droit. --x et --y : place du centre depuis le coin, en largeurs de bouton */
+.tel #spells,.tel #objets{inset:0;display:block}
+.tel .spell.bouton{position:absolute;width:calc(var(--b)*var(--l));height:calc(var(--b)*var(--l));right:calc(max(var(--sd) - 14px,0px) + var(--b)*(var(--x) - var(--l)/2));bottom:calc(max(var(--sb) - 12px,0px) + var(--b)*(var(--y) - var(--l)/2));touch-action:none}
+.tel .spell::before{content:'';position:absolute;inset:calc(var(--b)*-.1)} /* un peu de marge autour, pour les gros pouces */
+.tel .spell .tuile{height:100%;transform:none;border-radius:50%;border-width:3.5px;outline-width:3.5px;background-color:#0c1c30cc}.tel .spell .tuile.ulti{background:var(--h)}.tel .spell .tuile svg{transform:none;width:60%}.tel .spell .tuile b{transform:none;font-size:calc(var(--b)*.4)}
+.tel #objets .tuile b{margin:0 .35em .1em 0;font-size:calc(var(--b)*.32)}
+.tel [data-a=direct]{--x:1.12;--y:1.12;--l:1.62}.tel [data-a=dash]{--x:2.72;--y:.68;--l:1.02}.tel [data-a=a]{--x:2.5;--y:1.98;--l:1.08}.tel [data-a=e]{--x:1.24;--y:2.68;--l:1.08}.tel [data-a=ulti]{--x:3.8;--y:1.62;--l:1.16}.tel [data-a=potion]{--x:3.86;--y:.5;--l:.8}.tel [data-a=bombe]{--x:4.84;--y:.72;--l:.8}
+.tel .tenu .tuile{border-color:var(--j);background-color:#0c1c30}.tel .annule .tuile{border-color:var(--r)}
+.tel .charge .tuile{animation:none}.tel .spell.charge::after{border-radius:50%;transform:none;height:100%}.tel .charge::after{height:100%}
+.tel .paisible #spells .spell:not([data-a=dash]),.tel .paisible #objets{translate:0 60px}.tel .paisible [data-a=dash]{--x:1;--y:1;--l:1.4}
+
+/* Le reste de l'interface de combat */
+.tel .haut{left:calc(var(--sg) + 14px);top:calc(var(--sh) + 14px);display:flex;gap:calc(var(--u)*26);align-items:center;font-size:calc(var(--u)*24)}.tel .haut .petit{font-size:calc(var(--u)*20);margin:0}
+#t-pause{right:calc(max(var(--sd),10px) + 4px);top:calc(var(--sh) + 12px);width:46px;height:44px}#t-pause .tuile{height:100%;border-width:3px;outline-width:3px}#t-pause .tuile svg{width:46%}#t-pause::before{content:'';position:absolute;inset:-12px}
+.tel .droite{right:calc(max(var(--sd),10px) + 72px);top:calc(var(--sh) + 12px);gap:calc(var(--u)*18)}.tel #carte{width:calc(var(--u)*214);height:calc(var(--u)*175)}
+.tel #journal{font-size:calc(var(--u)*16)}.tel #journal>:nth-child(n+3){display:none}
+.tel #mescartes{left:calc(var(--sg) + 16px);top:calc(var(--sh) + 16px + var(--u)*62);bottom:auto;max-width:calc(var(--u)*300);padding-bottom:8px}.tel #mestuiles{flex-wrap:wrap}.tel .legende{display:none}
+.tel .vie{font-size:calc(var(--u)*17)}.tel .vie div{height:calc(var(--u)*17);width:calc(var(--u)*112)}.tel .vie em{font-size:calc(var(--u)*17)}
+.tel #annonce{font-size:calc(var(--u)*42)}.tel #annonce img{width:calc(var(--u)*380)}.tel #boss{width:calc(var(--u)*420)}
+.tel .a-haut{left:calc(var(--sg) + 14px);top:calc(var(--sh) + 14px);font-size:calc(var(--u)*24);gap:calc(var(--u)*24)}.tel #a-res{grid-template-columns:auto auto;gap:calc(var(--u)*14) calc(var(--u)*20);justify-content:start}.tel .puce{font-size:calc(var(--u)*22);min-width:calc(var(--u)*108);padding-right:calc(var(--u)*12)}
+.tel .archipel :is(.haut,#mescartes){display:none}.tel #a-but,.tel .paisible #a-but{bottom:calc(var(--sb) + 22px);font-size:calc(var(--u)*22)}.tel .prix{font-size:calc(var(--u)*19);max-width:calc(var(--u)*215)}.tel .prix>b{font-size:calc(var(--u)*16)}.tel .prix em{font-size:calc(var(--u)*15)}
+
+/* Écrans. .page : tout ce qui se touche reste loin de l'encoche et des bords */
+.telle{--g:calc(env(safe-area-inset-left,0px)/var(--s));--d:calc(env(safe-area-inset-right,0px)/var(--s));--bas:calc(env(safe-area-inset-bottom,0px)/var(--s))}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;padding:calc(26px + env(safe-area-inset-top,0px)/var(--s)) calc(max(var(--d),34px) + 14px) calc(24px + var(--bas)*.6) calc(max(var(--g),34px) + 14px)}
+.page header{display:flex;align-items:center;gap:32px;flex:none;height:84px}.bout{margin-left:auto;display:flex;align-items:center;gap:28px}
+.revenir{font-size:44px;padding:.18em .3em!important;--t:-3deg}.revenir svg{display:block;width:52px;height:52px}
+.defile{flex:1;min-height:0;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:20px 24px 40px;margin:0 -24px}.defile::-webkit-scrollbar,.file::-webkit-scrollbar{display:none}.defile *{touch-action:pan-y}
+.file{display:flex;gap:26px;overflow:auto hidden;touch-action:pan-x;scrollbar-width:none;padding:16px 34px;margin:0 -34px;flex:none}.file *{touch-action:pan-x}
+.texte{text-align:center;font-size:27px!important;margin-top:6px}
+.telle .solde{font-size:31px;padding:9px 20px}
+.accueil{justify-content:space-between}.accueil .colonne{margin-top:auto}.colonne{display:grid;gap:30px;justify-items:start}.accueil .coin{position:absolute;right:calc(max(var(--d),34px) + 14px);top:34px;display:flex;gap:40px;align-items:center}
+.monrang{position:absolute;right:calc(max(var(--d),34px) + 14px);bottom:36px;zoom:.72}.bulle{position:absolute;left:0;right:0;bottom:14px;margin:auto;width:fit-content;background:#0c1c30d9;padding:8px 18px;font-size:23px!important}
+/* Modes et maps */
+.telle .tuilemode{flex:1 0 184px;width:auto;height:172px}.telle .tuilemode svg{width:76px}.telle .tuilemode b{font-size:20px;max-width:170px}.telle .tuilemode>div{gap:10px;padding:0 4px}
+.telle .tuilemap{flex:1 0 184px;width:auto}.telle .tuilemap .T{height:112px}.telle .tuilemap>span{font-size:19px;margin:18px 0 6px}.maps em{font-size:16px!important}.valider{margin:auto 10px 0 auto}
+/* Choix du héros */
+.fiche{display:grid;gap:18px;justify-items:start;font-size:25px;margin-top:10px}.sorts{position:absolute;right:calc(max(var(--d),34px) + 14px);top:34px;width:470px}.sorts p{margin-top:22px;font-size:26px!important;height:4.1em}.choixsorts{display:flex;justify-content:flex-end;gap:13px}.choixsorts .T{width:82px;height:80px}
+.telle .tenues{gap:16px;justify-content:flex-start}.sorts .tenues{margin-top:18px}.telle .skin{width:100px;height:98px}.telle .skin canvas{width:98px;height:98px}.telle .skin small{font-size:20px}
+.rangbas{margin-top:auto;display:flex;align-items:center;gap:40px}.rangbas .file{flex:1;min-width:0;gap:18px;-webkit-mask:linear-gradient(90deg,#000 94%,transparent);mask:linear-gradient(90deg,#000 94%,transparent)}.rangbas>.eti{flex:none;margin-right:12px}.tetes button{flex:none}
+/* Boutique */
+.onglets{display:flex;gap:18px}.telle .article{zoom:.74;flex:1 0 270px;width:auto}.articles{justify-content:space-between;padding-block:24px}.telle .article canvas{width:100%}
+.bas{display:flex;gap:50px;margin-top:auto}.bas .cadeau{width:320px}.bas .defis{flex:1}.bas h2{font-size:26px;margin-bottom:14px}.telle .defis>div{padding:7px 0;font-size:25px}.telle .defis>div>span:first-child{width:390px}
+.rayon{flex:1;min-height:0;display:flex;gap:30px}.grilletetes{flex:none;width:384px;display:grid;grid-template-columns:repeat(3,auto);gap:22px 16px;justify-content:start;align-content:start}.centre{flex:1}.essai{width:500px;padding-top:14px}
+.objets{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:36px 24px;justify-items:center}.telle .objet.trainee{width:420px}.telle .objet.trainee .T{width:400px;height:180px}
+/* Rangs, cartes, réglages */
+.telle .echelle{position:static;margin-top:26px}.telle .echelle .titre{font-size:23px}.regles{display:flex;gap:50px;align-items:flex-start;margin-top:30px}.regles p{margin-bottom:20px}.regles .rang{flex:none;zoom:.8;margin-top:50px}
+.galerietel{display:flex;flex-wrap:wrap;gap:34px 30px;justify-content:center;align-content:flex-start}.galerietel .carte p{font-size:34px;line-height:1.2}.galerietel .carte{width:410px}
+.regles2{display:grid;grid-template-columns:1fr 1fr;gap:22px 60px;align-content:start}.regles2>div{display:flex;align-items:center;gap:20px;min-height:76px}.regles2>div>span{flex:1;font-size:25px}.telle .T.petit{width:82px;height:76px;font-size:44px}.regles2 p{grid-column:1/3;opacity:.85}
+/* Chargement */
+.attente{justify-content:space-between}.joueurs{display:grid;justify-content:center;gap:22px 34px}.joueurs>div{text-align:center;font-size:17px}.joueurs span{display:block;margin-top:14px;white-space:nowrap}.attente p{margin-bottom:14px}
+/* Cartes à choisir */
+.cartes3{align-items:center;justify-content:space-evenly}.cartes3 header{align-self:stretch}.telle .offre{display:flex;justify-content:center;gap:84px}.telle .offre .deja{right:-20px}
+.deux{flex:1;min-height:0;display:flex;gap:50px}.deux .galerietel{justify-content:flex-start}.telle .effets{flex:none;width:470px;margin:0;font-size:22px;background:#0c1c30b3}
+/* Fins de partie */
+.fin{justify-content:space-between}.fin .colonne{gap:22px}.chiffres{display:grid;gap:18px;zoom:.72;margin-top:14px}.fin .suite{display:flex;gap:44px;align-items:center}.recompenses{position:absolute;right:calc(max(var(--d),34px) + 14px);bottom:36px;display:grid;gap:44px;justify-items:end}.recompenses .gains{zoom:.82}.recompenses .rang{zoom:.64}
+.telle .affiche .dessin{right:330px;width:620px;height:700px;bottom:-20px}.telle .affiche svg{width:900px}
+.telle .dessin.fier{right:40px;width:440px;height:520px;bottom:-10px}.telle .prochain{right:60px;top:40px}.telle .prochain b{font-size:44px}.telle .mondesfinis img{width:76px;height:54px}
+/* Kill cam */
+.telle .bande.haute{height:112px}.telle .bande.basse{height:150px}.telle>.a:has(.rec){left:calc(max(var(--g),34px) + 14px)!important;top:24px!important;zoom:.8}.telle .tueur{left:calc(max(var(--g),34px) + 14px);bottom:26px;zoom:.78}.telle>.a:has(>[data-passer]){right:calc(max(var(--d),34px) + 20px)!important;bottom:32px!important}
+/* La carte en grand */
+.telle #grandecarte{left:calc(max(var(--g),20px) + 6px)!important;top:22px!important;height:676px;width:852px}.telle .g-cote{right:calc(max(var(--d),30px) + 10px);top:34px;bottom:34px;width:440px}.telle .g-mondes{gap:12px}.telle .g-mondes>div{font-size:20px;gap:6px 12px}.telle .g-mondes i{height:12px}.telle .g-legende{font-size:22px;gap:10px 26px}.telle .g-legende svg{width:32px;height:32px}
+/* Mon archipel */
+.telle .voyage{display:flex;gap:40px;justify-content:center;align-items:center}.telle .voyage .entre{min-width:520px}.telle .voyage b{font-size:32px}.telle .voyage small{font-size:17px;margin-bottom:2px}
+.piedarchipel{display:flex;align-items:center;gap:46px;margin-top:auto}.piedarchipel .nu{text-align:center;font-size:19px}.piedarchipel .nu span{display:block;margin-top:14px}.telle .niveaux{gap:26px;flex:1}.telle .niveaux span{font-size:19px}.telle .niveaux b{font-size:38px}.piedarchipel .actions{display:grid;gap:26px;justify-items:end}
+/* Les écrans gardés tels quels, ramenés à la bonne taille */
+.ancien{position:absolute;inset:0;zoom:.6667}
+/* Compte */
+.compte{display:flex;gap:60px}.compte>div{flex:1}.telle .formulaire form{gap:18px}.telle .formulaire label{gap:8px;font-size:22px}.telle .formulaire input{font-size:32px;padding:14px 20px}.telle .formulaire form .eti{position:static;margin-top:4px}.telle .formulaire form #erreur{position:static;width:auto;min-height:0}.telle #erreur{font-size:24px!important}.telle .code{font-size:60px;margin:34px 0 44px}.compte .chiffres{margin-top:0}
+.telle .g-cote>.entre .eti{font-size:32px!important;white-space:normal;line-height:1.15;max-width:420px}
+.tel .archipel #jeu:not(.paisible) #a-but{right:calc(var(--b)*5.4)}

@@ -1,5 +1,6 @@
 // Rendu cartoon : ombres en aplats et contours, avec des pièces fusionnées pour garder peu d'appels de dessin.
 import * as THREE from './lib/three.module.js';
+import { TEL } from './appareil.js';
 
 export const NUIT = 0x0c1c30;
 
@@ -93,6 +94,7 @@ function traitFin(m) { if (!fins.has(m)) { const n = m.clone(); n.vertexColors =
 export function encrer(racine) {
   const l = []; racine.traverse((o) => { if (o.isMesh && o.material.side === THREE.BackSide) l.push(o); });
   for (const o of l) {
+    if (TEL) { o.material = ENCRE; o.userData.peau = true; continue; } // téléphone : le gros trait seulement, un passage de dessin en moins par héros
     if (o.material.vertexColors) o.material = traitFin(o.material);
     let g; if (o.isSkinnedMesh) { g = new THREE.SkinnedMesh(o.geometry, ENCRE); g.bind(o.skeleton, o.bindMatrix); } else g = new THREE.Mesh(o.geometry, ENCRE);
     if (o.morphTargetInfluences) g.morphTargetInfluences = o.morphTargetInfluences; g.frustumCulled = o.frustumCulled; g.userData.peau = true; o.add(g);

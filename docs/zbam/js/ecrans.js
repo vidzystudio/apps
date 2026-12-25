@@ -204,3 +204,6 @@ export const VUES = {
     <div class="a" style="left:84px;bottom:58px;display:flex;gap:44px;align-items:center">${L('REPRENDRE', 'data-reprendre', 48)}<kbd>${touche('cartes')}</kbd></div>`;
   },
 };
+
+/** Les petits outils partagés avec les écrans du téléphone (ecrans-tel.js). */
+export const outils = { L, va, face, pan, aplat, sur, stats, duree, carte, rang, solde, cout, vignette, bouton, tuileSkin, affiche, gains, serie, place, manches, totaux };

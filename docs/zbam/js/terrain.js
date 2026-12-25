@@ -3,6 +3,7 @@ import { Brise } from './brise.js';
 import { vent } from './tissu.js';
 import * as THREE from './lib/three.module.js';
 import { TERRAIN as T } from './reglages.js';
+import { TEL } from './appareil.js';
 import { G, Pieces, forme, hasard, matiereContour, matierePieces, peinte, toon } from './toon.js';
 
 const R3 = Math.sqrt(3), S = T.hex, TAILLE = T.taille, VOISINS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
@@ -148,7 +149,7 @@ export class Terrain {
     return P.fin().children[0].geometry;
   }
   semerNuages() {
-    const N = 300, boule = new THREE.IcosahedronGeometry(1, 2), tons = this.map.nuages; boule.setAttribute('normal', boule.attributes.position.clone());
+    const N = 300, boule = new THREE.IcosahedronGeometry(1, TEL ? 1 : 2), tons = this.map.nuages; boule.setAttribute('normal', boule.attributes.position.clone());
     this.nuages = new THREE.InstancedMesh(boule, peinte(toon({ color: 0xffffff }), 'fond'), N);
     for (let i = 0; i < N; i++) {
       const a = this.alea() * 6.28, d = Math.sqrt(this.alea()) * 150, s = 7 + this.alea() * 11;
@@ -158,7 +159,7 @@ export class Terrain {
 
   /** Le sol dessiné : de grands aplats, des chemins clairs aux bords déchirés, quelques brins d'herbe. */
   peindre() {
-    const P = 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea;
+    const P = TEL ? 2048 : 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea;
     const forme = (px, pz, r, coul, dents, creux) => { // une flaque aux bords découpés, comme un coup de gouache
       const n = Math.round(r * dents), dep = al() * 6; x.fillStyle = coul; x.beginPath();
       for (let i = 0; i <= n; i++) { const a = (i / n) * 6.2832, d = r * (1 + 0.07 * Math.sin(a * 3 + dep) + 0.04 * Math.sin(a * 7 + dep * 2)) + (i % 2 ? creux : -creux) * (0.3 + al()); x[i ? 'lineTo' : 'moveTo'](m(px + Math.cos(a + (al() - 0.5) * 0.25 / r) * d), m(pz + Math.sin(a) * d)); } x.fill(); };
@@ -188,7 +189,7 @@ export class Terrain {
     }
     x.strokeStyle = '#5a3a6a'; x.lineWidth = 0.09 * u; x.beginPath(); // le trait au bord du vide
     for (const ca of this.cases) ca.voisins.forEach((v, i) => { if (v) return; const [q, r] = VOISINS[i], a = Math.atan2(R3 * (q + r / 2), 1.5 * r); for (const s of [-1, 1]) { const b = a + (s * Math.PI) / 6; x[s < 0 ? 'moveTo' : 'lineTo'](m(ca.x + Math.sin(b) * S * 0.985), m(ca.z + Math.cos(b) * S * 0.985)); } }); x.stroke();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = TEL ? 2 : 8; return t;
   }
 
   /** Cherche un endroit libre pour y poser quelque chose. */
@@ -214,11 +215,19 @@ export class Terrain {
     // Fleurs, buissons et champignons, regroupés par motif pour rester légers
     this.kits = [];
     for (let k = 0; k < 6; k++) {
-      const miennes = this.cases.filter((c) => c.i % 6 === k && !c.pont && !c.decors.length && !this.passages.some((q) => q.c === c) && !this.glisse(c) && Math.hypot(c.x - this.iles[c.ile].x, c.z - this.iles[c.ile].z) > (c.ile ? 5 : 9)); if (!miennes.length) continue;
+      const miennes = this.cases.filter((c) => c.i % 6 === k && !c.pont && !c.decors.length && !this.passages.some((q) => q.c === c) && !this.glisse(c) && Math.hypot(c.x - this.iles[c.ile].x, c.z - this.iles[c.ile].z) > (c.ile ? 5 : 9)); if (!miennes.length) continue; if (TEL) { this.semerPres(miennes, `motif-${id}-${k}`, (P) => MOTIFS[M.motif](P, k, al)); continue; }
       const mailles = forme(`motif-${id}-${k}`, (P) => MOTIFS[M.motif](P, k, al)).children.map((m, i) => { const im = new THREE.InstancedMesh(m.geometry, i ? matiereContour(0.045) : matierePieces, miennes.length); im.castShadow = !i && (k === 3 || k === 4); im.frustumCulled = false; this.groupe.add(im); return im; });
       this.kits.push(mailles); miennes.forEach((c, i) => { c.kit = { mailles, i }; });
     }
     for (const c of this.cases) { this.placer(c); this.teinter(c); }
+  }
+  /** Téléphone : les petits décors sont rangés par carrés de terrain, et seuls les carrés visibles sont dessinés. */
+  semerPres(cases, cle, dessin) {
+    const modeles = forme(cle, dessin).children, carres = new Map(); for (const c of cases) { const n = `${Math.floor(c.x / 34)},${Math.floor(c.z / 34)}`; if (!carres.has(n)) carres.set(n, []); carres.get(n).push(c); }
+    for (const l of carres.values()) {
+      const x = l.reduce((s, c) => s + c.x, 0) / l.length, z = l.reduce((s, c) => s + c.z, 0) / l.length, bulle = new THREE.Sphere(new THREE.Vector3(x, 0, z), 3 + Math.max(...l.map((c) => Math.hypot(c.x - x, c.z - z))));
+      const mailles = modeles.map((m, i) => { const im = new THREE.InstancedMesh(m.geometry, i ? matiereContour(0.045) : matierePieces, l.length); im.boundingSphere = bulle; this.groupe.add(im); return im; }); this.kits.push(mailles); l.forEach((c, i) => { c.kit = { mailles, i }; });
+    }
   }
   /** Pose les trampolines et les portails, toujours par deux. */
   relier() {
@@ -288,7 +297,7 @@ function feuillage(P, boules, tons, al) {
   }
   for (let i = debut; i < P.pos.length; i += 3) { N.set(P.pos[i], P.pos[i + 1], P.pos[i + 2]).sub(mi).normalize().multiplyScalar(0.75).add(mi2.set(P.nor[i], P.nor[i + 1], P.nor[i + 2]).multiplyScalar(0.25)).normalize(); P.nor[i] = N.x; P.nor[i + 1] = N.y; P.nor[i + 2] = N.z; }
 }
-const MASSE = new THREE.SphereGeometry(1, 14, 10);
+const MASSE = TEL ? new THREE.SphereGeometry(1, 8, 6) : new THREE.SphereGeometry(1, 14, 10);
 function touffu(P, tons, al, s) {
   P.add(TRONC, 0x9a6650, { p: [0, 1.05 * s, 0], s: [0.3 * s, 2.3 * s, 0.3 * s], r: [0, 0, 0.05] }); for (const k of [-1, 1]) P.add(TRONC, 0x9a6650, { p: [k * 0.42 * s, 1.95 * s, 0.1 * s], s: [0.14 * s, 1.2 * s, 0.14 * s], r: [0.1, 0, -k * 0.7] });
   for (const a of [0.5, 1.7, 2.9, 4.2, 5.4]) P.add(G.pointe, 0x9a6650, { p: [Math.cos(a) * 0.36 * s, 0.16 * s, Math.sin(a) * 0.36 * s], s: [0.17 * s, 0.85 * s, 0.17 * s], r: [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15] });

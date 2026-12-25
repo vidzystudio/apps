@@ -23,7 +23,7 @@ export class Interface {
   }
   /** Remet à jour les touches affichées, après un changement dans les réglages. */
   touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = e.dataset.a === 'direct' && seul() ? 'AUTO' : touche(e.dataset.a); }
-  ecran(p, h = 0) { this.v.set(p.x, p.y + h, p.z).project(this.camera); return { x: (this.v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - this.v.y * 0.5) * innerHeight }; }
+  ecran(p, h = 0) { this.v.set(p.x, p.y + h, p.z).project(this.camera); return { x: (this.v.x * 0.5 + 0.5) * (this.large ?? innerWidth), y: (0.5 - this.v.y * 0.5) * (this.haut ?? innerHeight) }; }
   /** La plaque en haut à gauche : combattants, équipes ou boss, selon le mode. */
   compteur() { const { mode, vivants } = this.j; $('vivants').textContent = mode.boss ? `BOSS ${Math.min(mode.boss, this.j.bossBattus + 1)} SUR ${mode.boss}` : mode.equipe ? `${this.j.equipes().size} ÉQUIPES` : `${this.j.tournoi ? `MANCHE ${this.j.tournoi.manche} : ` : ''}${vivants} EN VIE`; $('kos').textContent = this.j.joueur.kos; }
   cartes() {
@@ -93,6 +93,7 @@ export class Interface {
     for (const e of this.objets) { const n = String(f.objets[e.dataset.o]); if (e.lastChild.textContent !== n) { e.lastChild.textContent = n; e.classList.toggle('zero', n === '0'); } }
   }
   maj(dt) {
+    this.large = innerWidth; this.haut = innerHeight; // lues une fois par image : les relire après chaque barre de vie coûte cher
     const j = this.j, f = j.joueur, z = j.zone; for (const c of j.combattants) this.majVie(c); for (const [c, b] of this.vies) if (!j.combattants.includes(c)) { b.e.remove(); this.vies.delete(c); } /* parti pour de bon : sa barre aussi */ this.majTuiles(f); this.majCoffres(j, f);
     if (j.pieces !== this.dernierSolde) { this.dernierSolde = j.pieces; $('pieces').textContent = j.pieces * 5; }
     if (this.leBoss) $('vieboss').style.width = Math.max(0, (this.leBoss.vie / this.leBoss.vieMax) * 100) + '%';
