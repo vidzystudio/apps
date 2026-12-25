@@ -81,6 +81,7 @@ const libre = (x, L, H, c) => { x.fillStyle = c; x.fillRect(0, 0, L, H); };
 
 export const FICHES = {
   robot: {
+    bap: { posture: { flex: 0.15, dos: 0.06 }, tete: [0, 0.02, 0] },
     tete: TETES.robot, tetePos: [0, 0.37, 0.02], teteTaille: 1.12, haut: 4.8, vrille: 0.75, posture: { flex: 0.3, ecart: 0.12, dos: 0.1 }, // trapu : torse en V, petites jambes
     carrure: { bassin: [1.12, 0.9, 1.12], ventre: [1.12, 0.8, 1.15], torse: [1.42, 0.98, 1.3], bras: [1.4, 1.12], avant: [1.45, 1.1], cuisse: [1.2, 0.68, 1.2], mollet: [1.2, 0.66, 1.2], pied: [1.08, 0.95, 1.05] }, orientation: 'avant', deux: 'gants',
     habiller(h) {
@@ -126,6 +127,7 @@ export const FICHES = {
   cactus: {
     tete: TETES.cactus, tetePos: [0, 0.38, 0.03], teteTaille: 0.92, haut: 5.9, vrille: 0.12, posture: { dos: -0.1, nuque: 0.16, ecart: -0.03 }, // une grande asperge, dos en arrière
     carrure: { bassin: [0.86, 1, 0.9], ventre: [0.8, 1.3, 0.9], torse: [0.9, 1.16, 0.92], bras: [0.92, 1.2], avant: [0.95, 1.2], cuisse: [0.86, 1.32, 0.88], mollet: [0.86, 1.4, 0.88], pied: [0.95, 1, 0.98] }, orientation: 'cible', deux: 'mains',
+    bap: { prise: 0.2, posture: { dos: -0.06, nuque: 0.1 }, tete: [0, 0.1, 0], armer(h) { for (const [n, g] of [['D', h.arme], ['G', h.poing]]) g.add(h.libre('pistolet', pistolet)); } },
     habiller(h) {
       const { coudre, Z, B } = h, G1 = 0x5a3a36; coudre('foulard', foulard, 'torse', true);
       coudre('noeud', (P) => { for (const [x, r, l] of [[-0.09, 0.45, 0.4], [0.1, -0.35, 0.32]]) P.add(grille(6, 10, (u, v) => { const s = u - 0.5; return [x * (0.3 + v * 1.6) + s * (0.09 + v * 0.13), 0.42 - v * l, -0.33 - 0.1 * v - 0.02 * cos(s * 5 + v * 5)]; }, { envers: false }), 0xd8202f).add(grille(6, 10, (u, v) => { const s = u - 0.5; return [x * (0.3 + v * 1.6) + s * (0.09 + v * 0.13), 0.42 - v * l, -0.325 - 0.1 * v - 0.02 * cos(s * 5 + v * 5)]; }, { envers: true }), 0xa8152c, { contour: false }); P.add(G.boule, 0xe92d38, { p: [0, 0.43, -0.34], s: [0.08, 0.065, 0.05] }); }, 'torse', true);
@@ -170,6 +172,7 @@ export const FICHES = {
   etoile: {
     tete: TETES.etoile, tetePos: [0, 0.4, 0.03], teteTaille: 1.5, haut: 4.9, vrille: 0.25, posture: { dos: 0.04, ecart: -0.08 }, // un petit corps qui flotte sous une énorme tête
     carrure: { bassin: [0.82, 0.75, 0.85], ventre: [0.8, 0.7, 0.85], torse: [0.9, 0.78, 0.92], bras: [0.85, 0.8], avant: [0.9, 0.8], cuisse: [0.8, 0.56, 0.82], mollet: [0.78, 0.52, 0.8], pied: [0.72, 0.75, 0.72] }, orientation: 'paume', deux: 'mains', flotte: 0.26,
+    bap: { posture: { dos: 0.03 }, tete: [0, 0.4, 0], armer(h) { h.magie = [h.poing, h.arme].map((g) => { const o = orbe(); o.position.set(0, 0.09, 0.2); g.add(o); return o; }); } },
     habiller(h) {
       const { coudre, Z, B } = h, BL = 0x3d34c8, VI = 0x5630b4, VI2 = 0x341a78, W = 0xf7ecf0, PEL = { r1: 0.55, y0: 2.88, cote: 0.48, dos: 0.44, devant: 0.17, sz: 0.76 };
       coudre('cape', (P) => {
@@ -209,6 +212,7 @@ export const FICHES = {
   scarabee: {
     tete: TETES.scarabee, tetePos: [0, 0.35, 0.05], teteTaille: 0.86, haut: 5.3, vrille: 0.35, posture: { flex: 0.12, ecart: 0.16, dos: 0.2, nuque: -0.1 }, // un colosse : épaules immenses, petite tête rentrée
     carrure: { bassin: [1.3, 0.95, 1.3], ventre: [1.4, 0.9, 1.4], torse: [1.75, 1.1, 1.65], bras: [1.65, 1.2], avant: [1.75, 1.15], cuisse: [1.45, 0.78, 1.45], mollet: [1.5, 0.78, 1.5], pied: [1.25, 1, 1.15] }, orientation: 'marteau',
+    bap: { prise: 0.26, posture: { flex: 0.12, ecart: 0.08, dos: 0.08, nuque: -0.05 }, tete: [0, 0.1, 0], armer(h) { h.marteau = h.libre('marteau', marteau); h.arme.add(h.marteau); h.bouclier = h.libre('bouclier', bouclier); h.bouclier.position.set(0, 0, 0.2); h.poing.add(h.bouclier); } },
     habiller(h) {
       const { coudre, Z, B } = h, T = 0x2c7f8b, T2 = 0x1d5c68, T3 = 0x7cc8cc, CU = 0x573a3c;
       coudre('plastron', (P) => {
@@ -244,6 +248,7 @@ export const FICHES = {
   },
 
   sorciere: {
+    bap: { posture: { flex: 0.15, dos: 0.1, nuque: -0.12 }, tete: [0, 0.4, 0], armer(h) { h.magie = [h.poing, h.arme].map((g) => { const o = flamme(); o.position.set(0, 0.1, 0.22); g.add(o); return o; }); } },
     tete: TETES.sorciere, tetePos: [0, 0.385, 0.03], teteTaille: 1.32, haut: 4.7, vrille: 0.2, posture: { flex: 0.22, ecart: -0.04, dos: 0.22, nuque: -0.12 }, // toute petite et voûtée sous son chapeau
     carrure: { bassin: [1.05, 0.8, 1.05], ventre: [0.92, 0.72, 0.95], torse: [0.92, 0.8, 0.95], bras: [0.95, 0.86], avant: [0.95, 0.88], cuisse: [1.05, 0.55, 1.05], mollet: [0.95, 0.52, 0.95], pied: [0.95, 0.85, 0.95] }, orientation: 'paume',
     habiller(h) {

@@ -46,6 +46,8 @@ export const tirelire = {
   vitrine() {
     reveil(); const al = hasard(e.jour * 7), l = [...(noel() ? tirage(TOUS.filter((s) => s.noel), 2, al) : []), ...tirage(TOUS.filter((s) => s.niveau === 2), 1, al)]; l.push(...tirage(TOUS.filter((s) => s.niveau < 2 && !l.includes(s)), 5 - l.length, al)); return l;
   },
+  /** Des zblings trouvés hors d'une partie classée, dans l'archipel. */
+  ajouter(n) { e.zblings += n; garder(); },
   prix(skin) { return this.vitrine()[0] === skin ? Math.round(skin.prix * 0.07) * 10 : skin.prix; },
   /** Achète et enfile. Renvoie faux si la tirelire est trop vide. */
   acheter(genre, id) {

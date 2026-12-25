@@ -32,5 +32,6 @@ export const ICONES = {
   potion: () => s('<path d="M24 6h16v14l12 24c4 9-2 14-8 14H20c-6 0-12-5-8-14l12-24z" fill="#fff"/><path d="M18 38h28l4 8c2 5-1 8-5 8H19c-4 0-7-3-5-8z" fill="#12b877"/>'),
   bombe: () => s('<circle cx="28" cy="38" r="20" fill="#fff"/><path d="M42 22c4-10 10-10 14-6" stroke="#fff" stroke-width="5" fill="none"/><circle cx="57" cy="15" r="6" fill="#ffd21f"/>'),
   bouclier: (c, d) => s(`<path d="M32 4l24 8v18c0 16-12 26-24 30C20 56 8 46 8 30V12z" fill="${c}"/><path d="M32 16v32c8-4 13-10 13-18v-9z" fill="${d}"/>`),
+  apprenti: (c, d) => s(`<circle cx="32" cy="42" r="19" fill="${d}"/><path d="M10 32C10 16 20 7 32 7s22 9 22 25h6v7H4v-7z" fill="${c}"/><path d="M28 4h8v24h-8z" fill="#fff"/><circle cx="25" cy="46" r="4" fill="#0c1c30"/><circle cx="39" cy="46" r="4" fill="#0c1c30"/>`),
   coeur: (c) => s(`<path d="M32 58L8 34C-2 20 14 2 32 18 50 2 66 20 56 34z" fill="${c}"/>`),
 };

@@ -1,39 +1,37 @@
-// Le studio photo : montre un héros en 3D dans les menus, et fabrique les vignettes des skins.
-import * as THREE from './lib/three.module.js';
-import { creerModele } from './modele.js';
+// Les portraits des menus : uniquement des illustrations, jamais de 3D (règle de Yanis). Un skin recolore le dessin, sauf s'il a le sien.
 import { tenueDe } from './skins.js';
+import { recolorer } from './couleurs.js';
 
-const toile = document.createElement('canvas'), CALME = { allure: 0, action: null, tAction: 0, cote: 0, penche: { x: 0, z: 0 } }, vignettes = new Map(), modeles = new Map();
-let rendu = null, scene, camera, socle, file = [], vue = null, t = 0, angle = 0, tenu = null;
-toile.className = 'studio'; toile.setAttribute('aria-hidden', 'true');
+const prets = new Map(), dessins = new Map();
+const lire = (u) => { if (!dessins.has(u)) dessins.set(u, new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = u; })); return dessins.get(u); };
 
-function ouvrir() {
-  rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true, preserveDrawingBuffer: true }); scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(26, 1, 1, 60); rendu.shadowMap.enabled = false;
-  const s = new THREE.DirectionalLight(0xfff0d8, 2.5); s.position.set(-5, 10, 8); scene.add(s, new THREE.HemisphereLight(0xffffff, 0xd9a0e0, 1.35));
-  socle = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ color: 0x0c1c30, transparent: true, opacity: 0.45 })); socle.rotation.x = -Math.PI / 2; scene.add(socle);
-  toile.addEventListener('pointerdown', (e) => { tenu = { x: e.clientX, a: angle }; toile.setPointerCapture(e.pointerId); });
-  toile.addEventListener('pointermove', (e) => { if (tenu) angle = tenu.a + (e.clientX - tenu.x) * 0.012; }); toile.addEventListener('pointerup', () => { tenu = null; });
+/** Le dessin d'un héros avec les couleurs de sa tenue. genre : 'pied' ou 'tete'. */
+function portrait(id, n, genre) {
+  const cle = `${genre}:${id}:${n}`; if (prets.has(cle)) return prets.get(cle);
+  const p = lire(genre === 'tete' ? `images/tetes/${id}.webp` : `images/menus/${id}.webp`).then((im) => {
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); if (!n) return c;
+    const d = x.getImageData(0, 0, c.width, c.height), px = d.data; if (recolorer(px, c.width, c.height, id, n)) { x.putImageData(d, 0, 0); return c; }
+    const f = tenueDe(id, n).pixel, vus = new Map(); // une même nuance n'est calculée qu'une fois
+    for (let i = 0; i < px.length; i += 4) {
+      if (!px[i + 3]) continue; const k = ((px[i] >> 2) << 12) | ((px[i + 1] >> 2) << 6) | (px[i + 2] >> 2); let q = vus.get(k);
+      if (q === undefined) { q = f(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, 'dessin'); vus.set(k, q ??= null); } if (q) { px[i] = q[0] * 255; px[i + 1] = q[1] * 255; px[i + 2] = q[2] * 255; }
+    }
+    x.putImageData(d, 0, 0); return c;
+  });
+  prets.set(cle, p); if (prets.size > 60) prets.delete(prets.keys().next().value); return p;
 }
-function modele(id, n) { const k = id + n; if (!modeles.has(k)) { if (modeles.size > 6) modeles.delete(modeles.keys().next().value); modeles.set(k, creerModele(id, tenueDe(id, n))); } return modeles.get(k); }
-function photo(m, l, h, a, ouvert = 7.8, y = 1.72) {
-  rendu.setPixelRatio(1); rendu.setSize(l, h, false); camera.aspect = l / h; camera.updateProjectionMatrix(); const r = ouvert / Math.min(1, camera.aspect); camera.position.set(0, y + 1.5 * (r / 9), r); camera.lookAt(0, y, 0);
-  if (m.haut) { camera.position.multiplyScalar(m.haut / 3.9); y *= 1.24; camera.lookAt(0, y, 0); } // les héros à corps humain sont plus grands
-  m.racine.rotation.y = a; m.animer(0.016, { ...CALME, t }); scene.add(m.racine); rendu.render(scene, camera); m.racine.removeFromParent();
+/** Pose le dessin entier dans une toile, sans le déformer. */
+function poser(toile, dessin, couvrir) {
+  const { width: l, height: h } = toile, k = (couvrir ? Math.max : Math.min)(l / dessin.width, h / dessin.height), x = toile.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, l, h); x.drawImage(dessin, (l - dessin.width * k) / 2, couvrir ? 0 : (h - dessin.height * k) * (dessin.width > dessin.height * 0.9 ? 0.3 : 1), dessin.width * k, dessin.height * k);
 }
 
 export const studio = {
-  /** Installe la vue 3D et remplit les vignettes d'un écran qui vient d'être dessiné. */
+  /** Remplit les portraits d'un écran qui vient d'être dessiné. */
   installer(ecran) {
-    const place = ecran.querySelector('[data-studio]'); file = [...ecran.querySelectorAll('canvas[data-vignette]')]; if (!place && !file.length) { vue = null; toile.remove(); return; } if (!rendu) ouvrir();
-    file = file.filter((c) => !this.copier(c)); if (!place) { vue = null; toile.remove(); return; }
-    const [id, n] = place.dataset.studio.split(':'), nouvelle = `${id}:${n}`; if (vue?.cle !== nouvelle) angle = 0.3; vue = { cle: nouvelle, id, n: +n, l: +place.dataset.l, h: +place.dataset.h }; place.append(toile); this.maj(0);
+    for (const place of ecran.querySelectorAll('[data-studio]')) {
+      const [id, n] = place.dataset.studio.split(':'), c = document.createElement('canvas'); c.className = 'studio'; c.setAttribute('aria-hidden', 'true'); c.width = place.dataset.l * 1.5; c.height = place.dataset.h * 1.5; place.append(c);
+      portrait(id, +n, 'pied').then((d) => poser(c, d), console.warn);
+    }
+    for (const c of ecran.querySelectorAll('canvas[data-vignette]')) { const [id, n] = c.dataset.vignette.split(':'); portrait(id, +n, 'tete').then((d) => poser(c, d, true), console.warn); }
   },
-  copier(c) { const v = vignettes.get(c.dataset.vignette); if (v) c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return !!v; },
-  /** À chaque image : une vignette de plus si besoin, puis le héros affiché en grand. */
-  maj(dt) {
-    t += dt; if (!rendu) return;
-    const c = file.shift(); if (c?.isConnected && !this.copier(c)) { const [id, n] = c.dataset.vignette.split(':'), v = document.createElement('canvas'), avant = t; v.width = v.height = 300; t = 1; socle.visible = false; photo(modele(id, +n), 300, 300, 0.3, 8.6, 1.78); t = avant; v.getContext('2d').drawImage(toile, 0, 0); vignettes.set(c.dataset.vignette, v); this.copier(c); }
-    if (!vue) return; if (!tenu) angle += dt * 0.45; socle.visible = true; photo(modele(vue.id, vue.n), vue.l, vue.h, angle, 9.4);
-  },
-  get occupe() { return !!vue || file.length > 0; },
 };

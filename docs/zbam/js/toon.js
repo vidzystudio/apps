@@ -8,9 +8,18 @@ const paliers = new THREE.DataTexture(Uint8Array.from({ length: 64 }, (_, i) => 
 paliers.minFilter = paliers.magFilter = THREE.LinearFilter;
 paliers.needsUpdate = true;
 
+const DOUX = paliers.image.data.slice(), DROIT = Uint8Array.from({ length: 64 }, (_, i) => Math.round((i / 63) * 255));
+/** Passe tout le jeu en dessin net, ou revient au rendu peint. */
+export function dessinNet(oui) { AMBIANCE.uNet.value = oui ? 1 : 0; paliers.image.data.set(oui ? DROIT : DOUX); paliers.needsUpdate = true; ENCRE.color.set(oui ? 0x2a1836 : NOIR); TRAIT_ENCRE.value = oui ? 0.0021 : 0.0055; for (const m of fins.values()) m.color.set(oui ? 0x2a1836 : NOIR); }
+const TRAIT_ENCRE = { value: 0.0055 };
 /** Les réglages de l'ambiance, partagés par toutes les matières. */
-export const AMBIANCE = { uSol: { value: new THREE.Color(1, 1, 1) }, uDecor: { value: new THREE.Color(1, 1, 1) }, uFond: { value: new THREE.Color(0x3a2a5c) }, uNuage: { value: new THREE.Color(0x7259b4) }, uBord: { value: new THREE.Color(0xffc890) }, uFade: { value: 1 }, uFonce: { value: 0.5 }, uClair: { value: 0.1 } };
-const BRUIT = `varying vec3 vMonde; uniform vec3 uSol, uDecor, uFond, uBord, uNuage; uniform float uFade, uFonce;
+export const AMBIANCE = { uSol: { value: new THREE.Color(1, 1, 1) }, uDecor: { value: new THREE.Color(1, 1, 1) }, uFond: { value: new THREE.Color(0x3a2a5c) }, uNuage: { value: new THREE.Color(0x7259b4) }, uBord: { value: new THREE.Color(0xffc890) }, uFade: { value: 1 }, uNet: { value: 0 }, uOmbre: { value: new THREE.Color(0.55, 0.45, 0.78) }, uMi: { value: new THREE.Color(0.9, 0.84, 0.95) }, uFonce: { value: 0.5 }, uClair: { value: 0.1 } };
+/** Le dessin d'anime : la couleur pure à la lumière, un demi-ton, puis une ombre violette aux bords nets. */
+const NET_DEF = 'uniform float uNet; uniform vec3 uOmbre, uMi;\n';
+const VIOLET = 'om = mix(om, vec3(.19, .13, .42), .62); mi = dd;';
+const NET = (plus = '') => `if (uNet > .5) { vec3 dd = diffuseColor.rgb; float kl = dot(reflectedLight.directDiffuse, vec3(1.)) / max(dot(dd, vec3(1.)), 1e-3), lg = dot(dd, vec3(.3, .59, .11));
+  vec3 om = mix(dd, vec3(lg), .3) * uOmbre + uOmbre * .025, mi = dd * uMi; ${plus} outgoingLight = mix(om, mix(mi, dd, smoothstep(.76, .79, kl)), smoothstep(.5, .53, kl)); outgoingLight += dd * .5 * clamp(kl - 1.05, 0., 1.5); }\n#include <opaque_fragment>`;
+const BRUIT = NET_DEF + `varying vec3 vMonde; uniform vec3 uSol, uDecor, uFond, uBord, uNuage; uniform float uFade, uFonce;
 float alea2(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(alea2(i), alea2(i + vec2(1, 0)), f.x), mix(alea2(i + vec2(0, 1)), alea2(i + vec2(1, 1)), f.x), f.y); }
 float pinceau(vec2 p) { p = mat2(.8, .6, -.6, .8) * p; return bruit(p * vec2(.55, 2.6)) * .6 + bruit(p * vec2(1.7, 6.5) + 9.) * .4; }
@@ -21,12 +30,17 @@ const GENRES = {
   falaise: 'float pi = pinceau(vec2((vMonde.x + vMonde.z) * 1.1, vMonde.y * .5)); diffuseColor.rgb *= uDecor * (.8 + .34 * smoothstep(.35, .65, pi)); diffuseColor.rgb = mix(diffuseColor.rgb, uFond, uFade * smoothstep(-.6, -9., vMonde.y));',
   fond: 'diffuseColor.rgb = mix(diffuseColor.rgb * uNuage, uNuage * uNuage, .55) * (.88 + .22 * pinceau(vMonde.xz * .12)); diffuseColor.rgb = mix(uFond, diffuseColor.rgb, smoothstep(-34., -20., vMonde.y));',
 };
+const NETS = {
+  falaise: 'float st = bruit(vec2((vMonde.x - vMonde.z) * 1.6, vMonde.y * .22)); diffuseColor.rgb *= st > .62 ? .9 : 1.; diffuseColor.rgb = mix(diffuseColor.rgb, uFond, smoothstep(-2.5, -9.5, vMonde.y));',
+  fond: 'diffuseColor.rgb = mix(uFond, uNuage, step(.5, bruit(vMonde.xz * .05)) * .35);',
+};
 /** Donne à une matière des coups de pinceau, un dégradé et la teinte de l'ambiance. */
 export function peinte(m, genre, plus) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, AMBIANCE); plus?.(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 mo = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nmo = instanceMatrix * mo;\n#endif\nvMonde = (modelMatrix * mo).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + BRUIT).replace('#include <color_fragment>', '#include <color_fragment>\n' + GENRES[genre]);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + BRUIT).replace('#include <color_fragment>', '#include <color_fragment>\n' + `if (uNet < .5) { ${GENRES[genre]} } else { ${NETS[genre] ?? ''} }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', NET(genre === 'sol' ? VIOLET : ''));
     if (genre === 'decor') s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if (max(vColor.r, vColor.b) > 1.5) outgoingLight = vColor.rgb;\n#include <opaque_fragment>'); // une couleur plus claire que blanc éclaire toute seule
   };
   m.customProgramCacheKey = () => genre; return m;
@@ -37,10 +51,11 @@ export const matierePieces = peinte(toon({ vertexColors: true }), 'decor');
 // Les héros : plus clairs que le décor, avec une lumière sur le bord pour bien se détacher.
 export const matiereHeros = toon({ vertexColors: true });
 matiereHeros.onBeforeCompile = (s) => {
-  s.uniforms.uBord = AMBIANCE.uBord; s.uniforms.uClair = AMBIANCE.uClair;
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBord; uniform float uClair;').replace('#include <opaque_fragment>', `float bd = 1. - max(0., dot(normal, normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * uClair + uBord * (diffuseColor.rgb * .9 + .05) * smoothstep(.52, .68, bd) * smoothstep(-.1, .5, dot(normal, normalize(vec3(-.5, .8, .1)))) * .75;
+  Object.assign(s.uniforms, AMBIANCE);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBord; uniform float uClair;\n' + NET_DEF).replace('#include <opaque_fragment>', `float bd = 1. - max(0., dot(normal, normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * uClair + uBord * (diffuseColor.rgb * .9 + .05) * smoothstep(.52, .68, bd) * smoothstep(-.1, .5, dot(normal, normalize(vec3(-.5, .8, .1)))) * .75;
 outgoingLight += (diffuseColor.rgb * 0.3 + 0.1) * smoothstep(0.962, 0.972, dot(normal, normalize(vec3(-0.42, 0.62, 0.66))));
-outgoingLight = min(outgoingLight, vec3(1.08)); // un héros blanc ne doit pas éblouir\n#include <opaque_fragment>`);
+outgoingLight = min(outgoingLight, vec3(1.08)); // un héros blanc ne doit pas éblouir
+` + NET());
 };
 matiereHeros.customProgramCacheKey = () => 'heros';
 
@@ -48,27 +63,27 @@ matiereHeros.customProgramCacheKey = () => 'heros';
 export const RECUL = (d) => `#include <project_vertex>
 vec4 recule = projectionMatrix * vec4(mvPosition.xyz * (1. + ${d} / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = recule.z / recule.w * gl_Position.w;`;
 const contours = new Map();
-export function matiereContour(epaisseur) {
-  if (!contours.has(epaisseur)) {
+export function matiereContour(epaisseur, loin = 0) { // loin : ne garde que la silhouette, sans traits à l'intérieur
+  const cle = epaisseur + '/' + loin; if (!contours.has(cle)) {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }) /* le trait prend la couleur foncée de la pièce */;
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>',
-        `#include <begin_vertex>\ntransformed += normal * ${epaisseur.toFixed(4)};`).replace('#include <project_vertex>', s.recul ? RECUL('.05') : '#include <project_vertex>');
+        `#include <begin_vertex>\ntransformed += normal * ${epaisseur.toFixed(4)};`).replace('#include <project_vertex>', loin ? RECUL(loin.toFixed(2)) : s.recul ? RECUL('.05') : '#include <project_vertex>');
     };
-    m.customProgramCacheKey = () => 'contour' + epaisseur;
-    contours.set(epaisseur, m);
+    m.customProgramCacheKey = () => 'contour' + cle;
+    contours.set(cle, m);
   }
-  return contours.get(epaisseur);
+  return contours.get(cle);
 }
 
 // L'encre des héros, façon bande dessinée : un gros trait noir autour de la silhouette, sous tous les angles, et des traits fins à l'intérieur.
 // Le gros trait garde la même épaisseur à l'écran, de près comme de loin. Il est repoussé un peu derrière le corps, pour ne pas noyer les détails.
 const NOIR = 0x09060b, fins = new Map();
 const ENCRE = new THREE.MeshBasicMaterial({ color: NOIR, side: THREE.BackSide, fog: false });
-ENCRE.onBeforeCompile = (s) => {
+ENCRE.onBeforeCompile = (s) => { s.uniforms.uTrait = TRAIT_ENCRE; s.vertexShader = 'uniform float uTrait;\n' + s.vertexShader;
   s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 float loin = -(modelViewMatrix * vec4(position, 1.)).z; vec3 nM = (modelMatrix * vec4(normal, 0.)).xyz;
-transformed += normal * clamp(.0055 * loin / projectionMatrix[1][1] * 2., .02, .15) / max(.05, length(nM));`)
+transformed += normal * clamp(uTrait * loin / projectionMatrix[1][1] * 2., .012, .15) / max(.05, length(nM));`)
     .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 recul = projectionMatrix * vec4(mvPosition.xyz * (1. + .13 / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = recul.z / recul.w * gl_Position.w;`);
 };
@@ -146,7 +161,7 @@ export class Pieces {
     const corps = new THREE.Mesh(geo(this.pos, this.nor, this.col), matierePieces);
     corps.castShadow = corps.receiveShadow = true;
     groupe.add(corps);
-    if (this.cPos.length) groupe.add(new THREE.Mesh(geo(this.cPos, this.cNor, this.cCol), matiereContour(epaisseur)));
+    if (this.cPos.length) groupe.add(new THREE.Mesh(geo(this.cPos, this.cNor, this.cCol), matiereContour(epaisseur, this.loin)));
     return groupe;
   }
 }

@@ -11,7 +11,10 @@ export const MODES = [
   { ...BASE, id: 'trio', nom: 'TRIO', icone: 'bouclier', c: '#2ee6a0', d: '#0c8f63', texte: '6 équipes de 3. Tes deux alliés se battent avec toi, et on revient tant que l\'équipe tient.', court: '6 équipes de 3', combattants: 18, equipe: 3, retour: 9 },
   { ...BASE, id: 'boss', nom: 'CHASSE AU BOSS', icone: 'pince', c: '#ff4d6d', d: '#ffd21f', texte: 'Toi et trois alliés contre des héros géants. Trois boss, de plus en plus costauds.', court: '4 contre 1 géant', combattants: 4, equipe: 4, retour: 10, boss: 3, premier: 75, entre: 50, rayons: [60, 45, 32, 24], bord: 26, cartes: 2 },
   { ...BASE, id: 'party', nom: 'ZBAM PARTY', icone: 'comete', c: '#c07bff', d: '#ff5fb0', texte: 'Le grand n\'importe quoi : les spells rechargent trois fois plus vite et tout le monde part avec deux cartes rares.', court: 'Tous les spells, tout le temps', combattants: 16, recharge: 0.33, cartes: 2, dorees: true, premier: 60, entre: 32, tempo: 0.72, bord: 66 },
+  // Hors de la liste des combats : il a son propre bouton dans le menu
+  { ...BASE, id: 'archipel', nom: 'MON ARCHIPEL', icone: 'marteau', c: '#2ee6a0', d: '#ffd21f', texte: '', court: 'Explore, récolte, agrandis', combattants: 1, monde: true, premier: 1e9 },
 ];
+export const COMBATS = MODES.filter((m) => !m.monde);
 /** Mode Sans fin : ce qui change à chaque manche. mienne : nombre de cartes du joueur en y entrant. */
 export const MANCHES = {
   /** Moins de butin après la première manche, pour que chaque carte compte encore. */

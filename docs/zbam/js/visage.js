@@ -34,7 +34,7 @@ function pelage() { // la peinture est faite en angles : gauche-droite et haut-b
   trace([[-0.09, 0.02], [0, 0.42], [0.09, 0.02], [0.13, -0.11], [-0.13, -0.11]], '#ffab66'); for (const [l, h] of []) trace([[l * 0.5, 0.86 - abs(l) * 0.3], [l * 1.2 - 0.05, h + 0.12], [l * 1.2 + 0.05, h + 0.12]], FONCE);
   mir([[0.3, 0.43], [0.5, 0.5], [0.66, 0.46], [0.5, 0.42]], '#ffd2a0');
   // contour sombre des orbites
-  for (const k of [-1, 1]) { const [a, b] = P(k * 0.45, 0.075), r = x.createRadialGradient(a, b, 40, a, b, 135); r.addColorStop(0, 'rgba(120,46,34,.9)'); r.addColorStop(0.7, 'rgba(200,84,34,.35)'); r.addColorStop(1, 'rgba(220,100,40,0)'); x.fillStyle = r; x.beginPath(); x.arc(a, b, 135, 0, 7); x.fill(); }
+  for (const k of [-1, 1]) { const [a, b] = P(k * 0.45, 0.075), r = x.createRadialGradient(a, b, 40, a, b, 135); r.addColorStop(0, 'rgba(196,84,30,.55)'); r.addColorStop(0.7, 'rgba(230,110,44,.25)'); r.addColorStop(1, 'rgba(220,100,40,0)'); x.fillStyle = r; x.beginPath(); x.arc(a, b, 135, 0, 7); x.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 

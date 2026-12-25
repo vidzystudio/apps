@@ -60,6 +60,8 @@ const LAMPE = (P) => { // la lanterne pend sous la main, sommet en 0
   for (const a of cotes) for (const b of cotes) P.add(bloc(0.055, 0.46, 0.055, 0.01, 0.01), B, { p: [a * 0.19, y0 - 0.46, b * 0.19] }); for (let i = 0; i < 4; i++) { const a = (i * PI) / 2; for (const s of cotes) P.add(bloc(0.03, 0.5, 0.02, 0.006, 0.005), B2, { p: [sin(a) * 0.195, y0 - 0.46, cos(a) * 0.195], r: [0, a, s * 0.62, 'YXZ'].slice(0, 3), contour: false }); clou(P, [sin(a) * 0.225, y0 - 0.21, cos(a) * 0.225], 0.025); }
 };
 const eauCourbe = (t0, r, h) => fil(Array.from({ length: 9 }, (_, i) => { const a = t0 + i * 0.42; return [sin(a) * r, h + i * 0.035, cos(a) * r]; }), (t) => 0.004 + 0.07 * sin(PI * t) ** 0.8, 8, 26);
+const eau = (n) => brille([[eauCourbe(n * 2.1, 0.42, -0.12), 0x36c4f6, [0, 0, 0], 1], [eauCourbe(n * 2.1 + 0.35, 0.44, -0.08), 0xc8f6ff, [0, 0.02, 0], [1, 1, 1]].map((v, i) => (i === 3 ? 0.99 : v)), [G.boule, 0x7fe4ff, [sin(n * 2.1 + 3.8) * 0.44, 0.24, cos(n * 2.1 + 3.8) * 0.44], 0.05], [G.boule, 0x36c4f6, [sin(n * 2.1 + 4.2) * 0.4, 0.34, cos(n * 2.1 + 4.2) * 0.4], 0.032]]);
+const eaux = (h) => { h.eaux = [0].map((n) => { const g = eau(n); g.children[1].scale.set(0.98, 0.7, 0.98); h.poing.add(g); g.position.set(0, 0.24, 0.12); g.scale.setScalar(0.62); return g; }); h.eaux.push((() => { const g = eau(1); g.children[1].scale.set(0.98, 0.7, 0.98); g.position.set(0, 1.2, 0); g.scale.setScalar(0.5); h.baton.add(g); return g; })()); };
 const baton = (P) => { // il suit +Y, l'orbe au sommet
   const B = 0x9a5a36, B2 = 0x6e3c24; P.add(boyau([[0, -1.25, 0], [0.02, -0.7, 0.01], [-0.02, -0.1, 0], [0.02, 0.5, 0], [0, 0.86, 0], [-0.16, 1.04, 0], [-0.25, 1.28, 0], [-0.15, 1.52, 0], [0.06, 1.6, 0], [0.2, 1.52, 0]], [0.03, 0.05, 0.046, 0.05, 0.072, 0.07, 0.064, 0.05, 0.036, 0.01], { n: 46, tour: 9 }), B); P.add(boyau([[0, 0.84, 0], [0.16, 0.98, 0], [0.25, 1.16, 0], [0.24, 1.3, 0]], [0.066, 0.055, 0.045, 0.01], { n: 14, tour: 8 }), B); for (const y of [0.62, 0.7, 0.78]) P.add(G.anneau, OR, { p: [0.01, y, 0], r: [PI / 2, 0, 0], s: [0.062, 0.062, 0.06], contour: false });
   for (const [a, b] of [[-1.0, 0], [-0.3, 1.5], [0.3, 3]]) P.add(fil([[sin(b) * 0.05, a - 0.12, cos(b) * 0.05], [sin(b + 0.8) * 0.053, a, cos(b + 0.8) * 0.053], [sin(b + 1.6) * 0.05, a + 0.12, cos(b + 1.6) * 0.05]], (t) => 0.003 + 0.01 * sin(PI * t), 5, 10), B2, { contour: false });
@@ -69,6 +71,7 @@ const revers = (P, X, Z, pts, c, plus = 0.05, creux = 0.9) => { const q = pts.ma
 
 export const SUITE = {
   crabe: {
+    bap: { posture: { flex: 0.1, dos: 0.06 }, tete: [0, 0.4, 0], armer(h) { h.mords = []; }, ajuster(h, e, c) { if (c.s) return; const p = h.droite.position; p.x -= 0.32; p.y -= 0.75; p.z += 0.35; } },
     tete: TETES2.crabe, tetePos: [0, 0.27, 0.1], teteTaille: 1.06, haut: 4.9, vrille: 0.5, posture: { flex: 0.24, ecart: 0.2, dos: 0.14, nuque: -0.06 }, // un docker : torse énorme, tête enfoncée, jambes courtes
     carrure: { bassin: [1.34, 0.85, 1.3], ventre: [1.45, 0.84, 1.35], torse: [1.72, 1.02, 1.5], bras: [1.45, 1.08], avant: [1.5, 1.05], cuisse: [1.34, 0.78, 1.3], mollet: [1.3, 0.72, 1.3], pied: [1.2, 0.95, 1.12] }, orientation: 'avant',
     habiller(h) {
@@ -113,6 +116,9 @@ export const SUITE = {
   raton: {
     tete: TETES2.raton, tetePos: [0, 0.37, 0.05], teteTaille: 1.16, haut: 4.7, vrille: 0.15, posture: { flex: 0.26, ecart: 0.02, dos: 0.16, nuque: -0.1 }, // petit et rusé, un peu ramassé
     carrure: { bassin: [0.92, 0.84, 0.92], ventre: [0.9, 0.78, 0.92], torse: [0.98, 0.86, 0.96], bras: [0.98, 0.92], avant: [1.02, 0.95], cuisse: [1.0, 0.74, 0.98], mollet: [1.02, 0.72, 1.0], pied: [1.08, 0.95, 1.05] }, orientation: 'cible', deux: 'mains',
+    bap: { posture: { flex: 0.16, dos: 0.08, nuque: -0.24 }, tete: [0, 0.4, 0], queue: { racine: [[0, -0.35, 0.05], [0.1, -1.25, 0.5]], suite: [[0, 0, 0], [0, 0, 0.12]] }, armer(h) { h.fronde = h.libre('fronde', frondeP); h.poing.add(h.fronde); h.gland = h.libre('gland', gland); h.gland.position.set(0, 0.02, 0.22); h.arme.add(h.gland);
+      h.elastiques = cotes.map((k) => { const g = h.libre('elastique', (P) => P.add(G.tube, 0xffd84a, { p: [0, 0, 0.5], r: [PI / 2, 0, 0], s: [0.016, 1, 0.016], contour: false })); g.k = k; return g; }); },
+      ajuster(h) { h.gauche.position.x -= 0.22; h.gauche.position.z += 0.3; h.droite.position.x += 0.24; h.droite.position.z += 0.28; } },
     habiller(h) {
       const { coudre, Z, B } = h, V = 0x5c9a34, V2 = 0x3f7024, V3 = 0x7ab53c, GA = 0x54434a;
       coudre('foulard', (P) => foulard(teinte(P, { [0xe92b36]: 0x74b038, [0xe22a37]: 0x67a032 })), 'torse', true);
@@ -154,6 +160,7 @@ export const SUITE = {
   },
 
   chouette: {
+    bap: { posture: {}, tete: [0, 0.02, 0], armer(h) { h.arc = h.libre('arc', arcP); h.poing.add(h.arc); h.fleche = h.libre('fleche', flecheP); h.fleche.position.set(0, 0.06, 0.05); h.arme.add(h.fleche); h.cordes = cotes.map((k) => { const g = h.libre('corde', (P) => P.add(G.tube, 0xfff8dc, { p: [0, 0, 0.5], r: [PI / 2, 0, 0], s: [0.009, 1, 0.009], contour: false })); g.k = k; return g; }); } },
     tete: TETES2.chouette, tetePos: [0, 0.38, 0.04], teteTaille: 1.02, haut: 5.6, vrille: 0.15, posture: { flex: 0.02, ecart: -0.02, dos: -0.05, nuque: 0.02 }, // grande, droite et fine
     carrure: { bassin: [0.88, 1, 0.9], ventre: [0.84, 1.12, 0.88], torse: [0.98, 1.06, 0.95], bras: [0.92, 1.12], avant: [0.94, 1.12], cuisse: [0.92, 1.14, 0.92], mollet: [0.92, 1.18, 0.92], pied: [0.95, 0.95, 0.96] }, orientation: 'cible', deux: 'mains',
     habiller(h) {
@@ -191,6 +198,7 @@ export const SUITE = {
   },
 
   pingouin: {
+    bap: { posture: { dos: 0.03 }, tete: [0, -0.1, 0], armer(h) { h.canon = h.libre('canon', canon); h.canon.scale.setScalar(1.05); h.arme.add(h.canon); } },
     tete: TETES2.pingouin, tetePos: [0, 0.3, 0.06], teteTaille: 1.2, haut: 4.7, vrille: 0.3, posture: { flex: 0.16, ecart: 0.12, dos: 0.02 }, // une armoire : plus large que haut
     carrure: { bassin: [1.75, 0.95, 1.7], ventre: [1.85, 1.02, 1.8], torse: [1.85, 1.05, 1.7], bras: [1.4, 0.98], avant: [1.4, 0.95], cuisse: [1.4, 0.56, 1.35], mollet: [1.4, 0.54, 1.35], pied: [1.32, 0.95, 1.18] }, orientation: 'cible', deux: 'mains',
     habiller(h) {
@@ -228,6 +236,7 @@ export const SUITE = {
   },
 
   citrouille: {
+    bap: { posture: { dos: 0.1, nuque: -0.3 }, tete: [0, 0.4, 0], armer(h) { h.lampe = new THREE.Group(); h.lampe.add(h.libre('lampe', LAMPE)); h.feu = brille([[new THREE.BoxGeometry(0.36, 0.42, 0.36), 0xb8f02e, [0, -0.58, 0], 1], [G.boule, 0xf4ffb0, [0, -0.6, 0.16], [0.09, 0.13, 0.04]], [G.boule, 0xf4ffb0, [0, -0.6, -0.16], [0.09, 0.13, 0.04]], [G.boule, 0xf4ffb0, [0.16, -0.6, 0], [0.04, 0.13, 0.09]], [G.boule, 0xf4ffb0, [-0.16, -0.6, 0], [0.04, 0.13, 0.09]]]); h.lampe.add(h.feu); h.fig.add(h.lampe); } },
     tete: TETES2.citrouille, tetePos: [0, 0.42, 0.06], teteTaille: 1.1, haut: 5.9, vrille: 0.15, posture: { flex: 0.1, ecart: -0.06, dos: 0.2, nuque: -0.12 }, // un épouvantail : immense, maigre et voûté
     carrure: { bassin: [0.86, 1, 0.88], ventre: [0.82, 1.16, 0.86], torse: [1.0, 1.12, 0.92], bras: [0.9, 1.26], avant: [0.92, 1.26], cuisse: [0.88, 1.34, 0.9], mollet: [0.88, 1.36, 0.9], pied: [0.98, 1, 1] }, orientation: 'paume',
     habiller(h) {
@@ -259,6 +268,7 @@ export const SUITE = {
   axolotl: {
     tete: TETES2.axolotl, tetePos: [0, 0.35, 0.05], teteTaille: 1.24, haut: 4.6, vrille: 0.2, posture: { ecart: -0.05, dos: -0.03 }, // toute menue, droite et joyeuse
     carrure: { bassin: [0.84, 0.86, 0.86], ventre: [0.8, 0.8, 0.84], torse: [0.86, 0.86, 0.86], bras: [0.88, 0.94], avant: [0.9, 0.94], cuisse: [0.98, 0.76, 0.98], mollet: [0.92, 0.74, 0.92], pied: [0.86, 0.86, 0.86] }, orientation: 'paume',
+    bap: { prise: 0.14, posture: { dos: 0.02 }, tete: [0, 0.32, 0], queue: { racine: [[0.1, 0, 0], [0.45, 0.1, 0]], suite: [[0, 0, 0], [0.05, -0.2, 0]] }, armer(h) { h.baton = h.libre('baton', baton); h.arme.add(h.baton); eaux(h); } },
     habiller(h) {
       const { coudre, Z, B } = h, V = 0x4a40a8, V2 = 0x322a78, PEL = { r1: 0.46, y0: 2.85, cote: 0.36, dos: 0.4, devant: 0.24, sz: 0.76 };
       const volute = (P, q, e, m = 1) => { const E = new THREE.Euler(...q.r), pts = Array.from({ length: 13 }, (_, i) => { const a = 0.4 + (i / 12) * 4.7, r = e * (0.2 + 0.8 * (1 - i / 12)); return new THREE.Vector3(m * cos(a) * r, sin(a) * r, 0.006).applyEuler(E); }).map((v) => [q.p[0] + v.x, q.p[1] + v.y, q.p[2] + v.z]); P.add(fil(pts, (t) => 0.014 - 0.006 * t, 6, 26), 0xffd9a0, { contour: false }); };
@@ -274,7 +284,7 @@ export const SUITE = {
         coudre('genou' + n, (P) => { const [x, y] = I(X(447), 742); bague(P, X(447), 742, 0, 0, 1, [[0.08, 0.06], [0.115, 0.06], [0.125, 0.045], [0.112, 0.03], [0.112, -0.03], [0.125, -0.045], [0.115, -0.06], [0.08, -0.06]], (a, v) => (v > 0.42 && v < 0.6 ? BR : OR)); P.add(joyau(0.105, 0.04, 1 / Math.SQRT2, 4), OR, { p: [x, y, 0.115], s: [0.8, 1.15, 1], flat: true }); P.add(new THREE.OctahedronGeometry(1), 0x36a8ff, { p: [x, y, 0.135], s: [0.045, 0.07, 0.035], flat: true, contour: false }); P.add(new THREE.OctahedronGeometry(1), 0xc0f0ff, { p: [x - 0.012, y + 0.018, 0.158], s: [0.014, 0.024, 0.014], flat: true, contour: false }); }, 'mollet' + n); }
       h.queue = h.souple('queue', { long: 1.7, os: 7, anneaux: 40, tours: 20, section: (t, a) => { const r = 0.12 * (1 - t) ** 0.7 + 0.03 * sin(PI * t), haut = r + 0.1 * sin(PI * min(1, t * 1.05)) ** 1.2; return [t > 0.998 ? 0.003 : max(0.004, r * 0.8), t > 0.998 ? 0.003 : max(0.004, haut), 0]; }, teinte: (t, a) => (abs(sin(a)) > 0.86 && t > 0.08 ? 0xf4567e : sin(a) < 0.1 ? 0xf7a0ba : 0xffb6ca) }, 'bassin', [0, -0.02, -0.2]);
       const N = { peau: 0xfda9c2 }; h.main('G', paume(-1, N), 0.98); h.main('D', serre(1, N), 0.9); h.baton = h.libre('baton', baton); h.arme.add(h.baton);
-      const eau = (n) => brille([[eauCourbe(n * 2.1, 0.42, -0.12), 0x36c4f6, [0, 0, 0], 1], [eauCourbe(n * 2.1 + 0.35, 0.44, -0.08), 0xc8f6ff, [0, 0.02, 0], [1, 1, 1]].map((v, i) => (i === 3 ? 0.99 : v)), [G.boule, 0x7fe4ff, [sin(n * 2.1 + 3.8) * 0.44, 0.24, cos(n * 2.1 + 3.8) * 0.44], 0.05], [G.boule, 0x36c4f6, [sin(n * 2.1 + 4.2) * 0.4, 0.34, cos(n * 2.1 + 4.2) * 0.4], 0.032]]); h.eaux = [0].map((n) => { const g = eau(n); g.children[1].scale.set(0.98, 0.7, 0.98); h.poing.add(g); g.position.set(0, 0.24, 0.12); g.scale.setScalar(0.62); return g; }); h.eaux.push((() => { const g = eau(1); g.children[1].scale.set(0.98, 0.7, 0.98); g.position.set(0, 1.2, 0); g.scale.setScalar(0.5); h.baton.add(g); return g; })());
+      eaux(h);
       chaussures(h, (k) => basket(k, { t: 0x4a40a8, f: 0x3a318c, c: 0xfbeadc, co: 0xe0b8a0, n: OR, nf: 0x2c2566, lacet: OR, sous: 0xf0b030, sangle: false, etoiles: false, flanc: 0x3a318c, chaussette: 0xded2ee, plus: (P) => { tige(P, 0x4a40a8, OR, 0.22, 0.14); P.add(bloc(0.26, 0.22, 0.05, 0.07, 0.02), 0x5e54c4, { p: [0, 0.1, 0.13], r: [-0.25, 0, 0] }); for (const c of cotes) { P.add(meche([0, -0.02, 0.2], [c * 0.09, 0.05, 0.2], [c * 0.17, 0.19, 0.12], 0.05), OR); P.add(joyau(0.05, 0.018, 0.4, 4), OR, { p: [c * 0.185, -0.12, 0.05], r: [0, c * PI / 2, 0], flat: true, contour: false }); } P.add(joyau(0.075, 0.035, 1 / Math.SQRT2, 4), OR3, { p: [0, 0.0, 0.215], r: [-0.3, 0, 0], flat: true }); } }));
     },
     mains(h, e, c) { // le bâton droit planté à côté, l'autre main joue avec l'eau

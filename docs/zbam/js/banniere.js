@@ -42,7 +42,7 @@ export function animer() {
   toile.id = 'b-vivants'; document.getElementById('b-heros').append(toile); boite.classList.add('vivante');
   const sortie = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2, frappe = (x) => (x < 0 || x > 1 ? 0 : x < 0.18 ? -0.35 * Math.sin((x / 0.18) * Math.PI * 0.5) : x < 0.3 ? -0.35 + 1.35 * ((x - 0.18) / 0.12) : (1 - (x - 0.3) / 0.7) ** 2);
   const dessiner = (t) => {
-    const l = Math.min(L, Math.round(toile.clientWidth * Math.min(2, devicePixelRatio))), h = Math.round((l * H) / L); if (toile.width !== l) { toile.width = l; toile.height = h; }
+    const l = Math.min(L * 2, Math.round(toile.clientWidth * Math.min(2, devicePixelRatio))), h = Math.round((l * H) / L); if (toile.width !== l) { toile.width = l; toile.height = h; }
     gl.viewport(0, 0, l, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const mx = +boite.style.getPropertyValue('--mx') || 0, my = +boite.style.getPropertyValue('--my') || 0;
     for (const o of heros) {
       const x = Math.max(0, Math.min(1, (t - o.arrive[0]) / o.arrive[1])), e = 1 - sortie(x), [dx, dy, v, ph] = o.d;

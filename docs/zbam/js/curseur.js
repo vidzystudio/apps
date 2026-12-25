@@ -8,5 +8,5 @@ const fleche = (c) => `<path d='${FLECHE}' stroke='white' stroke-width='13'/><pa
 /** taille va de 0 à 10, comme les autres réglages. */
 export function curseurs(taille) {
   const s = document.documentElement.style, t = 36 + taille * 6;
-  s.setProperty('--viseur', url(t, 32, 32, viseur)); s.setProperty('--viseur-image', url(t, 32, 32, viseur).replace(/\) [\d ]+$/, ')')); s.setProperty('--viseur-taille', t + 'px'); const m = Math.round(t * 0.95); s.setProperty('--fleche', url(m, 10, 7, fleche('white'))); s.setProperty('--doigt', url(m, 10, 7, fleche(J)));
+  s.setProperty('--viseur', url(t, 32, 32, viseur)); s.setProperty('--viseur-image', url(t, 32, 32, viseur).replace(/\) [\d ]+$/, ')')); s.setProperty('--viseur-taille', t + 'px'); const m = Math.round(t * 0.95); s.setProperty('--fleche', url(m, 10, 7, fleche('white'))); s.setProperty('--fleche-image', url(m, 10, 7, fleche('white')).replace(/\) [\d ]+$/, ')')); s.setProperty('--doigt', url(m, 10, 7, fleche(J)));
 }

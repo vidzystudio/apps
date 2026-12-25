@@ -8,6 +8,7 @@ export function teinture(c, habit = 0) {
   return (r, g, b, genre = '') => { // couleurs de l'écran, de 0 à 1 ; rend null quand rien ne change
     const v = Math.max(r, g, b), e = v - Math.min(r, g, b), s = v ? e / v : 0, h = !e ? 0 : v === r ? (((g - b) / e) * 60 + 360) % 360 : v === g ? 120 + ((b - r) / e) * 60 : 240 + ((r - g) / e) * 60;
     const vers = (t, v0, s0) => { const k = Math.min(1.12, v / v0), blanc = Math.min(0.6, Math.max(0, 1 - s / s0)); return t.map((x) => Math.min(1, (x + (1 - x) * blanc) * k)); };
+    if (genre === 'dessin') { if (v < 0.3) return null; if (v < 0.52 && s > 0.36 && h > 8 && h < 40) return vers(bout, 0.45, 0.48); if (s < 0.36 && h > 5 && h < 60) return vers(ventre, 0.96, 0.14); } // les illustrations des menus : le noir reste noir
     if ((h >= 335 || h <= 11) && s > 0.6) return vers(tissu, 0.92, 0.82);
     if (h > 11 && h <= 33 && s > 0.36 && v > 0.62) return vers(poil, 0.97, 0.72);
     if (h > 33 && h <= 55 && s > 0.55 && v > 0.55) return vers(or, 1, 0.82);

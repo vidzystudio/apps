@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { ICONES } from './icones.js';
 import { EMPLACEMENTS } from './sorts.js';
-import { touche } from './touches.js';
+import { seul, touche } from './touches.js';
 import { RARETES, parId } from './cartes.js';
 import { TERRAIN } from './reglages.js';
 import { sons } from './sons.js';
@@ -22,7 +22,7 @@ export class Interface {
     this.objets = [...$('objets').querySelectorAll('.tuile')]; this.compteur(); this.cartes(); this.touches(); this.boss(null); this.dernierSolde = -1; $('retour').hidden = true; if (f.skin?.ton) document.documentElement.style.setProperty('--h', f.skin.ton);
   }
   /** Remet à jour les touches affichées, après un changement dans les réglages. */
-  touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = touche(e.dataset.a); }
+  touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = e.dataset.a === 'direct' && seul() ? 'AUTO' : touche(e.dataset.a); }
   ecran(p, h = 0) { this.v.set(p.x, p.y + h, p.z).project(this.camera); return { x: (this.v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - this.v.y * 0.5) * innerHeight }; }
   /** La plaque en haut à gauche : combattants, équipes ou boss, selon le mode. */
   compteur() { const { mode, vivants } = this.j; $('vivants').textContent = mode.boss ? `BOSS ${Math.min(mode.boss, this.j.bossBattus + 1)} SUR ${mode.boss}` : mode.equipe ? `${this.j.equipes().size} ÉQUIPES` : `${this.j.tournoi ? `MANCHE ${this.j.tournoi.manche} : ` : ''}${vivants} EN VIE`; $('kos').textContent = this.j.joueur.kos; }
@@ -40,7 +40,7 @@ export class Interface {
     const e = $('exploit'); clearTimeout(this.tExploit); e.innerHTML = `${titre ? `<div>${eti(titre, n > 2 ? 'rouge' : 'jaune')}</div>` : ''}<div class="qui"><img src="images/tetes/${c.hero.id}.webp" alt="" style="background:${c.skin?.ton ?? c.hero.c}"><span class="eti"></span></div>`; e.querySelector('.qui .eti').textContent = `${c.nom} est K.-O. !`; e.style.setProperty('--gros', 1 + Math.min(4, n - 1) * 0.14);
     this.tExploit = setTimeout(() => { e.innerHTML = ''; }, titre ? 2600 : 1700);
   }
-  boss(f) { this.leBoss = f; $('boss').hidden = !f; $('jeu').classList.toggle('avecboss', !!f); if (f) { $('nomboss').textContent = f.nom.toUpperCase() + ' GÉANT'; this.compteur(); } }
+  boss(f) { this.leBoss = f; $('boss').hidden = !f; $('jeu').classList.toggle('avecboss', !!f); if (f) { $('nomboss').textContent = this.j.mode.monde ? 'GARDIEN : ' + f.nom.toUpperCase() : f.nom.toUpperCase() + ' GÉANT'; this.compteur(); } }
   annonce(t, c = '', genre = t) { this.afficher(`<div>${eti(t, c)}</div>`, genre); }
   logo() { this.afficher('<img src="images/banniere/logo-zbam.svg" alt="Zbam">', 'logo'); }
   afficher(html, genre) { this.file = this.file.filter((a) => a.genre !== genre); this.file.push({ html, genre }); if (!this.tAnnonce) this.suivante(); }
@@ -59,7 +59,7 @@ export class Interface {
   }
 
   majVie(f) {
-    if (f.boss) return; let b = this.vies.get(f); const c = this.camera.position, vu = f.vivant && f.mode !== 'chute' && !(f.invisible > 0 && !f.estJoueur) && Math.abs(f.p.x - c.x) < 38 && f.p.z < c.z && f.p.z > c.z - 60;
+    if (f.boss) return; let b = this.vies.get(f); const c = this.camera.position, vu = f.vivant && f.mode !== 'chute' && !(f.invisible > 0 && !f.estJoueur) && Math.abs(f.p.x - c.x) < 38 && f.p.z < c.z && f.p.z > c.z - 60 && !(f.bete && f.vie >= f.vieMax); // un petit monstre intact n'encombre pas l'écran
     if (!vu) { if (b && !b.cache) { b.cache = true; b.e.style.display = 'none'; } return; }
     if (!b) { const e = document.createElement('div'); e.className = 'vie' + (f.estJoueur ? ' moi' : f.allie ? ' ami' : ''); e.innerHTML = '<span></span><em></em><div></div>'; if (f.estJoueur || f.allie || this.o.noms) e.firstChild.textContent = f.nom; $('monde').append(e); b = { e, barre: e.lastChild, badge: e.children[1], cartes: -1, n: -1, max: 0 }; this.vies.set(f, b); }
     if (b.cache) { b.cache = false; b.e.style.display = ''; }
@@ -81,7 +81,7 @@ export class Interface {
   }
   /** Un spell vient de finir de recharger : son, éclat sur la tuile et icône au-dessus de la tête. */
   pret(t, f) {
-    sons.pret(t.k); const c = t.e.parentNode; c.classList.remove('charge'); void c.offsetWidth; c.classList.add('charge');
+    if (this.j.paisible) return; sons.pret(t.k); const c = t.e.parentNode; c.classList.remove('charge'); void c.offsetWidth; c.classList.add('charge');
     if (t.k === 'dash') return; const h = f.hero; this.mot(t.k === 'ulti' ? 'ULTI PRÊT' : `<div class="tuile">${ICONES[f.sorts[t.k].icone](h.c, h.d)}</div>`, f.p, { h: 4.6, taille: 1, classe: 'jaune', duree: 0.9, chiffre: t.k === 'ulti' ? '' : 'pret' });
   }
   majTuiles(f) {
@@ -93,14 +93,14 @@ export class Interface {
     for (const e of this.objets) { const n = String(f.objets[e.dataset.o]); if (e.lastChild.textContent !== n) { e.lastChild.textContent = n; e.classList.toggle('zero', n === '0'); } }
   }
   maj(dt) {
-    const j = this.j, f = j.joueur, z = j.zone; for (const c of j.combattants) this.majVie(c); this.majTuiles(f); this.majCoffres(j, f);
+    const j = this.j, f = j.joueur, z = j.zone; for (const c of j.combattants) this.majVie(c); for (const [c, b] of this.vies) if (!j.combattants.includes(c)) { b.e.remove(); this.vies.delete(c); } /* parti pour de bon : sa barre aussi */ this.majTuiles(f); this.majCoffres(j, f);
     if (j.pieces !== this.dernierSolde) { this.dernierSolde = j.pieces; $('pieces').textContent = j.pieces * 5; }
     if (this.leBoss) $('vieboss').style.width = Math.max(0, (this.leBoss.vie / this.leBoss.vieMax) * 100) + '%';
     const attend = !f.vivant && f.retour > 0; $('retour').hidden = !attend; if (attend) $('compte').textContent = Math.ceil(f.retour);
     const tz = z.fini ? 'DERNIER CARRÉ' : `LE SOL TOMBE ${Math.floor(z.temps / 60)}:${String(Math.floor(z.temps % 60)).padStart(2, '0')}`; if (tz !== this.tz) $('zone').textContent = this.tz = tz;
     const c = j.terrain.caseEn(f.p.x, f.p.z), fuir = f.mode === 'sol' && c && (c.etat === 'alerte' || (c.condamnee && z.temps < 25)); $('fuir').hidden = !fuir;
     if (fuir) { const r = j.refuge(f.p); $('fleche').style.transform = `rotate(${Math.atan2(r.x - f.p.x, -(r.z - f.p.z))}rad)`; }
-    if ((this.tCarte -= dt) <= 0) { this.tCarte = 0.1; this.dessinerCarte(); }
+    j.afficher?.(dt); if ((this.tCarte -= dt) <= 0) { this.tCarte = 0.1; this.dessinerCarte(); }
     this.mots = this.mots.filter((m) => {
       m.t += dt; const k = m.t / m.duree; if (k >= 1) { m.e.remove(); return false; }
       const s = this.ecran(m.p, m.h + k * m.monte), g = k < 0.18 ? 0.4 + (k / 0.18) * 0.8 : k < 0.32 ? 1.2 - ((k - 0.18) / 0.14) * 0.2 : 1;
@@ -108,8 +108,9 @@ export class Interface {
     });
   }
   dessinerCarte() {
-    const x = this.pinceau, T = 220, k = T / (TERRAIN.taille - 14), m = (v) => v * k + T / 2, j = this.j, f = j.joueur, P = Math.tan(14 * Math.PI / 180); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 536, 440);
+    const x = this.pinceau, T = 220, j = this.j, monde = j.mode.monde, k = (T / (TERRAIN.taille - 14)) * (monde ? 2.3 : 1), m = (v) => v * k + T / 2, f = j.joueur, P = Math.tan(14 * Math.PI / 180); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 536, 440);
     x.setTransform(2, 0, 2 * P, 2, 268 - T - T * P, 0); // le cadre est penché, pas la map : on la redresse dedans
+    if (monde) x.translate(-f.p.x * k, -f.p.z * k); // l'archipel est grand : la carte suit le joueur
     x.strokeStyle = N; x.lineWidth = 3;
     for (const c of j.terrain.cases) { if (c.etat !== 'sol' && c.etat !== 'alerte') continue; x.fillStyle = c.etat === 'alerte' ? '#ff4d6d' : c.condamnee ? '#c9707f' : c.pont ? j.map.chemin[1] : j.terrain.iles[c.ile].amb.sol[0]; x.beginPath(); x.arc(m(c.x), m(c.z), 2.6 * k, 0, 7); x.fill(); }
     for (const b of j.butins) if (b.type === 'dore' && !b.pris) { x.fillStyle = '#ffd21f'; x.beginPath(); x.arc(m(b.x), m(b.z), 7, 0, 7); x.fill(); x.stroke(); }

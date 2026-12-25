@@ -5,6 +5,7 @@ import { SORTS } from './sorts.js';
 import { neutre, parId } from './cartes.js';
 import { creerModele } from './modele.js';
 import { matierePieces } from './toon.js';
+import { Trainee } from './trainees.js';
 import { tenueDe } from './skins.js';
 
 const FANTOME = matierePieces.clone(); Object.assign(FANTOME, { transparent: true, opacity: 0.45 });
@@ -12,7 +13,7 @@ const BLANC = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const borne = (v) => Math.max(-1, Math.min(1, v));
 
 export class Combattant {
-  /** o : skin (0 à 3), equipe (numéro ou null), boss (niveau, ou 0), trainee (couleurs). */
+  /** o : skin (0 à 3), equipe (numéro ou null), boss (niveau, ou 0), trainee (celle de la boutique, ou null). */
   constructor(j, hero, nom, x, z, estJoueur, { skin = 0, equipe = null, boss = 0, trainee = null } = {}) {
     Object.assign(this, { hero, nom, estJoueur, equipe, boss, trainee, skin: tenueDe(hero.id, skin), echelle: 1, vol: null, tPassage: 0, retour: 0, sorts: SORTS[hero.id], base: HEROS_STATS[hero.id], vivant: true, cartes: [], m: neutre(), kos: 0, degats: 0, objets: { potion: 1, bombe: 0 } });
     Object.assign(this, { v: { x: 0, z: 0 }, vy: 0, angle: Math.random() * 6, dir: { x: 0, z: 1 }, point: { x, z }, mode: 'sol', t: Math.random() * 9, pas: 0, taille: 1 }); // mode : sol, chute ou retour
@@ -26,7 +27,7 @@ export class Combattant {
       const rond = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.15, 40), new THREE.MeshBasicMaterial({ color: allie ? 0x5cc8ff : 0x2ee6a0, transparent: true, opacity: 0.85, depthWrite: false }));
       rond.rotation.x = -Math.PI / 2; rond.position.y = 0.06; this.racine.add(rond);
     }
-    this.allie = allie; if (boss) this.grandir(boss); this.vieMax = this.vie = this.base.vie;
+    this.allie = allie; this.trace = trainee ? new Trainee(j.scene, trainee) : null; if (boss) this.grandir(boss); this.vieMax = this.vie = this.base.vie;
   }
 
   /** Un boss : le même héros, en géant, plus costaud à chaque fois. */
@@ -51,8 +52,8 @@ export class Combattant {
   // ---------- Spells ----------
   lancer(j, nom) {
     const s = this.sorts[nom], e = this.entree;
-    if (this.etourdi > 0 || this.crapaud > 0 || this.mode !== 'sol' || (this.action && (this.action !== 'direct' || nom === 'direct'))) return false;
-    if (nom === 'dash' ? this.dashs < 1 : this.recharge[nom] > 0) return false;
+    if (this.etourdi > 0 || this.crapaud > 0 || this.mode !== 'sol' || (this.action && (!['direct', 'recolte'].includes(this.action) || nom === 'direct' || nom === 'recolte'))) return false;
+    if (nom === 'dash' ? this.dashs < 1 : this.recharge[nom === 'recolte' ? 'direct' : nom] > 0) return false;
     if (nom !== 'dash') this.invisible = 0; this.action = nom; this.tAction = 0; this.touche = false;
     if (nom === 'dash') {
       this.dashs--; if (this.recharge.dash <= 0) this.recharge.dash = s.recharge * this.m.recharge * j.mode.recharge;
@@ -62,8 +63,9 @@ export class Combattant {
       return true;
     }
     if (nom === 'direct') { this.recharge.direct = s.recharge * this.m.cadence; this.attaques++; }
+    else if (nom === 'recolte') this.recharge.direct = s.recharge * this.m.rythme;
     else { this.recharge[nom] = s.recharge * this.m.recharge * j.mode.recharge * (this.estJoueur ? 1 : 1.35); this.bouclier = Math.min(60, this.bouclier + this.m.coquille); }
-    this.angle = this.estJoueur ? j.assister(this, e.angle) : e.angle; this.dir = { x: Math.sin(this.angle), z: Math.cos(this.angle) }; this.cote = 1 - this.cote;
+    this.angle = this.estJoueur && nom !== 'recolte' ? j.assister(this, e.angle) : e.angle; this.dir = { x: Math.sin(this.angle), z: Math.cos(this.angle) }; this.cote = 1 - this.cote;
     if (s.elan) { this.v.x += this.dir.x * s.elan; this.v.z += this.dir.z * s.elan; } s.debut?.(j, this); return true;
   }
   frapper(j, s) {
@@ -100,7 +102,7 @@ export class Combattant {
       if (this.action !== 'dash') this.auBord(j, ax, az, vit); if (this.mode !== 'sol' || this.emprunter(j)) return;
     }
     const allure = Math.min(1, Math.hypot(v.x, v.z) / 7.6), sa = Math.sin(this.angle), ca = Math.cos(this.angle);
-    if (allure > 0.6 && !this.action && !this.hero.flotte && (this.pas += dt) > 0.15 && j.pres(p)) { this.pas = 0; if (this.trainee) this.semer(j, 2); else j.fx.poussiere(p, 1, 0.6); } else if (this.trainee && allure > 0.6 && this.hero.flotte && Math.random() < dt * 14) this.semer(j, 1);
+    if (allure > 0.6 && !this.action && !this.hero.flotte && (this.pas += dt) > 0.15 && j.pres(p)) { this.pas = 0; if (!this.trace) j.fx.poussiere(p, 1, 0.6); }
     this.racine.rotation.set(this.etourdi > 0 ? Math.sin(this.t * 30) * 0.12 : 0, this.angle, 0);
     this.animer(dt, { t: this.t, allure, action: this.action, tAction: this.tAction, cote: this.cote, penche: { x: borne((v.x * ca - v.z * sa) / 7.6), z: borne((v.x * sa + v.z * ca) / 7.6) } });
   }
@@ -131,7 +133,6 @@ export class Combattant {
       this.mode = 'chute'; this.action = null; this.saut = null; this.vy = 3; j.bruit(p, 'chute');
     } else if (!pousse && T.sur(ax, az, 0.35)) glisser((x, z) => T.sur(x, z, 0.35));
   }
-  semer(j, n) { const p = this.p; for (let i = 0; i < n; i++) j.fx.grain(p.x + (Math.random() - 0.5) * 0.9, 0.25 + Math.random() * 0.5, p.z + (Math.random() - 0.5) * 0.9, 0, 0.9 + Math.random(), 0, 0.17, 0.7, this.trainee[Math.floor(Math.random() * this.trainee.length)], 0.5); }
   /** Marcher sur un trampoline ou un portail envoie vers son jumeau. */
   emprunter(j) {
     if (this.tPassage > 0 || this.boss) return false; const q = j.terrain.passage(this.p); if (!q) return false; const b = q.vers, o = j.terrain.iles[b.c.ile], l = Math.hypot(o.x - b.x, o.z - b.z) || 1; let a = { x: b.x + ((o.x - b.x) / l) * 2.2, z: b.z + ((o.z - b.z) / l) * 2.2 }; if (!j.terrain.sur(a.x, a.z, 0.4)) a = { x: b.x, z: b.z };
@@ -159,5 +160,5 @@ export class Combattant {
     this.animer(dt, { t: this.t, allure: 0, action: null, tAction: 0, cote: 0, penche: { x: 0, z: 0 } });
   }
   blanchir(oui) { for (const [o, m] of this.mailles) o.material = oui ? BLANC : this.cache ? FANTOME : m; }
-  retirer() { this.vivant = false; this.racine.removeFromParent(); }
+  retirer() { this.vivant = false; this.racine.removeFromParent(); this.trace?.vider(); }
 }

@@ -1,4 +1,6 @@
 // L'archipel : des cases hexagonales de terre qui peuvent trembler, tomber et repousser.
+import { Brise } from './brise.js';
+import { vent } from './tissu.js';
 import * as THREE from './lib/three.module.js';
 import { TERRAIN as T } from './reglages.js';
 import { G, Pieces, forme, hasard, matiereContour, matierePieces, peinte, toon } from './toon.js';
@@ -49,6 +51,8 @@ export class Terrain {
     for (let i = 1; i <= n; i++) { const k = i / n, x = a.x + dx * k, z = a.z + dz * k; if (!this.solide(x + nx, z + nz) || !this.solide(x - nx, z - nz)) return false; }
     return true;
   }
+  /** Vrai si un arbre, un rocher ou une ruine arrête les tirs entre deux points. */
+  masque(a, b) { return this.obstacles.some((o) => !o.mort && !o.bas && distanceSegment(o.x, o.z, a, b) < o.r + 0.2); }
   /** Prochain point à rejoindre pour aller vers b (recherche A*). */
   chemin(a, b) {
     const d = this.caseEn(a.x, a.z), f = this.caseEn(b.x, b.z); if (!d || !f || d === f) return b;
@@ -78,7 +82,7 @@ export class Terrain {
   // ---------- Effondrement ----------
   /** Fait trembler une case puis la laisse tomber. Si retour > 0, elle repousse après ce temps. */
   effondrer(c, delai, retour = 0) { if (c.etat !== 'sol') { if (!retour) c.retour = 0; return; } c.etat = 'alerte'; c.t = delai; c.retour = retour; }
-  condamner(filtre) { for (const c of this.cases) { const v = c.etat === 'sol' && filtre(c); if (v !== c.condamnee) { c.condamnee = v; this.teinter(c); } } }
+  condamner(filtre) { this.vRouges = (this.vRouges ?? 0) + 1; for (const c of this.cases) { const v = c.etat === 'sol' && filtre(c); if (v !== c.condamnee) { c.condamnee = v; this.teinter(c); } } }
 
   placer(c) {
     const M = this._m, k = c.etat === 'alerte' ? 0.05 : 0, x = c.x + Math.sin(this.t * 60 + c.i) * k, z = c.z + Math.cos(this.t * 53 + c.i) * k, y = c.etat === 'vide' ? -300 : c.y;
@@ -93,10 +97,10 @@ export class Terrain {
     this.dessus.setColorAt(c.i, C); this.teinte = true;
   }
   maj(dt, quandTombe) {
-    this.t += dt; this.nuages.rotation.y = this.t * 0.005;
+    this.t += dt; this.nuages.rotation.y = this.t * 0.005; this.balancer();
     for (const q of this.passages) { const ok = (o) => o.c.etat === 'sol'; q.actif = ok(q) && ok(q.vers); q.m.visible = q.actif; if (q.tourne) q.tourne.rotation.z = this.t * 2.6; q.choc = Math.max(0, q.choc - dt * 2.5); const k = q.choc * Math.sin(this.t * 34) * 0.3; q.m.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5); }
     for (const c of this.cases) {
-      if (c.etat === 'sol') continue;
+      if (c.etat === 'sol' || c.etat === 'verrou') continue; // verrou : une case de l'archipel pas encore ouverte
       if (c.etat === 'alerte') {
         c.t -= dt; if (c.t <= 0) { c.etat = 'chute'; c.vy = 1; quandTombe(c); if (!c.retour) for (const d of c.decors) d.o.mort = true; }
         this.teinter(c); this.placer(c);
@@ -128,83 +132,63 @@ export class Terrain {
     });
     this.dessus = new THREE.InstancedMesh(g, mat, n); this.dessus.receiveShadow = true;
 
-    const P = new Pieces(), K = this.map.cotes, etages = [[-0.14, 1, K[0]], [-0.45, 1.01, K[1]], [-2.2, 0.97, K[2]], [-4.6, 0.86, K[3]], [-7.5, 0.6, K[4]], [-10, 0.12, 0]];
+    this.cotes = new THREE.InstancedMesh(this.falaise(this.map.cotes), FALAISE, n);
+    this.semerNuages();
+    for (const m of [this.dessus, this.cotes, this.nuages]) { m.frustumCulled = false; this.groupe.add(m); }
+  }
+  /** Le flanc d'une case, du bord de l'herbe jusqu'à la pointe. K : ses cinq couleurs. */
+  falaise(K) {
+    const coin = (i, r) => [Math.sin((i / 6) * Math.PI * 2) * r, Math.cos((i / 6) * Math.PI * 2) * r];
+    const P = new Pieces(), etages = [[-0.14, 1, K[0]], [-0.45, 1.01, K[1]], [-2.2, 0.97, K[2]], [-4.6, 0.86, K[3]], [-7.5, 0.6, K[4]], [-10, 0.12, 0]];
     for (let e = 0; e < etages.length - 1; e++) {
       const p = [], [y1, k1, coul] = etages[e], [y2, k2] = etages[e + 1];
       for (let i = 0; i < 6; i++) { const a = coin(i, S * k1), b = coin(i + 1, S * k1), c = coin(i, S * k2), d = coin(i + 1, S * k2); p.push(a[0], y1, a[1], c[0], y2, c[1], b[0], y1, b[1], b[0], y1, b[1], c[0], y2, c[1], d[0], y2, d[1]); }
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.computeVertexNormals(); P.add(q, coul, { contour: false });
     }
-    this.cotes = new THREE.InstancedMesh(P.fin().children[0].geometry, FALAISE, n);
-
+    return P.fin().children[0].geometry;
+  }
+  semerNuages() {
     const N = 300, boule = new THREE.IcosahedronGeometry(1, 2), tons = this.map.nuages; boule.setAttribute('normal', boule.attributes.position.clone());
     this.nuages = new THREE.InstancedMesh(boule, peinte(toon({ color: 0xffffff }), 'fond'), N);
     for (let i = 0; i < N; i++) {
       const a = this.alea() * 6.28, d = Math.sqrt(this.alea()) * 150, s = 7 + this.alea() * 11;
       this.nuages.setMatrixAt(i, this._m.makeScale(s * 1.35, s * 0.72, s).setPosition(Math.cos(a) * d, -25 - this.alea() * 9, Math.sin(a) * d)); this.nuages.setColorAt(i, this._c.set(tons[i % 4]));
     }
-    for (const m of [this.dessus, this.cotes, this.nuages]) { m.frustumCulled = false; this.groupe.add(m); }
   }
 
+  /** Le sol dessiné : de grands aplats, des chemins clairs aux bords déchirés, quelques brins d'herbe. */
   peindre() {
-    const P = 4096, c = document.createElement('canvas'); c.width = c.height = P;
-    const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea;
-    const tache = (px, pz, r, coul, ov = 1) => { x.fillStyle = coul; x.beginPath(); for (let i = 0; i <= 26; i++) { const a = (i / 26) * 6.2832, d = r * (1 + 0.13 * Math.sin(a * 3 + px) + 0.08 * Math.sin(a * 5 + pz)); x.lineTo(m(px + Math.cos(a) * d), m(pz + Math.sin(a) * d * ov)); } x.fill(); };
-    x.fillStyle = this.iles[0].amb.sol[0]; x.fillRect(0, 0, P, P);
-    for (const o of this.iles.slice(1)) tache(o.x, o.z, o.r * 1.35, o.amb.sol[0]);
-    for (const o of this.iles) for (let i = 0; i < o.r * 3; i++) { const a = al() * 6.28, d = Math.sqrt(al()) * o.r; tache(o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, 0.7 + al() * 2.2, o.amb.sol[1 + (i % 2)], 0.7); }
-    // Chemins et clairières de terre
-    x.lineCap = x.lineJoin = 'round';
-    // Des taches de lumière et d'ombre, posées au pinceau
-    for (let i = 0; i < 1500; i++) { const ca = this.cases[Math.floor(al() * this.cases.length)], b = al() * 0.7 - 0.9, l = 0.8 + al() * 2.6, px = ca.x + (al() - 0.5) * 4, pz = ca.z + (al() - 0.5) * 4; x.strokeStyle = i % 2 ? '#2a1a5016' : '#fff6d814'; x.lineWidth = (0.3 + al() * 0.9) * u; x.beginPath(); x.moveTo(m(px), m(pz)); x.quadraticCurveTo(m(px + Math.cos(b) * l), m(pz + Math.sin(b) * l + 0.3), m(px + Math.cos(b) * l * 2), m(pz + Math.sin(b) * l * 2)); x.stroke(); }
-    this.paver(x, m, u, tache);
-    for (const o of this.lacs) {
-      for (const [coul, k] of [['#ffffff', 1.05], ['#7cc4f0', 1], ['#9ad8fa', 0.9]]) tache(o.x, o.z, o.lac * k, coul);
-      x.strokeStyle = '#ffffffb0'; x.lineCap = 'round'; for (let i = 0; i < o.lac * 2.4; i++) { const a = al() * 6.28, d = Math.sqrt(al()) * o.lac * 0.75, px = o.x + Math.cos(a) * d, pz = o.z + Math.sin(a) * d, l = 0.5 + al() * 1.6; x.lineWidth = (0.1 + al() * 0.16) * u; x.beginPath(); x.moveTo(m(px), m(pz)); x.lineTo(m(px + l), m(pz - l * 0.8)); x.stroke(); }
+    const P = 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea;
+    const forme = (px, pz, r, coul, dents, creux) => { // une flaque aux bords découpés, comme un coup de gouache
+      const n = Math.round(r * dents), dep = al() * 6; x.fillStyle = coul; x.beginPath();
+      for (let i = 0; i <= n; i++) { const a = (i / n) * 6.2832, d = r * (1 + 0.07 * Math.sin(a * 3 + dep) + 0.04 * Math.sin(a * 7 + dep * 2)) + (i % 2 ? creux : -creux) * (0.3 + al()); x[i ? 'lineTo' : 'moveTo'](m(px + Math.cos(a + (al() - 0.5) * 0.25 / r) * d), m(pz + Math.sin(a) * d)); } x.fill(); };
+    x.fillStyle = this.iles[0].amb.sol[0]; x.fillRect(0, 0, c.width, c.height); x.lineCap = x.lineJoin = 'round';
+    for (const o of this.iles.slice(1)) forme(o.x, o.z, o.r * 1.32, o.amb.sol[0], 1.5, 0.5);
+    for (const o of this.iles) for (let i = 0; i < o.r * 0.45; i++) { const a = al() * 6.28, d = Math.sqrt(al()) * o.r; forme(o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, 1.2 + al() * 2.4, o.amb.sol[1], 4, 0.12); }
+    const [terre, clair, bord] = this.map.chemin, routes = this.ponts.map(([a, b]) => { const mx = (a.x + b.x) / 2 - (b.z - a.z) * 0.12, mz = (a.z + b.z) / 2 + (b.x - a.x) * 0.12; return (t) => { const i = 1 - t; return [i * i * a.x + 2 * i * t * mx + t * t * b.x, i * i * a.z + 2 * i * t * mz + t * t * b.z]; }; });
+    const graine = this.iles.map((o, i) => (i ? 3.6 : 6.6) * (0.92 + al() * 0.2));
+    for (const [coul, plus, dy] of [[bord, 0.14, 0.13], [terre, 0, 0]]) {
+      const suite = routes.map((f, k) => { const pts = []; for (let i = 0; i <= 46; i++) { const t = i / 46, [px, pz] = f(t), [qx, qz] = f(Math.min(1, t + 0.01)), [ox, oz] = f(Math.max(0, t - 0.01)), l = Math.hypot(qx - ox, qz - oz) || 1, h = (n) => { const v = Math.sin(n * 91.7 + k * 13.1) * 43758.5; return v - Math.floor(v); }, w = 1.55 + 0.28 * Math.sin(i * 0.7 + k) ; pts.push([px, pz, -(qz - oz) / l, (qx - ox) / l, w + (h(i) - 0.5) * 0.55, w + (h(i + 99) - 0.5) * 0.55]); } return pts; });
+      x.fillStyle = coul; for (const pts of suite) { x.beginPath(); pts.forEach(([a, b, nx, nz, g], i) => x[i ? 'lineTo' : 'moveTo'](m(a + nx * (g + plus)), m(b + nz * (g + plus) + dy))); [...pts].reverse().forEach(([a, b, nx, nz, , d]) => x.lineTo(m(a - nx * (d + plus)), m(b - nz * (d + plus) + dy))); x.fill(); }
+      this.iles.forEach((o, i) => { const s = al, r = graine[i] + plus; x.beginPath(); for (let k = 0; k <= 90; k++) { const a = (k / 90) * 6.2832, v = Math.sin((k % 90) * 57.3 + i * 7.7) * 43758.5, d = r * (1 + 0.08 * Math.sin(a * 3 + i) + 0.05 * Math.sin(a * 5 + i * 2)) + (v - Math.floor(v) - 0.5) * 0.4; x[k ? 'lineTo' : 'moveTo'](m(o.x + Math.cos(a) * d), m(o.z + Math.sin(a) * d * 0.94 + dy)); } x.fill(); });
     }
-    // Les fissures de lave
-    if (this.map.geysers) for (const o of this.iles) for (let i = 0; i < o.r * 0.7; i++) {
-      const a = al() * 6.28, d = o.r * (0.35 + al() * 0.6), pts = [[o.x + Math.cos(a) * d, o.z + Math.sin(a) * d]]; let b = al() * 6.28; for (let k = 0; k < 4; k++) { b += (al() - 0.5) * 1.8; const q = pts.at(-1); pts.push([q[0] + Math.cos(b) * 0.9, q[1] + Math.sin(b) * 0.9]); }
-      for (const [coul, l] of [['#ff5a1f', 0.34], ['#ffd23a', 0.13]]) { x.strokeStyle = coul; x.lineWidth = l * u; x.beginPath(); pts.forEach((q, k) => x[k ? 'lineTo' : 'moveTo'](m(q[0]), m(q[1]))); x.stroke(); }
+    for (const f of routes) for (let i = 0; i < 5; i++) { const [a, b] = f(0.12 + al() * 0.76); x.fillStyle = clair; x.beginPath(); x.ellipse(m(a + (al() - 0.5) * 1.4), m(b + (al() - 0.5) * 1.4), u * (0.4 + al() * 0.7), u * (0.14 + al() * 0.16), al() * 3, 0, 7); x.fill(); }
+    for (const o of this.lacs) { // la glace : un bord de neige, deux bleus, des reflets en biais
+      forme(o.x, o.z, o.lac * 1.07, '#ffffff', 1.4, 0.16); forme(o.x, o.z, o.lac, '#8fc6ef', 1.4, 0.1); forme(o.x, o.z, o.lac * 0.93, '#b4defa', 1.4, 0.1); x.save(); x.beginPath(); x.arc(m(o.x), m(o.z), o.lac * 0.84 * u, 0, 7); x.clip(); x.fillStyle = '#d6f0ff';
+      for (let i = 0; i < o.lac * 0.9; i++) { const px = o.x + (al() - 0.5) * o.lac * 1.7, pz = o.z + (al() - 0.5) * o.lac * 1.7, l = 1 + al() * 3, e = 0.12 + al() * 0.5; x.beginPath(); for (const [a, b] of [[-l, l], [-l + e * 2, l], [l + e * 2, -l], [l, -l]]) x.lineTo(m(px + a), m(pz + b * 0.8)); x.fill(); } x.restore();
     }
-    // Place pavée au centre
-    for (let i = 0; i < 3600; i++) { // brins d'herbe
-      const ca = this.cases[Math.floor(al() * this.cases.length)], px = ca.x + (al() - 0.5) * 4, pz = ca.z + (al() - 0.5) * 4, o = this.iles[ca.ile]; if (ca.pont || Math.hypot(px - o.x, pz - o.z) < (ca.ile ? 4.6 : 8) || this.glisse({ x: px, z: pz })) continue;
-      x.strokeStyle = o.amb.sol[1 + (i % 2)]; x.lineWidth = 0.1 * u; x.beginPath(); for (const k of [-1, 0, 1]) { x.moveTo(m(px + k * 0.12), m(pz)); x.lineTo(m(px + k * 0.27), m(pz - 0.34 + Math.abs(k) * 0.1)); } x.stroke();
+    if (this.map.geysers) for (const o of this.iles) for (let i = 0; i < o.r * 0.6; i++) { // les fissures de lave, larges au milieu et pointues aux bouts
+      const a = al() * 6.28, d = o.r * (0.4 + al() * 0.55), pts = [[o.x + Math.cos(a) * d, o.z + Math.sin(a) * d]]; let b = al() * 6.28; for (let k = 0; k < 6; k++) { b += (al() - 0.5) * 1.9; const [px, pz] = pts.at(-1); pts.push([px + Math.cos(b) * 0.8, pz + Math.sin(b) * 0.8]); }
+      for (const [coul, l] of [['#6a3a52', 0.36], ['#ff6a2a', 0.24], ['#ffd45a', 0.1]]) { x.fillStyle = coul; x.beginPath(); const bord = (g) => pts.map(([px, pz], k) => { const e = l * Math.sin((k / 6) * Math.PI) * g; return [m(px + e * 0.7), m(pz + e)]; }); for (const q of [...bord(1), ...bord(-1).reverse()]) x.lineTo(...q); x.fill(); }
     }
-    // Liseré clair au bord du vide
-    for (const [coul, l] of [['#1e103c24', 5.2], ['#1e103c2c', 3.2], ['#1e103c38', 1.7], ['#fff2d47a', 0.34]]) {
-      x.strokeStyle = coul; x.lineWidth = l * u; x.beginPath();
-      for (const ca of this.cases) ca.voisins.forEach((v, i) => { if (v) return; const [q, r] = VOISINS[i], a = Math.atan2(R3 * (q + r / 2), 1.5 * r); for (const s of [-1, 1]) { const b = a + (s * Math.PI) / 6; x[s < 0 ? 'moveTo' : 'lineTo'](m(ca.x + Math.sin(b) * S), m(ca.z + Math.cos(b) * S)); } });
-      x.stroke();
+    const touche = TOUCHES[this.map.motif] ?? TOUCHES.pres;
+    for (let i = 0; i < 1500; i++) {
+      const ca = this.cases[Math.floor(al() * this.cases.length)], px = ca.x + (al() - 0.5) * 4, pz = ca.z + (al() - 0.5) * 4, o = this.iles[ca.ile]; if (ca.pont || Math.hypot(px - o.x, pz - o.z) < (ca.ile ? 5 : 8.4)) continue; if (this.ponts.some(([a, b]) => distanceSegment(px, pz, a, b) < 3.4)) continue;
+      touche(x, m(px), m(pz), u * (0.75 + al() * 0.5), o.amb.sol, al);
     }
+    x.strokeStyle = '#5a3a6a'; x.lineWidth = 0.09 * u; x.beginPath(); // le trait au bord du vide
+    for (const ca of this.cases) ca.voisins.forEach((v, i) => { if (v) return; const [q, r] = VOISINS[i], a = Math.atan2(R3 * (q + r / 2), 1.5 * r); for (const s of [-1, 1]) { const b = a + (s * Math.PI) / 6; x[s < 0 ? 'moveTo' : 'lineTo'](m(ca.x + Math.sin(b) * S * 0.985), m(ca.z + Math.cos(b) * S * 0.985)); } }); x.stroke();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-  }
-
-  /** Les chemins en dalles irrégulières, usées et mangées par l'herbe. */
-  paver(x, m, u, tache) {
-    const al = this.alea, [c0, c1, c2] = this.map.chemin.map((c) => new THREE.Color(c).lerp(new THREE.Color(0x8a8ca8), 0.6)), hex = (c) => '#' + c.getHexString();
-    const joint = hex(c2.clone().multiplyScalar(0.42)), tons = [c0, c1, c2, c0.clone().lerp(c1, 0.5)].map((c) => c.clone().multiplyScalar(0.86));
-    const dalle = (px, pz, l, h, a) => {
-      if (al() < 0.05) return; const pts = [[-1, -1], [0.1, -1.04], [1, -1], [1.03, 0.2], [1, 1], [-0.2, 1.03], [-1, 1], [-1.02, -0.1]].map(([i, k]) => { const X = i * l * (0.9 + al() * 0.09), Z = k * h * (0.88 + al() * 0.1); return [m(px + X * Math.cos(a) - Z * Math.sin(a)), m(pz + X * Math.sin(a) + Z * Math.cos(a))]; });
-      const trace = (dx) => { x.beginPath(); pts.forEach(([i, k], n) => x[n ? 'lineTo' : 'moveTo'](i + dx, k + dx)); x.closePath(); }, c = tons[Math.floor(al() * 4)].clone().multiplyScalar(0.88 + al() * 0.24);
-      x.fillStyle = x.strokeStyle = hex(c.clone().multiplyScalar(1.32)); x.lineWidth = 0.1 * u; trace(-0.045 * u); x.fill(); x.stroke(); x.fillStyle = x.strokeStyle = hex(c); trace(0.03 * u); x.fill(); x.stroke();
-      if (al() < 0.16) { x.strokeStyle = joint; x.lineWidth = 0.07 * u; const [p, q] = [pts[Math.floor(al() * 4)], pts[4 + Math.floor(al() * 4)]]; x.beginPath(); x.moveTo(...p); x.lineTo((p[0] + q[0]) / 2 + (al() - 0.5) * u * 0.6, (p[1] + q[1]) / 2 + (al() - 0.5) * u * 0.6); x.lineTo(...q); x.stroke(); }
-    };
-    const routes = this.ponts.map(([a, b]) => { const mx = (a.x + b.x) / 2 - (b.z - a.z) * 0.05, mz = (a.z + b.z) / 2 + (b.x - a.x) * 0.05; return (t) => { const i = 1 - t; return { x: i * i * a.x + 2 * i * t * mx + t * t * b.x, z: i * i * a.z + 2 * i * t * mz + t * t * b.z, a: Math.atan2(2 * i * (mz - a.z) + 2 * t * (b.z - mz), 2 * i * (mx - a.x) + 2 * t * (b.x - mx)), l: Math.hypot(b.x - a.x, b.z - a.z) }; }; });
-    for (const [coul, l, k] of [['#1e103c30', 4.7, 1.14], [joint, 3.8, 1]]) { x.strokeStyle = coul; x.lineWidth = l * u; for (const f of routes) { x.beginPath(); for (let i = 0; i <= 24; i++) { const p = f(i / 24); x[i ? 'lineTo' : 'moveTo'](m(p.x), m(p.z)); } x.stroke(); } this.iles.forEach((o, i) => tache(o.x, o.z, (i ? 4.1 : 7.3) * k, coul, 0.9)); }
-    for (const f of routes) { const n = Math.round(f(0).l / 1.12); for (let i = 0; i < n; i++) { const p = f((i + 0.5) / n), d = i % 2 ? [[-1.18, 0.6], [0, 0.55], [1.18, 0.6]] : [[-0.88, 0.86], [0.88, 0.86]]; for (const [e, w] of d) dalle(p.x - Math.sin(p.a) * e, p.z + Math.cos(p.a) * e, 0.54, w, p.a); } }
-    this.iles.forEach((o, i) => {
-      const R = i ? 3.9 : 7; tache(o.x, o.z, R * 1.02, joint, 0.95);
-      for (let r = 0; r < R - 0.4; r += 1.12) { const n = r ? Math.max(5, Math.round((r * 6.283) / 1.5)) : 1; for (let k = 0; k < n; k++) { const a = ((k + (r % 2 ? 0.5 : 0)) / n) * 6.283; dalle(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r * 0.95, 0.54, r ? (r * 3.1416) / n * 0.96 : 0.6, a); } }
-      for (let k = 0; k < R * 5; k++) { const a = al() * 6.28, d = R * (0.86 + al() * 0.24); tache(o.x + Math.cos(a) * d, o.z + Math.sin(a) * d * 0.95, 0.25 + al() * 0.5, o.amb.sol[k % 3], 0.8); }
-    });
-    for (const c of this.cases) if (al() < 0.6) { const o = this.iles[c.ile]; if (this.ponts.some(([a, b]) => { const d = distanceSegment(c.x, c.z, a, b); return d > 1.4 && d < 2.6; })) tache(c.x + al() - 0.5, c.z + al() - 0.5, 0.3 + al() * 0.6, o.amb.sol[Math.floor(al() * 3)], 0.8); }
-  }
-  /** L'ombre douce au pied de chaque décor. */
-  assombrir() {
-    const c = this.texture.image, P = c.width, x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P;
-    for (const o of this.obstacles) { const r = ((o.r + 1.15) / TAILLE) * P, g = x.createRadialGradient(m(o.x), m(o.z), r * 0.25, m(o.x), m(o.z), r); g.addColorStop(0, '#1a0e3ca0'); g.addColorStop(1, '#1a0e3c00'); x.fillStyle = g; x.fillRect(m(o.x) - r, m(o.z) - r, r * 2, r * 2); }
-    this.texture.needsUpdate = true;
   }
 
   /** Cherche un endroit libre pour y poser quelque chose. */
@@ -215,22 +199,23 @@ export class Terrain {
     }
     return null;
   }
+  plier(g, k) { g.rotation.order = 'ZXY'; (this.souples ??= []).push({ g, k }); }
   poser(groupe, p, r, bas = false) { const o = { x: p.x, z: p.z, r, bas }; groupe.position.set(p.x, 0, p.z); this.groupe.add(groupe); this.caseEn(p.x, p.z).decors.push({ groupe, o }); this.obstacles.push(o); }
 
   decorer() {
     const al = this.alea, M = this.map, id = M.id; this.relier();
     this.iles.forEach((o, i) => {
       const semer = (n, marge, f) => { for (let k = 0; k < n; k++) { const p = this.place(i, marge); if (p) f(p, k); } };
-      semer(i ? 5 : 11, 0.8, (p, k) => { const s = 0.85 + (k % 3) * 0.2, g = forme(`arbre-${id}-${o.amb.arbre[0]}-${k % 3}`, (P) => ARBRES[M.arbre](P, o.amb.arbre, al, s)); g.rotation.y = al() * 6; this.poser(g, p, 0.55 * s); });
-      semer(i ? 3 : 6, 1, (p, k) => { const s = [0.8, 1.15][k % 2], g = forme(`rocher-${id}-${k % 2}`, (P) => rocher(P, s, al, M.rocher)); g.rotation.y = al() * 6; this.poser(g, p, s * 1.02, k % 2 === 0); });
+      semer(i ? 5 : 11, 0.8, (p, k) => { const s = 0.85 + (k % 3) * 0.2, g = forme(`arbre-${id}-${o.amb.arbre[0]}-${k % 3}`, (P) => ARBRES[M.arbre](P, o.amb.arbre, al, s)); g.rotation.y = al() * 6; this.plier(g, 1); this.poser(g, p, 0.55 * s); });
+      semer(i ? 1 : 3, 1, (p, k) => { const s = [0.8, 1.15][k % 2], g = forme(`rocher-${id}-${k % 2}`, (P) => rocher(P, s, al, M.rocher)); g.rotation.y = al() * 6; this.poser(g, p, s * 1.02, k % 2 === 0); });
       semer(i ? 2 : 6, 0.9, (p, k) => { const g = forme(`ruine-${id}-${(k + i) % 3}`, (P) => ruine(P, (k + i) % 3, al, M.pierre)); g.rotation.y = [0.3, -0.5, 1.1][(k * 2 + i) % 3]; this.poser(g, p, 0.95); });
-      semer(i ? 2 : 4, 0.6, (p, k) => { const g = forme(`lanterne-${id}`, (P) => lanterne(P)); const h = new THREE.Mesh(PLAN, HALO); h.rotation.x = -Math.PI / 2; h.position.y = 0.07; h.scale.setScalar(10); h.renderOrder = 1; g.add(h); this.poser(g, p, 0.32); });
-    }); this.assombrir();
+      semer(i ? 2 : 4, 0.6, (p, k) => { const g = forme(`buisson-${o.amb.arbre[0]}-${k % 2}`, (P) => feuillage(P, [[0, 0.5, 0, 0.62], [0.55, 0.36, 0.2, 0.44], [-0.5, 0.34, 0.12, 0.42]], o.amb.arbre, al), 0.03); this.plier(g, 1.7); this.poser(g, p, 0.7, true); });
+    });
     // Fleurs, buissons et champignons, regroupés par motif pour rester légers
     this.kits = [];
     for (let k = 0; k < 6; k++) {
-      const miennes = this.cases.filter((c) => c.i % 6 === k && !c.pont && !this.glisse(c) && Math.hypot(c.x - this.iles[c.ile].x, c.z - this.iles[c.ile].z) > (c.ile ? 5 : 9)); if (!miennes.length) continue;
-      const mailles = forme(`motif-${id}-${k}`, (P) => MOTIFS[M.motif](P, k, al)).children.map((m, i) => { const im = new THREE.InstancedMesh(m.geometry, i ? matiereContour(0.045) : matierePieces, miennes.length); im.castShadow = !i && (k === 3 || (k === 4 && M.motif !== 'fleurs')); im.frustumCulled = false; this.groupe.add(im); return im; });
+      const miennes = this.cases.filter((c) => c.i % 6 === k && !c.pont && !c.decors.length && !this.passages.some((q) => q.c === c) && !this.glisse(c) && Math.hypot(c.x - this.iles[c.ile].x, c.z - this.iles[c.ile].z) > (c.ile ? 5 : 9)); if (!miennes.length) continue;
+      const mailles = forme(`motif-${id}-${k}`, (P) => MOTIFS[M.motif](P, k, al)).children.map((m, i) => { const im = new THREE.InstancedMesh(m.geometry, i ? matiereContour(0.045) : matierePieces, miennes.length); im.castShadow = !i && (k === 3 || k === 4); im.frustumCulled = false; this.groupe.add(im); return im; });
       this.kits.push(mailles); miennes.forEach((c, i) => { c.kit = { mailles, i }; });
     }
     for (const c of this.cases) { this.placer(c); this.teinter(c); }
@@ -243,7 +228,13 @@ export class Terrain {
       deux[0].vers = deux[1]; deux[1].vers = deux[0]; this.passages.push(...deux);
     }
   }
-  liberer() { this.groupe.removeFromParent(); this.texture.dispose(); for (const m of [this.dessus, this.cotes, this.nuages]) m.geometry.dispose(); this.dessus.material.dispose(); for (const q of this.passages) q.tourne?.material.dispose(); for (const m of [this.dessus, this.cotes, this.nuages, ...this.kits.flat()]) m.dispose(); }
+  /** Les arbres et les buissons plient sous les rafales, chacun à son tour. */
+  balancer() {
+    const w = this._w ??= new THREE.Vector3(); for (const { g, k } of this.souples ?? []) { vent(this.t, g.position, w); const f = this.t * 2.3 + g.position.x + g.position.z; g.rotation.z = (-w.x * 0.012 + Math.sin(f) * 0.012) * k; g.rotation.x = (w.z * 0.012 + Math.cos(f * 0.83) * 0.009) * k; const e = Math.sin(f * 1.37) * 0.012 * k; g.scale.set(1 + e, 1 - e, 1 + e); }
+  }
+  /** Le vent visible, autour de ce que filme la caméra. */
+  souffler(dt, camera) { if (!this.brise) this.brise = new Brise(this.groupe, this.map.brise); const c = this._c2 ??= new THREE.Vector3(); this.brise.maj(dt, c.set(camera.x, 0, camera.z - camera.y * 0.55)); }
+  liberer() { this.brise?.retirer(); this.groupe.removeFromParent(); this.texture.dispose(); for (const m of [this.dessus, this.cotes, this.nuages]) m.geometry.dispose(); this.dessus.material.dispose(); for (const q of this.passages) q.tourne?.material.dispose(); for (const m of [this.dessus, this.cotes, this.nuages, ...this.kits.flat()]) m.dispose(); }
 }
 
 function distanceSegment(x, z, a, b) { const dx = b.x - a.x, dz = b.z - a.z, k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a.x - dx * k, z - a.z - dz * k); }
@@ -253,16 +244,30 @@ const SPIRALE = (() => { const p = []; for (let b = 0; b < 3; b++) for (let i = 
 function portailFormes(P) { P.add(G.tube, 0x2a1a6c, { p: [0, 0.05, 0], s: [1.25, 0.12, 1.25] }).add(G.anneau, 0x5ce0f0, { p: [0, 0.16, 0], s: [1.25, 1.25, 0.75], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.2832; P.add(G.caillou, 0xff7af0, { p: [Math.cos(a) * 1.5, 0.4, Math.sin(a) * 1.5], s: [0.17, 0.36, 0.17], flat: true }); } }
 function gelatine(P) { P.add(G.tube, 0xffffff, { p: [0, 0.08, 0], s: [1.55, 0.16, 1.55] }).add(G.tube, 0xff3d7d, { p: [0, 0.32, 0], s: [1.25, 0.4, 1.25] }).add(G.boule, 0xff6fa4, { p: [0, 0.5, 0], s: [1.2, 0.26, 1.2] }); for (const [x, z] of [[-0.5, -0.35], [0.35, 0.4], [0.45, -0.45]]) P.add(G.petite, 0xffd0e2, { p: [x, 0.7, z], s: [0.2, 0.06, 0.14], contour: false }); }
 
+/** Une jupe de sapin : un cône creux au bord en dents, qui retombe. dents : combien ; creux : leur profondeur. */
+function jupe(dents, creux) {
+  const pos = [], n = dents * 6, H = [[0, 0.5], [0.42, 0.12], [0.8, -0.28], [1, -0.5]], pt = (i, [r, y]) => { const a = (i / n) * 6.2832, k = Math.abs(Math.sin((i / n) * Math.PI * dents)); return [Math.cos(a) * r * (1 - creux * r * (1 - k)), y - creux * r * r * k * 0.7, Math.sin(a) * r * (1 - creux * r * (1 - k))]; };
+  for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { const a = pt(i, H[j]), b = pt(i + 1, H[j]), c = pt(i, H[j + 1]), d = pt(i + 1, H[j + 1]); pos.push(...a, ...b, ...c, ...b, ...d, ...c); } pos.push(...pt(i, H[3]), ...pt(i + 1, H[3]), 0, -0.36, 0); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const N = new Float32Array(pos.length), v = new THREE.Vector3(); // normales d'un cône lisse : l'ombre fait un seul bord net
+  for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], 0.45, pos[i + 2]); if (Math.hypot(pos[i], pos[i + 2]) < 1e-4) v.set(0, pos[i + 1] > 0 ? 1 : -1, 0); v.normalize().toArray(N, i); } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
+const JUPE = jupe(8, 0.24), MANTEAU = jupe(6, 0.3);
 /** Un sapin enneigé, avec des boules de Noël. */
 function sapin(P, tons, al, s) {
-  P.add(G.tronc, 0x7a4e3a, { p: [0, 0.5 * s, 0], s: [0.32 * s, 1.1 * s, 0.32 * s], flat: true });
-  [[1.45, 1.5, 1.5], [2.35, 1.2, 1.35], [3.2, 0.85, 1.2]].forEach(([y, r, h], i) => { P.add(CONE8, tons[i % 3], { p: [0, y * s, 0], s: [r * s, h * s, r * s], r: [0, i, 0], flat: true }).add(CONE8, 0xf6faff, { p: [0, (y + h * 0.27) * s, 0], s: [r * 0.55 * s, h * 0.5 * s, r * 0.55 * s], r: [0, i, 0], flat: true, contour: false }); for (let k = 0; k < 5 - i; k++) { const a = al() * 0.6 + (k / (5 - i)) * 6.28; P.add(G.petite, [0xff3d5e, 0xffd21f, 0x5cc8ff][(k + i) % 3], { p: [Math.cos(a) * r * 0.86 * s, (y - h * 0.36) * s, Math.sin(a) * r * 0.86 * s], s: 0.15 * s, contour: false }); } });
-  P.add(G.caillou, 0xffd21f, { p: [0, 3.95 * s, 0], s: 0.26 * s, flat: true });
+  P.add(TRONC, 0x8a5a4a, { p: [0, 0.5 * s, 0], s: [0.3 * s, 1.1 * s, 0.3 * s] });
+  [[1.5, 1.55, 1.7], [2.5, 1.22, 1.5], [3.4, 0.86, 1.3]].forEach(([y, r, h], i) => {
+    P.add(JUPE, tons[2 - i] ?? tons[1], { p: [0, y * s, 0], s: [r * s, h * s, r * s], r: [0, i * 0.7, 0] }).add(MANTEAU, 0xffffff, { p: [0, (y + h * 0.22) * s, 0], s: [r * 0.66 * s, h * 0.62 * s, r * 0.66 * s], r: [0, i * 0.7 + 0.3, 0], contour: false });
+    for (let k = 0; k < 5 - i; k++) { const a = al() * 0.6 + (k / (5 - i)) * 6.28; P.add(G.petite, [0xff4a68, 0xffd23a, 0x6acbff][(k + i) % 3], { p: [Math.cos(a) * r * 0.82 * s, (y - h * 0.36) * s, Math.sin(a) * r * 0.82 * s], s: 0.16 * s }); }
+  });
+  for (const a of [0, 1.047, 2.094]) P.add(ASTRE, 0xffd23a, { p: [0, 4.3 * s, 0], s: 0.48 * s, r: [0, a, 0] }); // trois étoiles croisées : elle se lit sous tous les angles
 }
-/** Un arbre calciné, avec quelques feuilles de braise. */
+const ASTRE = new THREE.ExtrudeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 6.2832, r = i % 2 ? 0.45 : 1; return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); })), { depth: 0.24, bevelEnabled: false }).translate(0, 0, -0.12);
+/** Un arbre au bois noirci, au feuillage de feu. */
 function brule(P, tons, al, s) {
-  P.add(G.tronc, 0x3a2c34, { p: [0, 1.2 * s, 0], s: [0.36 * s, 2.6 * s, 0.36 * s], r: [0, 0, 0.12], flat: true });
-  for (const [x, z, y, i] of [[0.75, 0.2, 2.6, 0], [-0.8, 0.3, 2.9, 1], [0.1, -0.7, 3.2, 2]]) P.add(G.tronc, 0x3a2c34, { p: [x * 0.55 * s, y * 0.82 * s, z * 0.55 * s], s: [0.15 * s, 1.3 * s, 0.15 * s], r: [z * 0.9, 0, -x * 0.9], flat: true }).add(G.galet, tons[i], { p: [x * 1.15 * s, (y + 0.25) * s, z * 1.15 * s], s: (0.62 + al() * 0.2) * s, r: [al() * 6, al() * 6, 0], flat: true });
+  const B = 0x5c3a4c; P.add(TRONC, B, { p: [0, 1.15 * s, 0], s: [0.32 * s, 2.5 * s, 0.32 * s], r: [0, 0, 0.1] });
+  for (const [x, z, y] of [[0.8, 0.2, 2.5], [-0.85, 0.3, 2.7]]) P.add(TRONC, B, { p: [x * 0.52 * s, y * 0.82 * s, z * 0.52 * s], s: [0.13 * s, 1.35 * s, 0.13 * s], r: [z * 0.9, 0, -x * 0.95] });
+  for (const a of [0.5, 1.9, 3.4, 5]) P.add(G.pointe, B, { p: [Math.cos(a) * 0.36 * s, 0.16 * s, Math.sin(a) * 0.36 * s], s: [0.16 * s, 0.85 * s, 0.16 * s], r: [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15] });
+  feuillage(P, [[0.05, 3.35, -0.1, 0.92], [1.2, 2.9, 0.3, 0.66], [-1.25, 3.05, 0.35, 0.7], [0, 4.15, -0.2, 0.55]].map((b) => b.map((v) => v * s)), tons, al);
 }
 /** Une sucette géante tournée vers la caméra. */
 function sucette(P, tons, al, s) {
@@ -272,52 +277,54 @@ function sucette(P, tons, al, s) {
 }
 /** Un bouquet de cristaux. */
 function cristal(P, tons, al, s) { [[0, 0, 3.6, 0.55, 0], [0.6, 0.2, 2.4, 0.42, -0.35], [-0.6, 0.1, 2.7, 0.42, 0.3], [0.1, 0.6, 1.7, 0.36, 0.05]].forEach(([x, z, h, r, a], i) => P.add(G.tronc, tons[i % 3], { p: [x * s, h * 0.42 * s, z * s], s: [r * s, h * 0.85 * s, r * s], r: [z * 0.4, al() * 6, a], flat: true }).add(CONE7, tons[(i + 1) % 3], { p: [(x - Math.sin(a) * h * 0.52) * s, (h * 0.42 + Math.cos(a) * h * 0.54) * s, z * (1 + 0.6 * h * 0.4) * s], s: [r * 0.72 * s, 0.6 * s, r * 0.72 * s], r: [z * 0.4, 0, a], flat: true })); }
-const CONE8 = new THREE.ConeGeometry(1, 1, 8), CONE7 = new THREE.ConeGeometry(1, 1, 7);
-const ARBRES = { feuille: arbre, sapin, brule, sucette, cristal };
-
-// Le rond de lumière au pied des lanternes
-export const HALO = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#777777'); g.addColorStop(1, '#000000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() });
-const PLAN = new THREE.PlaneGeometry(1, 1);
-
-/** Une boule de feuilles : un cœur sombre, puis des feuilles plus claires vers le soleil. */
-function touffe(P, x, y, z, r, tons, al, n) {
-  const pos = [], nor = [], col = [], N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Color(), tt = tons.map((t) => new THREE.Color(t)), S = new THREE.Vector3(-0.45, 0.8, 0.3).normalize();
-  P.add(G.galet, tt[2].clone().multiplyScalar(0.62), { p: [x, y, z], s: r * 0.9, r: [al() * 6, al() * 6, 0] });
-  for (let i = 0; i < n; i++) {
-    const h = 1 - (i + 0.5) / n * 1.55, a = i * 2.39996 + al() * 0.4, c = Math.sqrt(Math.max(0, 1 - h * h)); N.set(Math.cos(a) * c, h, Math.sin(a) * c); A.set(al() - 0.5, -0.9 - al() * 0.5, al() - 0.5).addScaledVector(N, -A.dot(N)).normalize(); B.crossVectors(N, A).normalize();
-    const L = r * (0.34 + al() * 0.16), W = L * 0.52, o = N.clone().multiplyScalar(r * (0.9 + al() * 0.1)), f = (l, w, e) => [x + o.x + A.x * l + B.x * w + N.x * e, y + o.y + A.y * l + B.y * w + N.y * e, z + o.z + A.z * l + B.z * w + N.z * e];
-    const p = [f(-L * 0.7, 0, 0), f(0, W, 0.02 * r), f(L, 0, r * 0.1), f(0, -W, 0.02 * r)], lum = N.dot(S); C.copy(tt[lum > 0.55 ? 1 : lum > 0 ? 0 : 2]).multiplyScalar(0.62 + 0.38 * Math.max(0, lum) + al() * 0.42);
-    for (const [q, k] of [[0, 1], [1, 1], [2, 1], [0, 0.86], [2, 0.86], [3, 0.86]]) { pos.push(...p[q]); nor.push(N.x, N.y, N.z); col.push(C.r * k, C.g * k, C.b * k); }
+const CONE7 = new THREE.ConeGeometry(1, 1, 7);
+/** Un feuillage dessiné : de grosses masses rondes, claires vers le soleil. boules : [x, y, z, rayon]. */
+function feuillage(P, boules, tons, al) {
+  const debut = P.pos.length, masse = P.masse ?? MASSE; P.loin = 1.5;
+  const S = new THREE.Vector3(-0.55, 0.8, 0.15).normalize(), N = new THREE.Vector3(), mi = new THREE.Vector3(), mi2 = new THREE.Vector3(); let poids = 0; for (const [x, y, z, r] of boules) { mi.add(N.set(x, y, z).multiplyScalar(r)); poids += r; } mi.divideScalar(poids);
+  for (const [x, y, z, r] of boules) {
+    P.add(masse, tons[1], { p: [x, y, z], s: r });
+    for (let i = 0; i < 15; i++) { const h = 1 - ((i + 0.5) / 15) * 1.5, a = i * 2.39996 + x * 3, c = Math.sqrt(Math.max(0, 1 - h * h)); N.set(Math.cos(a) * c, h, Math.sin(a) * c); const px = x + N.x * r * 0.74, py = y + N.y * r * 0.74, pz = z + N.z * r * 0.74, l = N.set(px, py, pz).sub(mi).normalize().dot(S); P.add(masse, tons[l > 0.62 ? 0 : l > -0.25 ? 1 : 2], { p: [px, py, pz], s: r * (0.4 + al() * 0.1) }); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); P.add(g, null, { contour: false });
+  for (let i = debut; i < P.pos.length; i += 3) { N.set(P.pos[i], P.pos[i + 1], P.pos[i + 2]).sub(mi).normalize().multiplyScalar(0.75).add(mi2.set(P.nor[i], P.nor[i + 1], P.nor[i + 2]).multiplyScalar(0.25)).normalize(); P.nor[i] = N.x; P.nor[i + 1] = N.y; P.nor[i + 2] = N.z; }
 }
-function arbre(P, tons, al, s) {
-  P.add(G.tronc, 0x7a4a3a, { p: [0, 1.1 * s, 0], s: [0.34 * s, 2.4 * s, 0.34 * s], r: [0, 0, 0.09], flat: true }).add(G.tronc, 0x7a4a3a, { p: [0.45 * s, 1.9 * s, 0.2 * s], s: [0.16 * s, 1.3 * s, 0.16 * s], r: [0.2, 0, -0.7], flat: true });
-  for (const a of [0.4, 2.3, 4.4]) P.add(G.cone, 0x6a3f34, { p: [Math.cos(a) * 0.42 * s, 0.14 * s, Math.sin(a) * 0.42 * s], s: [0.2 * s, 0.8 * s, 0.2 * s], r: [Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25], flat: true });
-  [[0, 3.1, 0, 1.3, 95], [0.95, 2.6, 0.4, 0.9, 60], [-1, 2.65, 0.25, 0.95, 60], [0.1, 2.4, 0.95, 0.8, 50], [0.25, 3.85, -0.25, 0.8, 50]].forEach(([x, y, z, r, n]) => touffe(P, x * s, y * s, z * s, r * s, tons, al, n));
+const MASSE = new THREE.SphereGeometry(1, 14, 10);
+function touffu(P, tons, al, s) {
+  P.add(TRONC, 0x9a6650, { p: [0, 1.05 * s, 0], s: [0.3 * s, 2.3 * s, 0.3 * s], r: [0, 0, 0.05] }); for (const k of [-1, 1]) P.add(TRONC, 0x9a6650, { p: [k * 0.42 * s, 1.95 * s, 0.1 * s], s: [0.14 * s, 1.2 * s, 0.14 * s], r: [0.1, 0, -k * 0.7] });
+  for (const a of [0.5, 1.7, 2.9, 4.2, 5.4]) P.add(G.pointe, 0x9a6650, { p: [Math.cos(a) * 0.36 * s, 0.16 * s, Math.sin(a) * 0.36 * s], s: [0.17 * s, 0.85 * s, 0.17 * s], r: [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15] });
+  feuillage(P, [[0, 3.05, 0, 1.18], [1.05, 2.65, 0.3, 0.86], [-1.05, 2.7, 0.25, 0.9], [0.15, 2.5, 0.95, 0.8], [0.15, 3.75, -0.2, 0.8]].map((b) => b.map((v) => v * s)), tons, al);
 }
-/** Un réverbère : la lampe éclaire toute seule. */
-function lanterne(P) {
-  const F = 0x3a3358; P.add(G.tronc, 0x6c6488, { p: [0, 0.16, 0], s: [0.42, 0.34, 0.42], flat: true }).add(G.tube, F, { p: [0, 1.35, 0], s: [0.09, 2.5, 0.09] }).add(G.tube, F, { p: [0.28, 2.58, 0], s: [0.07, 0.75, 0.07], r: [0, 0, 1.35] });
-  P.add(G.cone, F, { p: [0.58, 2.62, 0], s: [0.27, 0.24, 0.27], flat: true }).add(G.cube, new THREE.Color(3.4, 1.75, 0.55), { p: [0.58, 2.28, 0], s: [0.5, 0.46, 0.5], contour: false }).add(G.cube, F, { p: [0.58, 2.02, 0], s: [0.56, 0.08, 0.56] });
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.add(G.cube, F, { p: [0.58 + x * 0.25, 2.28, z * 0.25], s: [0.06, 0.5, 0.06], contour: false });
-}
+const TRONC = new THREE.CylinderGeometry(0.72, 1, 1, 12);
+const ARBRES = { touffu, sapin, brule, sucette, cristal };
+
 /** Un pan de mur ou une arche en ruine, en grosses pierres. */
 function ruine(P, v, al, c) {
   const bloc = (x, y, z, l, h, p, r = 0) => P.add(G.cube, c[Math.floor(al() * 3)], { p: [x, y + h / 2, z], s: [l, h, p], r: [(al() - 0.5) * 0.05, r + (al() - 0.5) * 0.12, (al() - 0.5) * 0.07] });
   if (v === 0) { for (const [y, n] of [[0, 3], [0.62, 3], [1.24, 2], [1.86, 1]]) for (let i = 0; i < n; i++) bloc(-0.8 + i * 0.8 + (y ? (y > 0.7 ? 0 : 0.12) : 0), y, 0, 0.78, 0.6, 0.72); bloc(0.7, 0, 0.75, 0.5, 0.4, 0.5, 0.6); }
   else if (v === 1) { for (const s of [-1, 1]) for (let i = 0; i < (s < 0 ? 4 : 5); i++) bloc(s * 0.85, i * 0.6, 0, 0.62 - (i % 2) * 0.07, 0.58, 0.68); bloc(0.62, 3, 0, 1.1, 0.42, 0.78, 0.04); bloc(-0.3, 0, 0.8, 0.7, 0.36, 0.42, 0.9); }
   else { P.add(G.cube, c[0], { p: [0, 0.2, 0], s: [1.45, 0.4, 1.45] }).add(G.cube, c[1], { p: [0, 0.5, 0], s: [1.15, 0.22, 1.15] }); for (let i = 0; i < 4; i++) P.add(G.tube, c[1 + (i % 2)], { p: [i * 0.03, 0.95 + i * 0.7, 0], s: [0.46 - i * 0.015, 0.68, 0.46 - i * 0.015], r: [0, i, 0.02] }); P.add(G.cube, c[3], { p: [0.12, 3.55, 0], s: [1.2, 0.34, 1.2], r: [0, 0.25, 0.07] }); }
-  for (let i = 0; i < 3; i++) P.add(G.galet, 0x5d9a4a, { p: [(al() - 0.5) * 1.7, 0.1, 0.42 + al() * 0.2], s: [0.34, 0.16, 0.24], flat: true, contour: false });
 }
 function rocher(P, s, al, [c1, c2]) {
   P.add(G.caillou, c1, { p: [0, 0.35 * s, 0], s: [s, 0.85 * s, s * 0.9], r: [al(), al() * 6, al()], flat: true })
     .add(G.caillou, c2, { p: [s * 0.95, 0.15 * s, s * 0.4], s: s * 0.45, r: [al() * 6, al() * 6, 0], flat: true });
 }
+// Les petites touches peintes au sol, propres à chaque map. t : la taille en pixels.
+const brins = (l) => (x, px, pz, t, sol) => { x.fillStyle = sol[2]; for (const [dx, h] of l) { x.beginPath(); x.moveTo(px + (dx * 0.45 - 0.055) * t, pz); x.quadraticCurveTo(px + (dx * 0.6 - 0.03) * t, pz - h * 0.6 * t, px + dx * 1.5 * t, pz - h * t); x.quadraticCurveTo(px + (dx * 0.7 + 0.06) * t, pz - h * 0.5 * t, px + (dx * 0.45 + 0.055) * t, pz); x.fill(); } };
+const TOUCHES = {
+  pres: brins([[-0.26, 0.34], [-0.1, 0.56], [0.08, 0.5], [0.26, 0.32]]),
+  neige(x, px, pz, t, sol, al) { x.fillStyle = al() < 0.5 ? sol[2] : '#ffffff'; x.beginPath(); x.ellipse(px, pz, t * 0.42, t * 0.1, 0, Math.PI, 0); x.quadraticCurveTo(px, pz + t * 0.07, px - t * 0.42, pz); x.fill(); },
+  braises(x, px, pz, t, sol, al) { x.fillStyle = sol[2]; const n = 5, d = al() * 6; x.beginPath(); for (let i = 0; i < n; i++) { const r = t * (0.12 + al() * 0.14); x.lineTo(px + Math.cos(d + (i / n) * 6.28) * r * 1.4, pz + Math.sin(d + (i / n) * 6.28) * r); } x.fill(); },
+  bonbons(x, px, pz, t, sol, al) { x.strokeStyle = ['#ff6a96', '#ffc83a', '#5cc8ff', '#3ed0ac', '#ffffff'][Math.floor(al() * 5)]; x.lineWidth = t * 0.13; const a = al() * 6; x.beginPath(); x.moveTo(px, pz); x.lineTo(px + Math.cos(a) * t * 0.3, pz + Math.sin(a) * t * 0.3); x.stroke(); },
+  etoiles(x, px, pz, t, sol, al) { x.fillStyle = al() < 0.35 ? '#ffffff' : sol[2]; const r = t * (0.14 + al() * 0.2); x.beginPath(); x.moveTo(px, pz - r); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) x.quadraticCurveTo(px, pz, px + a * r, pz + b * r); x.fill(); },
+};
 // Les petits décors au sol : six motifs par map
 const semis = (n, al, f) => { for (let i = 0; i < n; i++) f((al() - 0.5) * 3, (al() - 0.5) * 3, i); };
 const MOTIFS = {
-  fleurs: motif,
+  pres(P, k, al) {
+    if (k < 2) for (let i = 0; i < 2; i++) { const x = (al() - 0.5) * 3, z = (al() - 0.5) * 3; for (let j = 0; j < 5; j++) { const b = (j / 5) * 6.2832; P.add(G.mini, k ? 0xffffff : 0xffd86b, { p: [x + Math.cos(b) * 0.12, 0.13, z + Math.sin(b) * 0.12], s: [0.095, 0.045, 0.095], contour: false }); } P.add(G.mini, k ? 0xffc53d : 0xff9a4a, { p: [x, 0.16, z], s: 0.07, contour: false }); }
+    else if (k === 2) semis(2, al, (x, z) => P.add(G.cube, 0xf3e0cd, { p: [x, 0.12, z], s: [0.42, 0.26, 0.34], r: [0, al() * 3, 0.06] }));
+    else semis(2, al, (x, z) => { for (const [dx, a, h] of [[-0.12, 0.45, 0.5], [0, 0.05, 0.72], [0.13, -0.4, 0.55]]) P.add(G.cone, 0x86bd58, { p: [x + dx, h * 0.42, z], s: [0.075, h, 0.05], r: [0, 0, a], contour: false }); });
+  },
   neige(P, k, al) {
     if (k < 3) semis(3, al, (x, z) => P.add(G.galet, 0xffffff, { p: [x, 0.05, z], s: [0.42, 0.18, 0.36], flat: true, contour: false }));
     else if (k === 3) P.add(G.boule, 0xf8fcff, { p: [0, 0.42, 0], s: 0.5 }).add(G.boule, 0xf8fcff, { p: [0, 1.08, 0], s: 0.36 }).add(G.cone, 0xff8a1f, { p: [0, 1.1, 0.42], s: [0.08, 0.35, 0.08], r: [1.57, 0, 0], contour: false }).add(G.mini, 0x14141f, { p: [0.13, 1.2, 0.31], s: 0.05, contour: false }).add(G.mini, 0x14141f, { p: [-0.13, 1.2, 0.31], s: 0.05, contour: false }).add(G.tube, 0xe92f3f, { p: [0, 0.8, 0], s: [0.33, 0.13, 0.33] });
@@ -344,10 +351,5 @@ const MOTIFS = {
     else semis(3, al, (x, z) => P.add(G.caillou, 0x9a8ae8, { p: [x, 0.09, z], s: 0.14 + al() * 0.12, flat: true }));
   },
 };
-function motif(P, k, al) {
-  const fleur = (x, z, c) => { for (let i = 0; i < 5; i++) { const b = (i / 5) * 6.2832; P.add(G.mini, c, { p: [x + Math.cos(b) * 0.13, 0.16, z + Math.sin(b) * 0.13], s: [0.1, 0.05, 0.1], contour: false }); } P.add(G.mini, 0xffb52e, { p: [x, 0.19, z], s: 0.075, contour: false }); };
-  if (k < 3) for (let i = 0; i < 3; i++) fleur((al() - 0.5) * 3, (al() - 0.5) * 3, [0xffffff, 0xffe06a, 0xff9ccc][k]);
-  else if (k === 3) for (const [x, z, r] of [[0.3, 0, 0.5], [0.8, 0.15, 0.36], [-0.15, 0.2, 0.34]]) P.add(G.galet, r > 0.4 ? 0x5fae3f : 0x74c24a, { p: [x, r * 0.6, z], s: r, flat: true });
-  else if (k === 4) for (const [x, z, s] of [[0, 0.5, 1], [0.45, 0.8, 0.7]]) P.add(G.tronc, 0xfff1dc, { p: [x, 0.16 * s, z], s: [0.09 * s, 0.32 * s, 0.09 * s] }).add(G.mini, 0xff5d6c, { p: [x, 0.36 * s, z], s: [0.27 * s, 0.17 * s, 0.27 * s] });
-  else for (let i = 0; i < 3; i++) P.add(G.caillou, 0xc2bccb, { p: [(al() - 0.5) * 2.5, 0.08, (al() - 0.5) * 2.5], s: 0.12 + al() * 0.1, flat: true });
-}
+
+export { ARBRES, FALAISE, MOTIFS, TOUCHES, cristal, rocher, ruine };

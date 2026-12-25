@@ -1,14 +1,15 @@
-// La fin de partie sur la map : la caméra descend sur le héros, qui célèbre à sa façon, ou qui voit des étoiles s'il a perdu.
+// La fin de partie sur la map, vue d'en haut : le héros célèbre à sa façon, ou voit des étoiles s'il a perdu. L'illustration en grand est dans la page (affiche, ecrans.js).
 import * as THREE from './lib/three.module.js';
 import { forme } from './toon.js';
 import { FORMES } from './partie.js';
 import { sons } from './sons.js';
+import { CAMERA } from './reglages.js';
 
 const HAUT = -Math.PI / 2, sin = Math.sin, V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Va de 0 à 1 en douceur entre les instants a et b. */
 const de = (u, a, b) => { const k = Math.min(1, Math.max(0, (u - a) / (b - a))); return k * k * (3 - 2 * k); };
 const cloche = (u, a, b) => (u <= a || u >= b ? 0 : sin(((u - a) / (b - a)) * Math.PI));
-const DEBUT = 0.75; // le temps que la caméra arrive
+const DEBUT = 0.5; // le temps que la caméra arrive
 
 // Chaque geste reçoit c (les outils ci-dessous), u (le temps du premier geste) et v (le temps de la pose finale, qui boucle).
 // duree : fin du premier geste. boucle : durée de la pose finale, qui se répète.
@@ -149,33 +150,26 @@ class Acteur {
 
 /** La fin de partie, filmée sur la map. En cas de défaite, le vainqueur du duel fête son coup derrière le joueur. */
 export class Celebration {
-  constructor(j, fx, camera, { gagne, par }) {
-    const f = j.joueur, T = j.terrain; Object.assign(this, { j, fx, camera, f, gagne, t: 0 });
+  constructor(j, fx, camera, { gagne, par }, decalage = 0.1) {
+    const f = j.joueur, T = j.terrain; Object.assign(this, { j, fx, camera, f, gagne, decalage, t: 0 }); // decalage : le héros se place dans la bande laissée libre par l'affiche
     for (const l of ['tirs', 'pieges', 'objetsVol']) { for (const o of j[l]) j.scene.remove(o.m); j[l] = []; } // plus rien ne vole
     let p = f.p; if ((gagne && f.mode !== 'sol') || p.y < -0.5 || !T.solide(p.x, p.z)) p = j.refuge(p); this.base = V(p.x, 0, p.z); this.proteger();
-    // La caméra se place du côté le plus dégagé, et on cache ce qui reste devant elle
-    const gene = (a) => this.devant(a).length; this.angle = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05].reduce((m, a) => (gene(a) < gene(m) ? a : m), 0); for (const o of this.devant(this.angle)) o.visible = false;
-    for (const b of j.butins) if (!b.o && Math.hypot(b.x - p.x, b.z - p.z) < 16) b.m.visible = false; // les cartes et potions au sol gênent la vue
+    this.angle = 0;
     this.acteurs = [new Acteur(this, f, this.base, gagne ? GESTES[f.hero.id] : SONNE, gagne ? DEBUT : 0.05)];
-    if (!gagne && par?.vivant) { const lieu = [2.9, -2.9].map((x) => this.acteurs[0].lieu(x, 0, -2.4)).find((q) => T.sur(q.x, q.z, 0.4) && !T.obstacles.some((o) => !o.mort && Math.hypot(o.x - q.x, o.z - q.z) < o.r + 0.8)); if (lieu) this.acteurs.push(new Acteur(this, par, lieu, GESTES[par.hero.id], 1.5)); }
+    if (par?.boss) par.racine.visible = false; else if (!gagne && par?.vivant) { const lieu = [2.9, -2.9].map((x) => this.acteurs[0].lieu(x, 0, -2.4)).find((q) => T.sur(q.x, q.z, 0.4) && !T.obstacles.some((o) => !o.mort && Math.hypot(o.x - q.x, o.z - q.z) < o.r + 0.8)); if (lieu) this.acteurs.push(new Acteur(this, par, lieu, GESTES[par.hero.id], 1.5)); }
     const pris = new Set(this.acteurs.map((a) => a.f)); this.autres = j.combattants.filter((c) => c.vivant && !pris.has(c)); for (const c of this.autres) if (Math.hypot(c.p.x - this.base.x, c.p.z - this.base.z) < 11) c.racine.visible = false;
     this.p0 = camera.position.clone(); this.q0 = camera.quaternion.clone(); this.oeil = new THREE.PerspectiveCamera();
   }
   /** Le sol tient bon sous le héros, même si le reste continue de tomber. */
   proteger() { for (const c of this.j.terrain.cases) if (c.etat === 'alerte' && Math.hypot(c.x - this.base.x, c.z - this.base.z) < 6) { c.etat = 'sol'; c.condamnee = false; this.j.terrain.teinter(c); } }
-  /** Les décors et objets entre le héros et la caméra. */
-  devant(a) {
-    const s = sin(a), c = Math.cos(a), bouche = (x, z) => { const dx = x - this.base.x, dz = z - this.base.z, loin = dx * s + dz * c, cote = Math.abs(dx * c - dz * s); return loin > -1.2 && loin < 11 && cote < 3.5; };
-    return [...this.j.terrain.cases.flatMap((x) => x.decors.filter((d) => !d.o.mort && bouche(d.o.x, d.o.z)).map((d) => d.groupe)), ...this.j.butins.filter((b) => !b.pris && b.m.visible && bouche(b.x, b.z)).map((b) => b.m)];
-  }
   maj(dt) {
-    this.t += dt; this.j.terrain.maj(dt, () => {}); this.fx.maj(dt); for (const a of this.acteurs) a.maj(dt); const calme = { t: this.t, allure: 0, action: null, tAction: 0, cote: 0, penche: { x: 0, z: 0 } }; for (const c of this.autres) c.modele.animer(dt, calme); this.filmer();
+    this.t += dt; this.j.terrain.maj(dt, () => {}); this.fx.maj(dt); this.f.trace?.maj(dt, this.f.p, false); for (const a of this.acteurs) a.maj(dt); const calme = { t: this.t, allure: 0, action: null, tAction: 0, cote: 0, penche: { x: 0, z: 0 } }; for (const c of this.autres) c.modele.animer(dt, calme); this.filmer();
   }
-  /** La caméra descend en face du héros, puis avance très lentement. */
+  /** La vue du jeu, d'en haut : elle se centre sur le héros puis prend doucement de la hauteur. Jamais de gros plan (règle de Yanis). */
   filmer() {
-    const { camera: cam, oeil: o, t, gagne } = this, k = de(t, 0, gagne ? 1.25 : 0.9), a = this.angle + sin(t * 0.35) * 0.1, g = this.f.taille * (this.f.modele.haut && gagne ? 1.17 : 1), r = ((gagne ? 8.7 : 8.9) - Math.min(1, t / 9) * 0.9) * g * Math.max(1, 1.45 / cam.aspect), s = this.fx.secousse ** 2 * 0.25, b = this.base;
-    o.position.set(b.x + sin(a) * r, (gagne ? 2.9 : 3.6) * g, b.z + Math.cos(a) * r); o.lookAt(b.x, (gagne ? 2.3 : 1.6) * g, b.z); cam.position.lerpVectors(this.p0, o.position, k); cam.position.x += sin(t * 47) * s; cam.position.y += sin(t * 61) * s; cam.quaternion.slerpQuaternions(this.q0, o.quaternion, k);
-    const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * 0.13 * k, 0, w, h); cam.updateMatrixWorld();
+    const { camera: cam, oeil: o, t, base: b, decalage } = this, k = de(t, 0, 0.9), z = Math.max(1, 1.4 / cam.aspect) * (1.2 + 0.45 * (1 - Math.exp(-t / 9))), s = this.fx.secousse ** 2 * 0.2;
+    o.position.set(b.x + sin(t * 0.22) * 2.2, CAMERA.hauteur * z, b.z + CAMERA.recul * z); o.lookAt(b.x, 0.8, b.z - 0.5); cam.position.lerpVectors(this.p0, o.position, k); cam.position.x += sin(t * 47) * s; cam.position.y += sin(t * 61) * s; cam.quaternion.slerpQuaternions(this.q0, o.quaternion, k);
+    const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, w * decalage * k, 0, w, h); cam.updateMatrixWorld();
   }
   fin() { this.camera.clearViewOffset(); }
 }

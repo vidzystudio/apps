@@ -13,6 +13,11 @@ const etoile = (x, n, r1, r2, c) => {
 };
 const lueur = (x, r, c) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, c + 'cc'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(-r, -r, 2 * r, 2 * r); };
 
+// Un ruban d'énergie en croissant : trois aplats l'un sur l'autre, avec des flammèches qui traînent à l'intérieur
+const LAMES = [[1.02, 0.42, 0.2, 0], [0.985, 0.25, 0.13, 0.08], [0.955, 0.08, 0.02, 0.2]].map(([dehors, epais, dents, retrait]) => {
+  const N = 90, pos = [], idx = []; for (let i = 0; i <= N; i++) { const u = i / N, t = Math.min(1, Math.max(0, (u - retrait * 0.6) / (1 - retrait))), corps = Math.sin(Math.PI * t ** 1.25) ** 0.85 || 0, dent = ((((u + 0.12 * Math.sin(u * 9)) * 3.4) % 1) ** 2.4) * Math.sin(Math.PI * t), a = -Math.PI / 2 - 1.35 + u * 2.7, R = dehors - 0.05 * Math.abs(u - 0.5), I = R - Math.max(0, corps * epais * 0.72 + dent * dents); pos.push(Math.cos(a) * R, Math.sin(a) * R, 0, Math.cos(a) * I, Math.sin(a) * I, 0); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+});
 const FEUILLE = { transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false };
 
 export class Effets {
@@ -99,6 +104,12 @@ export class Effets {
 
   /** Trace d'une arme qui balaie l'air. angle : où elle regarde. */
   arc(p, angle, r, couleur, tour = false) {
+    const c = new THREE.Color(couleur), h = {}; c.getHSL(h); const vif = new THREE.Color().setHSL(h.h, Math.max(h.s, 0.9), Math.min(0.58, Math.max(0.5, h.l))), clair = h.h > 0.02 && h.h < 0.16 ? 0xffe34a : new THREE.Color().setHSL((h.h + 0.02) % 1, 1, 0.8), g = new THREE.Group(), n = LAMES[0].index.count;
+    LAMES.forEach((geo, i) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', geo.attributes.position); q.setIndex(geo.index); const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: [vif, clair, 0xfffcd0][i], ...FEUILLE })); m.position.z = i * 0.02; m.renderOrder = 5 + i; m.frustumCulled = false; g.add(m); });
+    g.rotation.set(-Math.PI / 2 + 0.12, 0, angle, 'YXZ'); g.position.set(p.x, 1.25, p.z); if (tour) g.scale.setScalar(r);
+    return this.ajouter(g, tour ? 0.3 : 0.26, (x, k) => { const t = Math.min(1, k / 0.45), f = Math.max(0, (k - 0.5) / 0.5), a = Math.floor((n * f * f) / 6) * 6, b = Math.ceil((n * (1 - (1 - t) ** 2)) / 6) * 6; x.scale.setScalar(r * (0.96 + 0.1 * k)); if (tour) x.rotation.z = angle - k * 6; for (const m of x.children) m.geometry.setDrawRange(a, Math.max(0, b - a)); });
+  }
+  arcAncien(p, angle, r, couleur, tour = false) {
     for (const [geo, c, h, o] of [[tour ? this.arcTour : this.arcLarge, couleur, 1.05, 0.75], [tour ? this.arcTour : this.arcFin, 0xffffff, 1.12, 0.95]]) {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, ...FEUILLE })); m.rotation.set(-Math.PI / 2, 0, angle, 'YXZ'); m.position.set(p.x, h, p.z);
       this.ajouter(m, 0.2, (x, k) => { x.rotation.z = angle + (tour ? -k * 5 : 0.5 - k); x.scale.setScalar(r * (0.85 + 0.2 * k)); x.material.opacity = o * (1 - k * k); });
@@ -144,7 +155,7 @@ export class Effets {
     this.eclair.intensity *= Math.exp(-dt * 14);
     this.vivants = this.vivants.filter((e) => {
       e.t += dt; const k = e.t / e.duree;
-      if (k >= 1) { this.scene.remove(e.mesh); e.mesh.material.dispose(); if (e.mesh.userData.jeter) e.mesh.geometry.dispose(); return false; }
+      if (k >= 1) { this.scene.remove(e.mesh); e.mesh.traverse((o) => o.material?.dispose()); if (e.mesh.userData.jeter) e.mesh.geometry.dispose(); return false; }
       e.maj(e.mesh, k); return true;
     });
     this.grains = this.grains.filter((g) => (g.reste -= dt) > 0);

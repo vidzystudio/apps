@@ -6,7 +6,10 @@ import { COMMANDES, touche } from './touches.js';
 import { CARTES, RARETES, parId, passage } from './cartes.js';
 import { NIVEAUX } from './reglages.js';
 import { MAPS } from './maps.js';
-import { MODES, modeDe } from './modes.js';
+import { COMBATS, modeDe } from './modes.js';
+import { ecranGrandeCarte } from './grande-carte.js';
+import { apercu } from './apercu.js';
+import { ecranArchipel, ecranFinArchipel } from './archipel-ui.js';
 import { NIVEAUX_SKIN, tenueDe } from './skins.js';
 import { EFFETS_KO, TRAINEES, tirelire } from './tirelire.js';
 
@@ -15,7 +18,7 @@ const N = '#0c1c30', W = '#fff';
 const L = (t, attr, taille = 50, classe = '', angle = -2) => `<${attr ? `button ${attr}` : 'div'} class="eti ${classe}" style="font-size:${taille}px;--t:${angle}deg">${t}</${attr ? 'button' : 'div'}>`;
 const va = (e) => `data-va="${e}"`;
 export const barre = (f, t, c, w, h = 22) => `<div class="jauge" style="--c:${c};width:${w}px;height:${h}px">${Array.from({ length: t }, (_, i) => `<i class="${i < f ? '' : 'o'}"></i>`).join('')}</div>`;
-const AIDE = '<kbd><svg viewBox="0 0 20 20" aria-label="flèche gauche"><path d="M15 2v16L3 10z" fill="currentColor"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-label="flèche droite"><path d="M5 2v16l12-8z" fill="currentColor"/></svg></kbd><span>puis</span><kbd>ENTRÉE</kbd>';
+const AIDE = '<kbd><svg viewBox="0 0 20 20" aria-label="flèche gauche"><path d="M15 2v16L3 10z" fill="currentColor"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-label="flèche droite"><path d="M5 2v16l12-8z" fill="currentColor"/></svg></kbd><span>puis</span><kbd>ESPACE</kbd>';
 const plein = () => !!document.fullscreenElement;
 const face = (h, w, ht, o = '') => `<div class="T" style="width:${w}px;height:${ht}px;background:${HEROS[h].c};${o}"><img src="images/tetes/${HEROS[h].id}.webp" alt="" style="position:absolute;inset:0 -14px;width:calc(100% + 28px);height:100%;object-fit:cover"></div>`;
 const titre = (t, s = 88, c = 'heros') => `<div class="a entre" style="left:80px;top:62px">${L(t, 0, s, c, -3)}</div>`;
@@ -60,10 +63,12 @@ function rayonSkins(e) {
       <div class="tenues" style="margin-top:56px">${[0, 1, 2, 3].map((i) => tuileSkin(o.id, i, i === n, `data-essai="${e.essai.h}|${i}"`)).join('')}</div><div style="margin-top:92px">${bouton('skin', `${o.id}:${n - 1}`, s ? tirelire.prix(s) : 0, tirelire.tenue(o.id) === n)}</div><p style="margin-top:44px;font-size:26px;opacity:.8">Un skin change le look, jamais la force.</p></div>`;
 }
 const tuileSkin = (id, i, choisi, attr) => { const s = tenueDe(id, i), eu = !i || tirelire.a('skin', s.cle); return `<button class="T skin ${choisi ? 'choisi' : ''} ${eu ? '' : 'ferme'}" ${attr} aria-label="${s ? s.n : 'Tenue d\'origine'}" style="background:${s ? NIVEAUX_SKIN[s.niveau].c : '#fff'}">${vignette(id, i)}${eu ? '' : `<small>${cout(tirelire.prix(s))}</small>`}</button>`; };
-function rayonObjets(genre) {
+function rayonObjets(genre, e) {
   const l = genre === 'trainee' ? TRAINEES : EFFETS_KO;
-  return `<p class="a" style="left:0;right:0;top:232px;text-align:center">${genre === 'trainee' ? 'Ce que tu laisses derrière toi quand tu cours.' : 'Ce qui se passe quand tu mets quelqu\'un K.-O.'}</p><div class="a rangee" style="top:310px;gap:40px 60px;flex-wrap:wrap;padding:0 180px">${l.map((o) => `<div class="objet"><div class="T">${genre === 'trainee' ? `<div class="filet">${Array.from({ length: 14 }, (_, i) => `<i style="background:${o.c[i % o.c.length]};--i:${i}"></i>`).join('')}</div>` : `<div class="eclats">${Array.from({ length: 16 }, (_, i) => `<i style="background:${o.c[i % o.c.length]};--a:${i * 22.5}deg;--i:${i % 4}"></i>`).join('')}<b>${L(o.mot, 0, 34, 'jaune', -5)}</b></div>`}</div><div class="nom">${o.n}</div>${bouton(genre, o.id, o.prix, tirelire.equipe(genre) === o.id).replace(/font-size:\d+px/, 'font-size:27px')}</div>`).join('')}</div>`;
+  return `<p class="a" style="left:0;right:0;top:232px;text-align:center">${genre === 'trainee' ? 'Ce que tu laisses derrière toi quand tu cours.' : 'Ce qui se passe quand tu mets quelqu\'un K.-O.'}</p><div class="a rangee" style="top:${genre === 'trainee' ? 300 : 310}px;gap:${genre === 'trainee' ? 26 : 40}px 60px;flex-wrap:wrap;padding:0 180px">${l.map((o) => `<div class="objet ${genre}"><div class="T">${genre === 'trainee' ? `<div class="filet"><canvas data-trainee="${o.id}"></canvas><span>${vignette(HEROS[e.hero].id, tirelire.tenue(HEROS[e.hero].id))}</span></div>` : `<div class="eclats">${Array.from({ length: 16 }, (_, i) => `<i style="background:${o.c[i % o.c.length]};--a:${i * 22.5}deg;--i:${i % 4}"></i>`).join('')}<b>${L(o.mot, 0, 34, 'jaune', -5)}</b></div>`}</div><div class="nom">${o.n}</div>${bouton(genre, o.id, o.prix, tirelire.equipe(genre) === o.id).replace(/font-size:\d+px/, 'font-size:27px')}</div>`).join('')}</div>`;
 }
+/** La grande illustration d'un écran de fin, dans sa case de BD. genre : gagne, perdu, ou perdu seul. */
+const affiche = (f, genre) => `<div class="affiche ${genre}" style="--c:${f.skin?.ton ?? f.hero.c}"><i class="fond"></i><i class="rayons"></i><svg viewBox="0 0 1100 1080" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M60 980C420 960 900 760 1090 250"/><path pathLength="1" d="M10 760C300 820 860 640 1100 60"/></svg><div class="dessin" data-studio="${f.hero.id}:${f.skin ? f.skin.i + 1 : 0}" data-l="900" data-h="1010"></div></div>`;
 /** Le détail des zblings gagnés à la fin d'une partie. */
 const gains = (g) => `<div class="gains"><div class="total">${PIECE}+${fr(g.total)}</div>${g.lignes.map(([t, v]) => `<div class="${t.startsWith('Défi') ? 'defi' : ''}"><span>${t}</span><b>+${fr(v)}</b></div>`).join('')}</div>`;
 const finPartie = (e) => `<div class="a finpartie">${gains(e.res.gains)}${e.res.rang ? `<div class="rang">${rang(e.bilan.points, e.res.rang)}</div>` : ''}</div>`;
@@ -72,11 +77,12 @@ const serie = (n, taille = 34) => L(`${ICONES.flamme('#ff5a1f', '#ffd21f')} SÉR
 const place = (n, total) => `${n}${n === 1 ? (total === 6 ? 're' : 'er') : 'e'} sur ${total}`;
 
 const manches = (n) => `${n} manche${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''}`;
-const REGLAGES = [['auto', 'Je joue avec'], ['plein', 'Plein écran'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
+export const REGLAGES = [['auto', 'Je joue avec'], ['plein', 'Plein écran'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
 /** Le total de tous les effets des cartes d'un combattant. Seuls ceux qui servent sont listés, la vie et les dégâts toujours. */
 function totaux(f) {
   const m = f.m, pc = (v) => `${v < 0 ? '-' : '+'}${Math.round(Math.abs(v) * 100)} %`, ko = m.festin ? f.kos : 0;
-  return [['Vie max', Math.round(f.vieMax), 1], ['Dégâts', pc(m.degats * (1 + ko * 0.06) - 1), 1], ['Vitesse', pc(m.vitesse - 1), m.vitesse !== 1], ['Recharge des spells', pc(m.recharge - 1), m.recharge !== 1], ["Temps entre deux attaques", pc(m.cadence - 1), m.cadence !== 1],
+  const farm = [["Force de l'outil", pc(m.outil - 1), m.outil !== 1], ["Temps entre coups d'outil", pc(m.rythme - 1), m.rythme !== 1], ['Récolte', pc(m.recolte - 1), m.recolte !== 1], ['Temps de repousse', pc(m.pousse - 1), m.pousse !== 1], ['Vitesse des cabanes', pc(m.cabane - 1), m.cabane !== 1], ['Portée du coup', `+${m.large} m`, m.large], ['Coup de veine', pc(m.veine).slice(1), m.veine], ['Prix des parcelles', pc(m.prix - 1), m.prix !== 1], ['Pièce cachée', pc(m.piece).slice(1), m.piece], ['Pioches volantes', m.volante, m.volante], ['Effet domino', 'OUI', m.domino]];
+  return [...farm, ['Vie max', Math.round(f.vieMax), 1], ['Dégâts', pc(m.degats * (1 + ko * 0.06) - 1), 1], ['Vitesse', pc(m.vitesse - 1), m.vitesse !== 1], ['Recharge des spells', pc(m.recharge - 1), m.recharge !== 1], ["Temps entre deux attaques", pc(m.cadence - 1), m.cadence !== 1],
     ['Taille des spells', pc(m.zone - 1), m.zone !== 1], ['Force qui repousse', pc(m.recul - 1), m.recul !== 1], ['Recul que tu prends', pc(m.stable - 1), m.stable !== 1], ['Dégâts rendus en vie', pc(m.vol).slice(1), m.vol], ['Charges de dash', m.dashes, m.dashes > 1],
     ['Brûlure par seconde', m.feu, m.feu], ['Ralentit la cible', pc(-m.glace), m.glace], ['Bouclier par spell', '+' + m.coquille, m.coquille], ['Explosion au dash', m.fusee, m.fusee], ['Éclair, 1 coup sur 3', m.etincelle, m.etincelle], ['Presque K.-O., dégâts', pc(m.colere), m.colere],
     ['Attaque double', '1 sur 3', m.echo], ['Coups de ton ulti', 1 + m.final, m.final], ['Seconde chance', f.relevee ? 'UTILISÉE' : 'PRÊTE', f.cartes.includes('chance')], ['Festin, K.-O. avalés', f.kos, m.festin]].filter((l) => l[2]);
@@ -84,7 +90,7 @@ function totaux(f) {
 
 export const VUES = {
   menu: ({ bilan: b, compte }) => `<div class="a entre" style="left:0;top:36%;bottom:0;width:650px">${pan('polygon(0 0,100% 8%,84% 100%,0 100%)')}</div>
-    <div class="a entre" style="left:76px;top:calc(36% + 70px);display:grid;gap:34px">${L('JOUER', va('modes'), 80, 'jaune', -4)}<div style="position:relative;margin-top:28px">${L('BOUTIQUE', va('boutique'), 50, '', 1.5)}${tirelire.cadeau ? `<div class="a" style="left:352px;top:-20px">${L('CADEAU !', 0, 25, 'rouge', 7)}</div>` : ''}</div>${L('CARTES', va('cartes'), 44, '', -1.5)}${L('RÉGLAGES', va('reglages'), 44, '', 1.5)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', 32, '', -1)}</div>
+    <div class="a entre" style="left:76px;top:calc(36% + 62px);display:grid;gap:31px">${L('JOUER', va('modes'), 74, 'jaune', -4)}<div style="margin-top:16px">${L('MON ARCHIPEL', va('archipel'), 45, 'vert', -2)}</div><div style="position:relative">${L('BOUTIQUE', va('boutique'), 44, '', 1.5)}${tirelire.cadeau ? `<div class="a" style="left:322px;top:-20px">${L('CADEAU !', 0, 25, 'rouge', 7)}</div>` : ''}</div>${L('CARTES', va('cartes'), 44, '', -1.5)}${L('RÉGLAGES', va('reglages'), 44, '', 1.5)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', 32, '', -1)}</div>
     <div class="a" style="right:60px;top:44px;display:flex;gap:44px;align-items:center">${L(compte.pseudo ? sur(compte.pseudo) : compte.perdu ? 'RECONNECTE-TOI' : 'MON COMPTE', va('compte'), 32, compte.perdu ? 'rouge' : '', -2)}${solde()}</div>${b.serie ? `<div class="a" style="right:70px;top:150px">${serie(b.serie)}</div>` : ''}
     <button class="a rang" ${va('rangs')} style="right:60px;bottom:50px;zoom:.72" aria-label="Mon rang : ${rangDe(b.points).titre}">${rang(b.points)}</button>`,
 
@@ -102,14 +108,16 @@ export const VUES = {
       <div class="a" style="left:1060px;top:400px;width:680px"><p>${g === 'creer' ? 'Tu gardes tout ce que tu as déjà gagné ici, et tu le retrouves sur tous tes ordinateurs.' : g === 'entrer' ? 'La progression de ton compte remplace celle de ce navigateur, qui reviendra si tu te déconnectes.' : 'Tape le code reçu quand tu as créé ton compte. Tu en recevras un nouveau.'}</p><p style="margin-top:26px;font-size:25px;opacity:.8">On ne demande ni mail ni vrai nom. On garde seulement ton pseudo, une empreinte illisible de ton mot de passe et ta progression.</p>${g === 'entrer' ? `<div style="margin-top:50px">${L('MOT DE PASSE OUBLIÉ', 'data-formulaire="secours"', 30, '', -2)}</div>` : ''}</div>${retour('menu')}`);
   },
 
+  archipel: (e) => ecranArchipel(e, { L, va, retour, aplat, solde, tuile: face }),
+
   modes: (e) => { const m = modeDe(e.mode); return `<div class="points"></div>${aplat('polygon(0 0,58% 0,49% 17%,0 22%)', m.c)}<div class="a entre" style="left:80px;top:50px">${L('À QUOI ON JOUE ?', 0, 72, '', -3)}</div><div class="a" style="right:80px;top:56px">${solde()}</div>
-    <div class="a rangee" style="top:262px;gap:26px">${MODES.map((x) => `<button class="T tuilemode ${x.id === m.id ? 'choisi' : ''}" data-mode="${x.id}" style="--c:${x.c}" aria-pressed="${x.id === m.id}"><div>${ICONES[x.icone](x.id === m.id ? N : x.c, W)}<b>${x.nom}</b><span>${x.court}</span></div></button>`).join('')}</div>
+    <div class="a rangee" style="top:262px;gap:26px">${COMBATS.map((x) => `<button class="T tuilemode ${x.id === m.id ? 'choisi' : ''}" data-mode="${x.id}" style="--c:${x.c}" aria-pressed="${x.id === m.id}"><div>${ICONES[x.icone](x.id === m.id ? N : x.c, W)}<b>${x.nom}</b><span>${x.court}</span></div></button>`).join('')}</div>
     <p class="a" style="left:0;right:0;top:584px;text-align:center;font-size:32px">${m.texte}${m.infini && e.bilan.infini ? ` Ton record : ${manches(e.bilan.infini)}.` : ''}</p>
     <div class="a rangee" style="top:668px;gap:34px">${[...MAPS, { id: 'hasard', nom: 'AU HASARD', piege: 'SURPRISE', c: '#ffd21f' }].map((x) => `<button class="nu tuilemap ${x.id === e.map ? 'choisi' : ''}" data-map="${x.id}" aria-pressed="${x.id === e.map}"><div class="T">${x.ciel ? `<img src="images/maps/${x.id}.webp" alt="">` : '<b>?</b>'}</div><span>${x.nom}</span><em style="background:${x.c}">${x.piege}</em></button>`).join('')}</div>
     ${retour('menu')}<div class="a" style="right:84px;bottom:50px">${L('SUIVANT', va('heros'), 64, 'jaune', -3)}</div>`; },
 
   boutique: (e) => { const r = e.rayon; return `<div class="points"></div>${aplat('polygon(0 0,40% 0,33% 17%,0 21%)', '#ffd21f')}<div class="a entre" style="left:80px;top:54px">${L('BOUTIQUE', 0, 66, '', -3)}</div><div class="a" style="right:80px;top:56px">${solde()}</div>
-    ${r === 'une' ? une() : r === 'skins' ? rayonSkins(e) : rayonObjets(r)}
+    ${r === 'une' ? une() : r === 'skins' ? rayonSkins(e) : rayonObjets(r, e)}
     <div class="a" style="left:660px;top:66px;display:flex;gap:30px">${[['une', 'À LA UNE'], ['skins', 'SKINS'], ['trainee', 'TRAÎNÉES'], ['ko', 'K.-O.']].map(([k, t]) => L(t, `data-rayon="${k}"`, 28, k === r ? 'jaune' : '', k === r ? -3 : 0)).join('')}</div>
     ${retour('menu')}`; },
 
@@ -121,25 +129,25 @@ export const VUES = {
 
   heros: (e) => {
     const o = HEROS[e.hero], porte = tirelire.tenue(o.id), t = tenueDe(o.id, porte), s = SORTS[o.id], q = s[e.sort], icone = (k, actif) => ICONES[s[k].icone](actif ? N : k === 'ulti' ? W : o.c, actif ? W : o.d);
-    return `<div class="points"></div><div class="geant">${o.s.toUpperCase()}</div>${aplat('polygon(47% 0,76% 0,60% 100%,31% 100%)', t?.ton)}<div class="a scene3d" data-studio="${o.id}:${porte}" data-l="760" data-h="640" style="left:calc(50% - 450px);top:120px;width:760px;height:640px"></div>
+    return `<div class="points"></div><div class="geant">${o.s.toUpperCase()}</div>${aplat('polygon(47% 0,76% 0,60% 100%,31% 100%)', t?.ton)}<div class="a scene3d" data-studio="${o.id}:${porte}" data-l="760" data-h="860" style="left:calc(50% - 430px);top:176px;width:760px;height:860px"></div>
     ${titre(o.n, 66)}<div class="a" style="left:96px;top:212px">${L(o.r, 0, 32, '', -3)}</div>
     <div class="a" style="left:96px;top:326px;display:grid;gap:26px;font-size:28px">${['Vie', 'Vitesse', 'Dégâts'].map((n, i) => `<div>${n}${barre(o.v[i], 10, o.c, 400, 34)}</div>`).join('')}</div>
     <div class="a" style="right:80px;top:120px;width:560px"><div style="display:flex;gap:15px;justify-content:flex-end">${EMPLACEMENTS.map((k) => `<button class="T" data-sort="${k}" aria-label="${s[k].nom}" style="width:94px;height:88px;${k === e.sort ? `background:${o.c}` : ''}">${icone(k, k === e.sort)}</button>`).join('')}</div>
       <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd>${touche(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
     <div class="a" style="right:76px;top:566px;width:600px"><div style="display:flex;justify-content:flex-end;margin-bottom:30px">${L(t ? t.n : 'SKINS', 0, 30, '', -2)}</div><div class="tenues">${[0, 1, 2, 3].map((i) => tuileSkin(o.id, i, i === porte, `data-porter="${o.id}|${i}"`)).join('')}</div></div>
     <div class="a choixheros">${HEROS.map((x, i) => `<button data-hero="${i}" class="nu" aria-label="${x.n}">${face(i, 118, 112, i === e.hero ? 'border-color:#ffd21f;outline-color:#ffd21f' : 'filter:brightness(.72)')}</button>`).join('')}</div>
-    ${retour('modes')}<div class="a" style="right:84px;bottom:50px">${L('GO !', 'data-partir', 92, 'jaune', -4)}</div>`;
+    ${retour(e.aventure ? 'archipel' : 'modes')}<div class="a" style="right:84px;bottom:50px">${L('GO !', 'data-partir', 92, 'jaune', -4)}</div>`;
   },
 
   chargement: (e) => {
-    const { mode, map } = e.partie, l = e.noms, n = l.length, col = n > 4 ? Math.ceil(n / 2) : 4, EQUIPES = ['#ffd21f', '#ff4d6d', '#39a9ff', '#2ee6a0', '#c07bff', '#ff8a2a'], bord = (x, i) => (mode.equipe ? EQUIPES[x.equipe] : i ? '' : '#ffd21f'), large = n > 4 ? 132 : 210;
+    const { mode, map } = e.partie, l = e.noms, n = l.length, col = n > 4 ? Math.ceil(n / 2) : Math.min(n, 4), EQUIPES = ['#ffd21f', '#ff4d6d', '#39a9ff', '#2ee6a0', '#c07bff', '#ff8a2a'], bord = (x, i) => (mode.equipe ? EQUIPES[x.equipe] : i ? '' : '#ffd21f'), large = n > 4 ? 132 : 210;
     const tete = (x, i) => { const b = bord(x, i) ? `border-color:${bord(x, i)}` : ''; return x.skin ? `<div class="T" style="width:${large}px;height:${large * 1.2}px;background:${tenueDe(HEROS[x.h].id, x.skin).ton};${b}"><canvas data-vignette="${HEROS[x.h].id}:${x.skin}" width="300" height="300" style="position:absolute;left:-32%;top:-8%;width:164%"></canvas></div>` : face(x.h, large, large * 1.2, b); };
-    return `<img class="fond" alt="" src="images/${`maps/${map.id}.webp`}" style="filter:blur(6px) brightness(.4);transform:scale(1.03)">${titre(map.nom, 80)}<div class="a" style="left:100px;top:214px">${L(e.tournoi ? `${mode.nom} : MANCHE ${e.tournoi.manche}` : mode.nom + ' : ' + mode.court.toUpperCase(), 0, 32, '', -3)}</div><img src="images/banniere/logo-zbam.svg" alt="" class="a" style="right:90px;top:46px;width:330px">
+    return `<img class="fond" alt="" src="images/${`maps/${map.id}.webp`}" style="filter:blur(6px) brightness(.4);transform:scale(1.03)">${titre(map.nom, 80)}<div class="a" style="left:100px;top:214px">${L(e.tournoi ? `${mode.nom} : MANCHE ${e.tournoi.manche}` : mode.monde ? mode.court.toUpperCase() : mode.nom + ' : ' + mode.court.toUpperCase(), 0, 32, '', -3)}</div><img src="images/banniere/logo-zbam.svg" alt="" class="a" style="right:90px;top:46px;width:330px">
     <div class="a" style="left:0;right:0;top:${n > 4 ? 340 : 440}px;display:grid;justify-content:center;grid-template-columns:repeat(${col},${large + 4}px);gap:34px ${n > 4 ? 28 : 70}px">${l.map((x, i) => `<div style="text-align:center;font-size:18px;translate:${i >= col ? -23 : 23}px;${mode.equipe === 3 ? `margin-left:${(i % 3) * -10}px` : ''}">${tete(x, i)}<div style="margin-top:18px;color:${i ? W : '#ffd21f'}">${sur(x.nom)}</div></div>`).join('')}</div>
     <div class="a" style="left:100px;bottom:70px"><p style="margin-bottom:20px">${e.astuce}</p><div id="charge">${barre(0, 24, '#ffd21f', 1230, 46)}</div></div>`;
   },
 
-  choix: (e) => `<div class="a entre" style="inset:56px 0 auto;text-align:center">${L(e.dore ? 'COFFRE DORÉ' : 'CHOISIS TA CARTE', 0, 78, 'jaune')}</div>
+  choix: (e) => `<div class="a entre" style="inset:56px 0 auto;text-align:center">${L(typeof e.dore === 'string' ? e.dore : e.dore ? 'COFFRE DORÉ' : 'CHOISIS TA CARTE', 0, 78, 'jaune')}</div>
     <div class="a offre" style="left:0;right:0;top:248px;display:flex;justify-content:center;gap:105px">${e.choix.map((c, i) => carte(c, i + 1, [-4, 1.5, 4][i], 1, passage(c.id, e.joueur.cartes))).join('')}</div><div class="a aide" style="bottom:56px">${AIDE}</div>`,
 
   /** Mode Sans fin : une manche de gagnée. On prend une carte et la suivante démarre. */
@@ -152,18 +160,20 @@ export const VUES = {
   pause: (e) => `<div class="a" style="left:0;top:0;bottom:0;width:900px">${pan('polygon(0 0,100% 0,70% 100%,0 100%)')}</div>${titre('PAUSE', 130, 'jaune')}<img src="images/banniere/logo-zbam.svg" alt="" class="a" style="right:90px;top:46px;width:330px">
     <div class="a entre" style="left:96px;top:380px;display:grid;gap:52px">${L('REPRENDRE', 'data-reprendre', 66, '', -3)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', plein() ? 36 : 50, '', 1)}${L('RÉGLAGES', va('reglages'), 56, '', 1.5)}${L('QUITTER', va('menu'), 56, '', -1.5)}</div><div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="800" data-h="760" style="right:120px;top:210px;width:800px;height:760px"></div>`,
 
-  killcam: ({ ko }) => {
-    const { par, c } = ko, tete = (f) => `<div class="T" style="width:150px;height:150px;background:${f.skin?.ton ?? f.hero.c}">${f.skin ? vignette(f.hero.id, f.skin.i + 1) : `<img src="images/tetes/${f.hero.id}.webp" alt="">`}</div>`;
-    return `<div class="bande haute"></div><div class="bande basse"></div><div class="a" style="left:80px;top:46px">${L('<i class="rec"></i>KILL CAM', 0, 64, '', -3)}</div>
-    <div class="a tueur">${tete(par ?? c)}<div>${L(sur((par ?? c).nom.toUpperCase()), 0, 48, ko.moi ? 'jaune' : 'rouge', -3)}<p>${!par ? 'Tombé tout seul' : `${c.estJoueur ? 't\'a mis' : ko.moi ? 'as mis ' + sur(c.nom) : 'a mis ' + sur(c.nom)} K.-O. ${ko.moi ? 'Il te' : 'Il lui'} restait ${ko.vie} % de vie, avec ${par.cartes.length} carte${par.cartes.length > 1 ? 's' : ''}.`}</p></div></div>
-    <div class="a" style="right:84px;bottom:48px;display:flex;gap:30px;align-items:center">${L('PASSER', 'data-passer', 44, '', -2)}<kbd>ESPACE</kbd></div>`;
+  killcam: ({ clip, joueur: f }) => {
+    const o = clip.kos.at(-1), mort = clip.genre === 'mort', qui = mort ? o.par ?? f : f, tete = `<div class="T" style="width:140px;height:140px;background:${qui.skin?.ton ?? qui.hero.c}">${qui.skin ? vignette(qui.hero.id, qui.skin.i + 1) : `<img src="images/tetes/${qui.hero.id}.webp" alt="">`}</div>`, noms = [...new Set(clip.kos.map((k) => k.c.nom))].map(sur);
+    const titre = mort ? (o.par ? `PAR ${sur(o.par.nom.toUpperCase())}` : 'TOMBÉ TOUT SEUL') : clip.titre, phrase = mort ? (o.par ? `Il lui restait ${o.vie} % de vie${o.par.cartes.length ? `, avec ${o.par.cartes.length} carte${o.par.cartes.length > 1 ? 's' : ''}` : ''}.` : 'Le vide ne pardonne pas.') : noms.length ? `${noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms.at(-1) : noms[0]} au tapis. Il te restait ${o.vie} % de vie.` : `${clip.degats} dégâts d'affilée.`;
+    return `<div class="bande haute"></div><div class="bande basse"></div><div class="a" style="left:80px;top:40px;display:flex;gap:44px;align-items:center">${L(mort ? 'COMMENT TU ES MORT' : 'TA MEILLEURE ACTION', 0, 56, mort ? 'rouge' : 'jaune', -2)}${L('<i class="rec"></i>KILL CAM', 0, 28, '', -2)}</div>
+    <div class="a repere moi" id="kc-moi" hidden><b>TOI</b></div><div class="a repere" id="kc-lui" hidden><b></b></div><div class="a coup" id="kc-coup"></div>
+    <div class="a tueur">${tete}<div>${L(titre, 0, 44, mort ? 'rouge' : 'jaune', -2)}<p>${phrase}</p></div></div>
+    <div class="a" style="right:84px;bottom:44px;display:flex;gap:30px;align-items:center">${L('PASSER', 'data-passer', 44, '', -2)}<kbd>ESPACE</kbd></div>`;
   },
 
-  ko: (e) => `<div class="tard vite">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}<div class="a" style="left:80px;top:80px">${L('K.-O. !', 0, 150, 'rouge', -4)}</div><div class="a" style="left:120px;top:345px">${L(e.res.par ? 'PAR ' + sur(e.res.par.nom.toUpperCase()) : 'TOMBÉ TOUT SEUL', 0, 50, '', -4)}</div>${e.res.perdue > 1 ? `<div class="a" style="left:150px;top:448px">${L(`SÉRIE DE ${e.res.perdue} TERMINÉE`, 0, 28, '', -3)}</div>` : ''}
+  ko: (e) => `${affiche(e.res.par ?? e.joueur, e.res.par ? 'perdu' : 'perdu seul')}<div class="tard">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}<div class="a" style="left:80px;top:80px">${L('K.-O. !', 0, 150, 'rouge', -4)}</div><div class="a" style="left:120px;top:345px">${L(e.res.par ? 'PAR ' + sur(e.res.par.nom.toUpperCase()) : 'TOMBÉ TOUT SEUL', 0, 50, '', -4)}</div>${e.res.perdue > 1 ? `<div class="a" style="left:150px;top:448px">${L(`SÉRIE DE ${e.res.perdue} TERMINÉE`, 0, 28, '', -3)}</div>` : ''}
     <div class="a" style="left:150px;top:520px;display:grid;gap:28px">${stats([e.res.manche ? ['Manche', e.res.manche] : e.res.mode.boss ? ['Boss battus', `${e.res.boss} sur 3`] : ['Ta place', place(e.res.place, e.res.total)], ['K.-O.', e.res.kos], e.res.manche ? ['Record', `${e.bilan.infini ?? 0} gagnée${(e.bilan.infini ?? 0) > 1 ? 's' : ''}`] : ['Dégâts', e.res.degats]])}</div>
     <div class="a" style="left:80px;bottom:56px;display:flex;gap:56px;align-items:center">${L('REJOUER', 'data-partir', 72, 'jaune', -3)}${L('MENU', va('menu'), 46, '', 2)}</div>${finPartie(e)}</div>`,
 
-  victoire: (e) => `<div class="tard">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}
+  victoire: (e) => `${affiche(e.joueur, 'gagne')}<div class="tard">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}
     <div class="a" style="left:80px;top:70px">${L(e.res.mode.boss ? '3 BOSS' : e.res.mode.equipe ? 'VICTOIRE' : 'DERNIER', 0, 112, '', -4)}</div><div class="a" style="left:130px;top:225px">${L(e.res.mode.boss ? 'K.-O. !' : e.res.mode.equipe ? "D'ÉQUIPE !" : 'DEBOUT !', 0, 112, 'jaune', -4)}</div><div class="a" style="left:150px;top:425px">${L(e.res.mode.boss ? 'CHASSE RÉUSSIE' : place(1, e.res.total).toUpperCase(), 0, 54, 'rouge', -4)}${e.res.serie > 1 ? `<div style="position:absolute;left:460px;top:6px">${serie(e.res.serie, 46)}</div>` : ''}</div>
     <div class="a" style="left:150px;top:555px;display:grid;gap:28px">${stats([['K.-O.', e.res.kos], ['Dégâts', e.res.degats], ['Durée', duree(e.res.duree)]])}</div>
     <div class="a" style="left:80px;bottom:56px;display:flex;gap:56px;align-items:center">${L('REJOUER', 'data-partir', 72, 'jaune', -3)}${L('MENU', va('menu'), 46, '', 2)}</div>${finPartie(e)}</div>`,
@@ -171,19 +181,21 @@ export const VUES = {
   cartes: () => `<div class="points"></div>${aplat('polygon(0 0,58% 0,49% 17%,0 22%)', '#ffd21f')}<div class="a entre" style="left:80px;top:50px">${L('LES CARTES', 0, 80, '', -3)}</div>
     <div class="a galerie">${CARTES.map((c, i) => carte(c, 0, [-2, 1.5, -1, 2][i % 4], 0.41)).join('')}</div>${retour('menu')}`,
 
-  reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a scene3d" data-studio="${HEROS[e.hero].id}:${tirelire.tenue(HEROS[e.hero].id)}" data-l="620" data-h="700" style="right:20px;top:230px;width:620px;height:700px"></div>${titre('RÉGLAGES', 76, 'jaune')}
+  reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a apercu" id="apercu">${apercu(e, e.reglage ?? 'taille', REGLAGES.find(([k]) => k === (e.reglage ?? 'taille'))[1])}</div>${titre('RÉGLAGES', 76, 'jaune')}
     <div class="a" style="left:164px;top:254px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.86">${REGLAGES.map(([k, n], i) => {
       const v = e.options[k], bouton = (d, t) => `<button data-regle="${k}|${d}" aria-label="${n}, ${t}" class="T petit"><span>${d > 0 ? '+' : '-'}</span></button>`;
-      const reglage = k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Le jeu vise pour toi' : 'Tu vises toi-même'}</span>` : k === 'plein' ? L(plein() ? 'OUI' : 'NON', 'data-plein', 32, plein() ? 'jaune' : '') : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
-      return `<div style="display:flex;align-items:center;gap:30px;margin-left:${-i * 8}px"><span style="width:520px;font-size:31px">${n}</span>${reglage}</div>`;
+      const reglage = k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Il vise et tape seul' : 'Tu vises toi-même'}</span>` : k === 'plein' ? L(plein() ? 'OUI' : 'NON', 'data-plein', 32, plein() ? 'jaune' : '') : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
+      return `<div data-ligne="${k}" class="${k === (e.reglage ?? 'taille') ? 'vu' : ''}" style="display:flex;align-items:center;gap:30px;margin-left:${-i * 8}px"><span style="width:520px;font-size:31px">${n}</span>${reglage}</div>`;
     }).join('')}</div>
     <div class="a" style="left:440px;bottom:58px">${L('CHANGER LES TOUCHES', va('touches'), 40, 'jaune', 1)}</div>${retour(e.avant)}`,
 
   touches: (e) => `<div class="points"></div>${aplat('polygon(91% 0,100% 0,100% 100%,73% 100%)')}${titre('LES TOUCHES', 64, 'jaune')}<div class="a" style="left:830px;top:84px;display:flex;gap:40px">${[['souris', 'AVEC LA SOURIS'], ['clavier', 'CLAVIER SEUL']].map(([k, t]) => L(t, `data-profil="${k}" aria-pressed="${(k === 'clavier') === e.options.auto}"`, 34, (k === 'clavier') === e.options.auto ? 'jaune' : '', (k === 'clavier') === e.options.auto ? -3 : 0)).join('')}</div>
     <div class="a" style="left:120px;top:262px;display:grid;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(8,64px);grid-auto-flow:column;gap:18px 90px">${COMMANDES.map((c) => `<div class="commande"><span>${c.texte}</span>${L(e.ecoute === c.action ? 'APPUIE...' : touche(c.action), `data-touche="${c.action}" aria-label="${c.texte}, ${touche(c.action)}"`, 32, e.ecoute === c.action ? 'jaune' : '')}</div>`).join('')}</div>
-    <p class="a" style="left:750px;top:690px;width:630px">${e.ecoute ? e.options.auto ? 'Appuie sur la touche que tu veux. Échap pour annuler.' : 'Appuie sur la touche ou le bouton de souris que tu veux. Pour le clic gauche, reclique sur le même bouton. Échap pour annuler.' : `Choisis une touche pour la changer. Si elle sert déjà, les deux actions échangent. ${e.options.auto ? 'Les flèches marchent aussi pour bouger' : 'La molette règle le zoom'}, Échap met toujours en pause.`}</p>
+    <p class="a" style="left:750px;top:778px;width:630px">${e.ecoute ? e.options.auto ? 'Appuie sur la touche que tu veux. Échap pour annuler.' : 'Appuie sur la touche ou le bouton de souris que tu veux. Pour le clic gauche, reclique sur le même bouton. Échap pour annuler.' : `Choisis une touche pour la changer. Si elle sert déjà, les deux actions échangent. ${e.options.auto ? 'Ton héros tape aussi tout seul. Flèches pour bouger, Échap pour la pause.' : 'La molette règle le zoom, Échap met toujours en pause.'}`}</p>
     ${retour('reglages')}<div class="a" style="left:440px;bottom:58px">${L('TOUT REMETTRE PAR DÉFAUT', 'data-defaut', 40, '', 1)}</div>`,
 
+  grandecarte: (e) => ecranGrandeCarte(e, { L }),
+  finarchipel: (e) => ecranFinArchipel(e, { L, stats, pan }),
   mescartes: (e) => {
     const f = e.joueur, n = {}; for (const c of f.cartes) n[c] = (n[c] ?? 0) + 1; const l = Object.entries(n).sort((a, b) => parId[b[0]].rarete - parId[a[0]].rarete), zoom = l.length > 12 ? 0.34 : l.length > 8 ? 0.4 : 0.53, colonnes = l.length > 12 ? 7 : l.length > 8 ? 6 : 4, effets = totaux(f);
     return `<div class="a" style="right:0;top:0;bottom:0;width:760px">${pan('polygon(14% 0,100% 0,100% 100%,0 100%)')}</div>${titre('MES CARTES', 84, 'jaune')}

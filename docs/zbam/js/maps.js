@@ -5,21 +5,25 @@ const TAU = Math.PI * 2, rond = (a, d, r, amb) => ({ x: Math.cos(a) * d, z: Math
 const amb = (sol, arbre) => ({ sol, arbre });
 const suite = (l) => l.map((o, i) => [o, l[(i + 1) % l.length]]);
 
+/** Le dessin d'anime : la même lumière franche partout, seule la couleur du ciel change d'une map à l'autre. */
+const DESSIN = { net: true, soleil: 0xffffff, force: Math.PI, bas: 0xffffff, haut: 0xffffff, lueur: 0, sol: 0xffffff, decor: 0xffffff, fonce: 1, fond: 0xf6b8a4, ciel: 0xf9c0ac, brume: 0xf9c0ac, bord: 0xffffff, nuages: 0xffd9c4, halo: 0.55, sat: 1, contraste: 1, vignette: 0, ombre: [1, 1, 1], clair: [1, 1, 1], lampes: 0, heros: 0, angle: [-19, 27, 3] };
 /** Les ambiances de lumière : ciel, soleil, ombres et couleurs de l'image finale. */
 export const LUMIERES = {
-  jour: { soleil: 0xffe9c4, force: 3.1, bas: 0x8f7fe0, haut: 0xc9d4ff, lueur: 1.15, sol: 0xf2f0f6, decor: 0xffffff, fonce: 0.5, fond: 0x6d55a8, ciel: 0xb79ae6, brume: 0xc3a4ea, bord: 0xffe2b0, nuages: 0xd9c4f6, halo: 0.9, sat: 1.08, contraste: 1.12, vignette: 0.35, ombre: [0.92, 0.9, 1.16], clair: [1.03, 1, 0.97], lampes: 0.9, heros: 0.1, angle: [-20, 30, 14] },
-  soir: { soleil: 0xffc79a, force: 3.3, bas: 0x5c58c8, haut: 0x9aa4f0, lueur: 1.45, sol: 0xaab2c6, decor: 0xd2d2e2, fonce: 0.42, fond: 0x33225c, ciel: 0x4c3a86, brume: 0x5b4594, bord: 0xffb87c, nuages: 0x7f68c0, halo: 1.1, sat: 1.0, contraste: 1.12, vignette: 0.45, ombre: [0.86, 0.9, 1.24], clair: [1.05, 1, 0.94], lampes: 1.4, heros: 0.3, angle: [-26, 26, 10] },
-  nuit: { soleil: 0xb4ccff, force: 2.7, bas: 0x3f4cb0, haut: 0x6f92e4, lueur: 1.5, sol: 0xa2aac8, decor: 0xb8c0e0, fonce: 0.38, fond: 0x141a44, ciel: 0x1c2458, brume: 0x26306c, bord: 0x9adcff, nuages: 0x4a5aa8, halo: 1.3, sat: 0.98, contraste: 1.12, vignette: 0.5, ombre: [0.82, 0.92, 1.24], clair: [1, 1.01, 1.03], lampes: 2, heros: 0.55, angle: [-20, 28, -16] },
+  dessin: DESSIN,
+  givre: { ...DESSIN, ciel: 0xb4dcf8, brume: 0xb4dcf8, fond: 0x9ccbf2, nuages: 0xe6f5ff },
+  fournaise: { ...DESSIN, ciel: 0xf98d58, brume: 0xf98d58, fond: 0xf2643a, nuages: 0xffc06a },
+  bonbon: { ...DESSIN, ciel: 0xaee8f4, brume: 0xaee8f4, fond: 0xa0e0f2, nuages: 0xffffff },
+  cosmos: { ...DESSIN, ciel: 0x4434a0, brume: 0x4434a0, fond: 0x4434a0, nuages: 0x8a5ce0 },
 };
 
 export const MAPS = [
   {
-    id: 'iles', lumiere: 'soir', nom: 'ÎLES FLOTTANTES', texte: 'La map d\'origine : treize îles, des ponts et des coffres partout.', c: '#86c943', piege: 'AUCUN PIÈGE', arbre: 'feuille', motif: 'fleurs',
-    ciel: { fond: 0xe7a6dc, brume: 0xf0b4dc, soleil: 0xfff0d8, bas: 0xd9a0e0 }, nuages: [0xffd3ea, 0xf5b4dc, 0xd9a4ea, 0xffe3e6], cotes: [0xa8e05a, 0xc08496, 0xa06a8a, 0x82517c, 0x64406f], chemin: ['#c99763', '#dcae78', '#b98556'], rocher: [0xa9a3b5, 0xc2bccb], pierre: [0xb8b2c0, 0xd6d0da, 0xc8c2cf, 0xdcd6e0],
-    // Une ambiance par île : trois teintes de sol, trois teintes de feuillage
+    id: 'iles', lumiere: 'dessin', nom: 'ÎLES FLOTTANTES', texte: 'La map d\'origine : treize îles, des ponts et des coffres partout.', c: '#86c943', piege: 'AUCUN PIÈGE', arbre: 'touffu', motif: 'pres',
+    ciel: { fond: 0xf9c0ac, brume: 0xf9c0ac, soleil: 0xffffff, bas: 0xffffff }, nuages: [0xffffff, 0xffffff, 0xffffff, 0xffffff], cotes: [0xf4e2cd, 0xd9bfb8, 0xc3a5b0, 0xb592a8, 0xb592a8], chemin: ['#fbe2c4', '#fdebd3', '#efcfab'], rocher: [0xf0ddcc, 0xf7e9da], pierre: [0xf3e0cd, 0xf9ebdc, 0xecd5c2, 0xf6e6d6],
+    // Une ambiance par île : le sol, ses taches, ses brins d'herbe ; les feuillages, clair, moyen, foncé
     ambiances: [
-      amb(['#86c943', '#96d651', '#76b83a'], [0xff9fc8, 0xff83b5, 0xffbcd8]), amb(['#e0a13e', '#edb655', '#cf8d31'], [0xff8a3a, 0xf56a2f, 0xffb04a]), amb(['#dcefff', '#f4fbff', '#bcdcf5'], [0xbfe6ff, 0xe9f8ff, 0x93cdf5]), amb(['#58b98a', '#6accA0', '#46a378'], [0x2fa37a, 0x3dbd8a, 0x258a68]),
-      amb(['#efd78c', '#f8e6a6', '#dfc173'], [0x7cc24a, 0x9ada5c, 0x62a83c]), amb(['#a98ae0', '#bca0f0', '#9676cf'], [0x8f6bff, 0xb38cff, 0x7450e0]), amb(['#b4d94a', '#c6e85c', '#a0c63c'], [0xffd447, 0xffe27a, 0xf5b92e]),
+      amb(['#b4dc7c', '#bfe48a', '#7fb352'], [0xd2ec4a, 0x8fce4a, 0x5fa845]), amb(['#f3c987', '#f8d69c', '#cf9452'], [0xffc24d, 0xf58a3c, 0xd9622f]), amb(['#e4f1f7', '#f2f9fc', '#a9c9dc'], [0xf6fcff, 0xbfe2f2, 0x8fc0dc]), amb(['#a2dfba', '#b2e8c8', '#62b088'], [0xa8f0c0, 0x4fc592, 0x2f9c78]),
+      amb(['#f6e3a8', '#faedbf', '#d3b464'], [0xd8ec6a, 0x94cc50, 0x66a544]), amb(['#d3bff0', '#dfcff6', '#a184d0'], [0xe0b8ff, 0xb07af0, 0x8656cc]), amb(['#d0e673', '#dcee8c', '#98b845'], [0xffe45c, 0xf7bb35, 0xdd9328]),
     ],
     /** Une grande île au centre, un anneau de six îles, puis un deuxième anneau plus loin. */
     plan(al, A) {
@@ -31,9 +35,12 @@ export const MAPS = [
     },
   },
   {
-    id: 'pole', lumiere: 'soir', nom: 'PÔLE GLAGLA', texte: 'Un grand lac gelé au milieu, des sapins de Noël et de la neige. Sur la glace, tout le monde patine.', c: '#8fd0ff', piege: 'ÇA GLISSE', arbre: 'sapin', motif: 'neige', meteo: 'neige', glace: true,
-    ciel: { fond: 0x5f8fd8, brume: 0x86b0ec, soleil: 0xfff4e4, bas: 0x9cb8f0 }, nuages: [0x86aeea, 0x6c98e0, 0x9cc0f4, 0x5c88d2], cotes: [0xf4faff, 0xa8cdf0, 0x7ba8dc, 0x5c82c4, 0x4a62a8], chemin: ['#a4bfe0', '#c0d6f0', '#8fb0d8'], rocher: [0x9fb4d4, 0xe8f2ff], pierre: [0xa8c0e0, 0xe4f0ff, 0xc4dcf6, 0xf4faff],
-    ambiances: [amb(['#d8e6f8', '#e8f2fd', '#c4d6ee'], [0x2f8a5c, 0x3a9c68, 0x267850]), amb(['#d0e2f6', '#e2eefc', '#bcd2ec'], [0x2a7a6a, 0x349080, 0x20685a]), amb(['#dcd8f4', '#ebe8fc', '#cac4ea'], [0x3c8a4a, 0x4aa05a, 0x2f7a3e]), amb(['#cce8ec', '#e0f4f6', '#b8dce4'], [0x2f8a5c, 0x3a9c68, 0x267850])],
+    id: 'pole', lumiere: 'givre', nom: 'PÔLE GLAGLA', texte: 'Un grand lac gelé au milieu, des sapins de Noël et de la neige. Sur la glace, tout le monde patine.', c: '#8fd0ff', piege: 'ÇA GLISSE', arbre: 'sapin', motif: 'neige', meteo: 'neige', glace: true,
+    ciel: { fond: 0x8cc4f0, brume: 0xb4dcf8, soleil: 0xffffff, bas: 0xffffff }, nuages: [0xffffff, 0xe6f5ff, 0xffffff, 0xd4ebfc], cotes: [0xffffff, 0xcfe4f6, 0xb0cfec, 0x9cc0e6, 0x9cc0e6], chemin: ['#b7cfea', '#d2e3f5', '#92b0d6'], rocher: [0xc2d8ee, 0xe4f1fc], pierre: [0xc6daf0, 0xe2effb, 0xd4e5f6, 0xf0f8ff], brise: [0xffffff, 0xd8f0ff, 0xffffff],
+    ambiances: [
+      amb(['#e6f1fa', '#f8fcff', '#a9c8e4'], [0x4cc08a, 0x2f9c74, 0x1f7a68]), amb(['#d8eafa', '#ecf6ff', '#9dc0e2'], [0x48b8a4, 0x2c948a, 0x1d7274]),
+      amb(['#e6e0f8', '#f4f0ff', '#b8acde'], [0x7cc45c, 0x4ea04c, 0x348044]), amb(['#d2eeee', '#e8fafa', '#98cad0'], [0x4cc08a, 0x2f9c74, 0x1f7a68]),
+    ],
     /** Un lac entouré d'un anneau de huit îles, et quatre grands icebergs au loin. */
     plan(al, A) {
       const dec = al() * TAU, centre = { x: 0, z: 0, r: 20, amb: A[0], lac: 14 }, anneau = [], loin = [];
@@ -43,9 +50,12 @@ export const MAPS = [
     },
   },
   {
-    id: 'marmite', lumiere: 'soir', nom: 'LA MARMITE', texte: 'Un volcan mal éteint. Des geysers de lave jaillissent sans prévenir, ou presque : surveille les cercles.', c: '#ff6a2a', piege: 'GEYSERS DE LAVE', arbre: 'brule', motif: 'braises', meteo: 'cendres', geysers: true,
-    ciel: { fond: 0x7a2a3a, brume: 0xa8402e, soleil: 0xffe0c0, bas: 0xff8a5a }, nuages: [0xe0561c, 0xb8301a, 0xff8a26, 0x942016], cotes: [0x9a8290, 0x5a4654, 0x463542, 0xa03a22, 0xff7a1f], chemin: ['#9c8690', '#b8a2a8', '#7c6872'], rocher: [0x4a3c4c, 0x6a5666], pierre: [0x5a4a5c, 0x7c6a7c, 0x6a586a, 0x8c788a],
-    ambiances: [amb(['#6e5a6a', '#7d6878', '#5f4c5c'], [0xff7a2a, 0xe8481f, 0xffb52a]), amb(['#7a5652', '#8c645e', '#6a4844'], [0xe8481f, 0xc42a1a, 0xff7a2a]), amb(['#5c5670', '#6b6480', '#4e4860'], [0xffb52a, 0xff8a2a, 0xffd75a]), amb(['#80684e', '#94795a', '#6e5842'], [0xff5a3a, 0xd9361f, 0xff8a4a])],
+    id: 'marmite', lumiere: 'fournaise', nom: 'LA MARMITE', texte: 'Un volcan mal éteint. Des geysers de lave jaillissent sans prévenir, ou presque : surveille les cercles.', c: '#ff6a2a', piege: 'GEYSERS DE LAVE', arbre: 'brule', motif: 'braises', meteo: 'cendres', geysers: true,
+    ciel: { fond: 0xf2643a, brume: 0xf9a068, soleil: 0xfff0c0, bas: 0xffffff }, nuages: [0xffc06a, 0xff9a4a, 0xffd88a, 0xf97c42], cotes: [0xc49aa0, 0x8c6276, 0x744c66, 0xc04a34, 0xff8a3a], chemin: ['#e2bfae', '#efd3c4', '#b98d86'], rocher: [0x8c6a80, 0xa98498], pierre: [0x9a7488, 0xb8909e, 0xa88092, 0xc8a2ac], brise: [0xffc23a, 0xff7a2a, 0xffe27a],
+    ambiances: [
+      amb(['#a37e90', '#b28e9f', '#7a5870'], [0xffb84a, 0xf97434, 0xd64630]), amb(['#ba8672', '#c99884', '#8c5c52'], [0xff8a4a, 0xe84e34, 0xb8302e]),
+      amb(['#8f86aa', '#9f97ba', '#6a6088'], [0xffd95c, 0xffa632, 0xe07428]), amb(['#c6a076', '#d4b089', '#98744c'], [0xff9a5a, 0xf05a3a, 0xc23a34]),
+    ],
     /** Un cratère d'où partent quatre bras en spirale. */
     plan(al, A) {
       const dec = al() * TAU, centre = { x: 0, z: 0, r: 19, amb: A[0] }, iles = [centre], ponts = [], bras = [];
@@ -54,9 +64,12 @@ export const MAPS = [
     },
   },
   {
-    id: 'sucrerie', lumiere: 'jour', nom: 'LA SUCRERIE', texte: 'Des îles en gâteau et des arbres en sucette. Saute sur les gélatines pour t\'envoler d\'une île à l\'autre.', c: '#ff8fce', piege: 'TRAMPOLINES', arbre: 'sucette', motif: 'bonbons', passage: 'gelatine',
-    ciel: { fond: 0x9adcf4, brume: 0xc0ecfa, soleil: 0xfff4e0, bas: 0xffc0e4 }, nuages: [0xffffff, 0xffdcf0, 0xfff2d8, 0xd8f4ff], cotes: [0xffffff, 0xffce94, 0xa8623e, 0xffce94, 0xa8623e], chemin: ['#a8623e', '#c47c52', '#8a4c30'], rocher: [0xffa8d0, 0xfff0f8], pierre: [0xffffff, 0xff5f7d, 0xffffff, 0xffe0ec],
-    ambiances: [amb(['#ffb0d8', '#ffc4e4', '#ff9ccc'], [0xff4d7d, 0xffffff, 0xff7fa8]), amb(['#a4ecd0', '#bcf6e0', '#8adcbc'], [0x2ec4a0, 0xffffff, 0x5fe0c0]), amb(['#ffe48c', '#fff0ac', '#fad470'], [0xffa21f, 0xffffff, 0xffc84a]), amb(['#d0b8ff', '#e0ccff', '#bca0f4'], [0x9a5cff, 0xffffff, 0xb98cff])],
+    id: 'sucrerie', lumiere: 'bonbon', nom: 'LA SUCRERIE', texte: 'Des îles en gâteau et des arbres en sucette. Saute sur les gélatines pour t\'envoler d\'une île à l\'autre.', c: '#ff8fce', piege: 'TRAMPOLINES', arbre: 'sucette', motif: 'bonbons', passage: 'gelatine',
+    ciel: { fond: 0x9adcf4, brume: 0xc0ecfa, soleil: 0xffffff, bas: 0xffffff }, nuages: [0xffffff, 0xffdcf0, 0xfff2d8, 0xd8f4ff], cotes: [0xffffff, 0xffdcae, 0xcf9266, 0xffdcae, 0xcf9266], chemin: ['#efbd8a', '#f8d3a8', '#cf9262'], rocher: [0xffb4d6, 0xffe6f3], pierre: [0xffffff, 0xff7a96, 0xffffff, 0xffd4e4], brise: [0xff8fc4, 0xffffff, 0xffe27a],
+    ambiances: [
+      amb(['#ffbfe0', '#ffd2ea', '#f58cc0'], [0xff6a96, 0xffffff, 0xff9cbc]), amb(['#aef0d6', '#c6f8e6', '#74cfae'], [0x3ed0ac, 0xffffff, 0x7ce8cc]),
+      amb(['#ffeaa0', '#fff3be', '#eac05c'], [0xffb040, 0xffffff, 0xffd46a]), amb(['#d9c5ff', '#e6d8ff', '#ab8ce8'], [0xaa74ff, 0xffffff, 0xc8a4ff]),
+    ],
     /** Un nid d'abeille : un gâteau central et deux couronnes serrées. */
     plan(al, A) {
       const dec = al() * TAU, centre = { x: 0, z: 0, r: 17, amb: A[0] }, un = [], deux = [];
@@ -65,9 +78,12 @@ export const MAPS = [
     },
   },
   {
-    id: 'nebuleuse', lumiere: 'nuit', nom: 'NÉBULEUSE', texte: 'Perdu dans l\'espace, entre des cristaux géants. Les portails te jettent à l\'autre bout de la map.', c: '#a97bff', piege: 'PORTAILS', arbre: 'cristal', motif: 'etoiles', meteo: 'etoiles', passage: 'portail',
-    ciel: { fond: 0x2a1a5c, brume: 0x3c2880, soleil: 0xf4ecff, bas: 0x9a7bff }, nuages: [0x5a34b8, 0x8a44d8, 0x3448b8, 0xc05ae0], cotes: [0xa894ff, 0x5a48b4, 0x483894, 0x382a78, 0x281e5c], chemin: ['#3f9cd0', '#6cd4ee', '#2f7cb4'], rocher: [0x6a5cb8, 0x9a8ae8], pierre: [0x5f50b0, 0x9484ec, 0x7a6ad0, 0xb0a2ff],
-    ambiances: [amb(['#6a5ac4', '#7a6ad6', '#5b4cb2'], [0x5cf0ff, 0x2fc8e8, 0xb8fbff]), amb(['#8a52c0', '#9c62d2', '#7844ac'], [0xff7af0, 0xe04fd0, 0xffb8f8]), amb(['#4a70c8', '#5a82da', '#3e60b4'], [0x9dff8a, 0x5fe06a, 0xd4ffc4]), amb(['#7a5ea8', '#8c70ba', '#6a5096'], [0xffd75a, 0xffb52a, 0xfff0a8])],
+    id: 'nebuleuse', lumiere: 'cosmos', nom: 'NÉBULEUSE', texte: 'Perdu dans l\'espace, entre des cristaux géants. Les portails te jettent à l\'autre bout de la map.', c: '#a97bff', piege: 'PORTAILS', arbre: 'cristal', motif: 'etoiles', meteo: 'etoiles', passage: 'portail',
+    ciel: { fond: 0x3a2c8c, brume: 0x6a4cc8, soleil: 0xfff6d8, bas: 0xffffff }, nuages: [0x8a5ce0, 0x6a4cd0, 0xb070f0, 0x5a6ae0], cotes: [0xd4c8ff, 0x9a88ec, 0x7c6ad6, 0x6454bc, 0x5446a8], chemin: ['#bfeef8', '#dcfaff', '#84c4e2'], rocher: [0x9c8cec, 0xbcb0fa], pierre: [0x9080e4, 0xb8aafa, 0xa494f0, 0xd0c6ff], brise: [0xfff0a8, 0x9ff4ff, 0xffb8f8],
+    ambiances: [
+      amb(['#a592f2', '#b5a5f9', '#7562cc'], [0xc8fbff, 0x5ce4f6, 0x34b4e0]), amb(['#d69af2', '#e2aefa', '#a866cc'], [0xffd0fb, 0xff8cf0, 0xd85cd4]),
+      amb(['#8aacf8', '#a0befd', '#5c7cd4'], [0xe0ffd4, 0x9cf48c, 0x5ccc78]), amb(['#bba0ee', '#cbb4f7', '#8a6cc8'], [0xfff6c0, 0xffdc66, 0xf4ae3c]),
+    ],
     /** Deux anneaux d'îles : quatre grandes autour du centre, huit petites au loin. */
     plan(al, A) {
       const dec = al() * TAU, centre = { x: 0, z: 0, r: 18, amb: A[0] }, un = [], deux = [];

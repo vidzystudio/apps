@@ -6,16 +6,17 @@ import { Effets } from './effets.js';
 import { Entrees } from './entrees.js';
 import { Interface } from './interface.js';
 import { EMPLACEMENTS, HEROS } from './sorts.js';
-import { VUES, barre } from './ecrans.js';
+import { REGLAGES, VUES, barre } from './ecrans.js';
 import { sons } from './sons.js';
 import { resultat } from './rangs.js';
 import { associer, mainDroite, reinitialiser, toutClavier } from './touches.js';
 import { Clavier } from './clavier.js';
 import { curseurs } from './curseur.js';
+import { animer, apercu } from './apercu.js';
+import { Finale } from './archipel-fin.js';
 import { Celebration } from './celebration.js';
 import { Image } from './image.js';
-import { HALO } from './terrain.js';
-import { AMBIANCE } from './toon.js';
+import { AMBIANCE, dessinNet } from './toon.js';
 import { compte } from './compte.js';
 import { Film, KillCam } from './replay.js';
 import { MAPS, mapDe, peindreCiel , LUMIERES } from './maps.js';
@@ -23,11 +24,16 @@ import { modeDe } from './modes.js';
 import { tirer } from './cartes.js';
 import { studio } from './studio.js';
 import { tirelire } from './tirelire.js';
+import { exposer } from './trainees.js';
+import { dessinerGrandeCarte } from './grande-carte.js';
+import { Exploration } from './archipel.js';
+import { ARCHIPEL } from './archipel-plan.js';
+import { sauvegarde } from './archipel-sauvegarde.js';
 
 const $ = (i) => document.getElementById(i), racine = document.documentElement, scenette = $('ecran');
 const lire = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return d; } };
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage refusé */ } };
-const ASTUCES = ['Si le sol devient rouge sous tes pieds, bouge.', 'Rien ne te touche pendant un dash.', "Un ennemi presque K.-O. s'envole beaucoup plus loin.", 'Un K.-O. te soigne et recharge ton dash.', 'Le coffre doré donne toujours une carte rare ou légendaire.', 'Tape sur les coffres pour les ouvrir. Le dernier coup rafle les cartes.', 'La molette de la souris règle le zoom.', 'Tu peux changer toutes les touches dans les réglages.', 'Les points rouges sur la carte sont tes ennemis.', 'Casse les caisses pour trouver des potions et des bombes.', 'Tomber dans le vide coûte 40 points de vie.', 'Les pièces sur la map valent 5 zblings chacune.', 'Trois nouveaux défis chaque jour dans la boutique.', 'En Trio, tu reviens tant qu\'un allié est debout.', 'Sur la glace, prévois tes virages.', 'Pas de souris ? Passe la visée sur AUTO dans les réglages.', 'Gagner plusieurs fois de suite rapporte de plus en plus de points.'];
+const ASTUCES = ['Si le sol devient rouge sous tes pieds, bouge.', 'Rien ne te touche pendant un dash.', "Un ennemi presque K.-O. s'envole beaucoup plus loin.", 'Un K.-O. te soigne et recharge ton dash.', 'Le coffre doré donne toujours une carte rare ou légendaire.', 'Tape sur les coffres pour les ouvrir. Le dernier coup rafle les cartes.', 'La molette de la souris règle le zoom.', 'Tu peux changer toutes les touches dans les réglages.', 'Les points rouges sur la carte sont tes ennemis.', 'Casse les caisses pour trouver des potions et des bombes.', 'Tomber dans le vide coûte 40 points de vie.', 'Les pièces sur la map valent 5 zblings chacune.', 'Trois nouveaux défis chaque jour dans la boutique.', 'En Trio, tu reviens tant qu\'un allié est debout.', 'Sur la glace, prévois tes virages.', 'Envie de jouer d\'une main ? Choisis CLAVIER SEUL dans les réglages.', 'Gagner plusieurs fois de suite rapporte de plus en plus de points.'];
 
 // ---------- Rendu ----------
 const rendu = new THREE.WebGLRenderer({ canvas: $('vue'), antialias: true, powerPreference: 'high-performance' }); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -39,7 +45,7 @@ const fx = new Effets(scene), image = new Image(rendu);
 let biais = [-20, 30, 14];
 function allumer(L) {
   soleil.color.set(L.soleil); soleil.intensity = L.force; lueur.color.set(L.haut); lueur.groundColor.set(L.bas); lueur.intensity = L.lueur; scene.background.set(L.ciel); scene.fog.color.set(L.brume); biais = L.angle;
-  const A = AMBIANCE, F = image.fin.uniforms; A.uSol.value.set(L.sol); A.uDecor.value.set(L.decor); A.uFonce.value = L.fonce; A.uClair.value = L.heros; A.uFond.value.set(L.fond); A.uBord.value.set(L.bord); A.uNuage.value.set(L.nuages); HALO.color.set(0xffa850).multiplyScalar(L.lampes * 0.6); for (const k of ['halo', 'sat', 'contraste', 'vignette']) F[k].value = L[k]; F.ombre.value.setRGB(...L.ombre); F.clair.value.setRGB(...L.clair);
+  dessinNet(!!L.net); const A = AMBIANCE, F = image.fin.uniforms; A.uSol.value.set(L.sol); A.uDecor.value.set(L.decor); A.uFonce.value = L.fonce; A.uClair.value = L.heros; A.uFond.value.set(L.fond); A.uBord.value.set(L.bord); A.uNuage.value.set(L.nuages); for (const k of ['halo', 'sat', 'contraste', 'vignette']) F[k].value = L[k]; F.ombre.value.setRGB(...L.ombre); F.clair.value.setRGB(...L.clair);
 }
 // Le ciel peint n'entoure la scène que pendant les fins de partie : en combat, la caméra regarde le sol.
 const ciel = new THREE.Mesh(new THREE.SphereGeometry(200, 64, 24, 0, Math.PI * 2, Math.PI / 6, Math.PI / 2), new THREE.MeshBasicMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false })); ciel.renderOrder = -10; ciel.frustumCulled = false; ciel.visible = false; scene.add(ciel);
@@ -48,15 +54,19 @@ new THREE.TextureLoader().load('images/ciel.jpg', (t) => { t.colorSpace = THREE.
 // ---------- Météo et couleurs de la map ----------
 const ciels = {}, FLOCONS = 420, VOLUME = [90, 34, 70], rondelle = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 14, 0, 7); x.fill(); return new THREE.CanvasTexture(c); })();
 const meteo = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(FLOCONS * 3).map((_, i) => Math.random() * VOLUME[i % 3]), 3)), new THREE.PointsMaterial({ map: rondelle, alphaTest: 0.4, fog: false })); meteo.frustumCulled = false; meteo.visible = false; scene.add(meteo);
-const METEOS = { neige: { c: 0xffffff, taille: 0.42, vy: -5.5, vx: 2.2, y: -4 }, cendres: { c: 0xffa03a, taille: 0.3, vy: 3.4, vx: 1.4, y: -6 }, etoiles: { c: 0xe8e0ff, taille: 0.5, vy: 0, vx: 0.5, y: -48 } };
+const METEOS = { neige: { c: 0xffffff, taille: 0.42, vy: -5.5, vx: 2.2, y: -4 }, cendres: { c: 0xffa03a, taille: 0.3, vy: 3.4, vx: 1.4, y: -6 }, etoiles: { c: 0xe8e0ff, taille: 0.5, vy: 0, vx: 0.5, y: -48 }, spores: { c: 0x8cffd0, taille: 0.34, vy: 1.3, vx: 0.8, y: -6 }, petales: { c: 0xffb4d0, taille: 0.46, vy: -2.6, vx: 3.2, y: -4 } };
 /** Donne au ciel, à la lumière et à l'air les couleurs de la map. */
 function habiller(map) {
-  const L = LUMIERES[map.lumiere ?? 'soir'];
-  scene.background.set(map.ciel.fond); scene.fog.color.set(map.ciel.brume); soleil.color.set(map.ciel.soleil); lueur.groundColor.set(map.ciel.bas); const m = METEOS[map.meteo]; meteo.visible = !!m; if (m) { meteo.material.color.set(m.c); meteo.material.size = m.taille; }
+  const L = LUMIERES[map.lumiere];
+  scene.background.set(map.ciel.fond); scene.fog.color.set(map.ciel.brume); soleil.color.set(map.ciel.soleil); lueur.groundColor.set(map.ciel.bas); changerMeteo(map.meteo);
   if (!ciels[map.id] && map.id !== 'iles') { const t = new THREE.CanvasTexture(peindreCiel(map)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(-2, 3); t.offset.y = -0.65; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ciels[map.id] = t; }
   ciel.material.map = ciels[map.id] ?? null; ciel.material.needsUpdate = true; allumer(L);
 }
+let tempsQuIlFait = null;
+function changerMeteo(nom) { tempsQuIlFait = nom; const m = METEOS[nom]; meteo.visible = !!m; if (m) { meteo.material.color.set(m.c); meteo.material.size = m.taille; } }
 function souffler(dt) {
+  if (j.map.meteo !== tempsQuIlFait) changerMeteo(j.map.meteo); // dans l'archipel, elle change en marchant
+  j.terrain.souffler(dt, camera.position);
   const m = METEOS[j.map.meteo]; if (!m) return; const p = meteo.geometry.attributes.position, a = p.array; meteo.position.set(camera.position.x - VOLUME[0] / 2, m.y, camera.position.z - VOLUME[2] + 6);
   const dx = meteo.position.x - (meteo.userData.x ?? meteo.position.x), dz = meteo.position.z - (meteo.userData.z ?? meteo.position.z); meteo.userData = { x: meteo.position.x, z: meteo.position.z }; const tour = (v, n) => ((v % n) + n) % n;
   for (let i = 0; i < a.length; i += 3) { a[i] = tour(a[i] + m.vx * dt * (0.6 + (i % 7) * 0.12) - dx, VOLUME[0]); a[i + 1] = tour(a[i + 1] + m.vy * dt * (0.7 + (i % 5) * 0.12), VOLUME[1]); a[i + 2] = tour(a[i + 2] - dz, VOLUME[2]); } p.needsUpdate = true;
@@ -71,29 +81,32 @@ const e = {
 };
 let film = null, revoir = null, fete = null, visee = 0, tenue = null, j = null, prochain = null, fin = 0, charge = 0, crans = -1;
 const offres = [], cible = new THREE.Vector3(), viseur = new THREE.Vector3(), rayon = new THREE.Raycaster(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
-const ui = new Interface(camera, e.options); ui.choisir = (choix, dore) => { offres.push({ choix, dore }); if (e.ecran === 'jeu') reprendre(); };
+const ui = new Interface(camera, e.options); ui.choisir = (choix, dore) => { prochain = null; offres.push({ choix, dore }); if (e.ecran === 'jeu') reprendre(); };
 
 function appliquer() { sons.regler({ musique: e.options.musique / 10, effets: e.options.effets / 10 }); racine.style.setProperty('--k', 0.75 + e.options.taille * 0.05); curseurs(e.options.curseur); entrees.libre.regler(e.options.auto ? 5 : e.options.sensi); toutClavier(e.options.auto); if (j) ui.touches(); ecrire('zbam-options', e.options); j?.regler(e.options.niveau); }
-function quitter() { if (j) { if (!j.fini && j.t > 1) compter({ gagne: false, place: j.mode.equipe ? j.equipes().size : j.vivants }); // partir en pleine partie compte comme un K.-O.
+function quitter() { if (j) { if (!j.fini && j.t > 1 && !j.mode.monde) compter({ gagne: false, place: j.mode.equipe ? j.equipes().size : j.vivants }); // partir en pleine partie compte comme un K.-O.
      film?.couper(); film = revoir = null; fete?.fin(); fete = null; ciel.visible = meteo.visible = false; j.liberer(); j = null; } offres.length = 0; fin = 0; prochain = null; }
 
 // ---------- Écrans ----------
 function aller(ecran) {
-  if (ecran === 'reglages' && !['reglages', 'touches'].includes(e.ecran)) e.avant = e.ecran === 'pause' ? 'pause' : 'menu'; if (ecran === 'menu') { quitter(); compte.sauver(); }
-  scenette.classList.toggle('calme', ecran === e.ecran); e.ecran = ecran; e.joueur = j?.joueur; entrees.vider(); tenue = null; document.body.className = `e-${ecran}${j ? ' partie' : ''}`;
-  sons.musique(j && ecran !== 'chargement' ? 'combat' : 'menu', ['pause', 'choix', 'mescartes', 'killcam', 'ko', 'victoire', 'manche'].includes(ecran) || (!!j && ['reglages', 'touches'].includes(ecran)));
-  scenette.hidden = ecran === 'jeu'; $('jeu').hidden = !j || !['jeu', 'choix', 'mescartes', 'pause'].includes(ecran); if (ecran === 'jeu') { entrees.libre.prendre(); return document.activeElement?.blur(); } entrees.libre.lacher();
-  racine.style.setProperty('--h', HEROS[e.hero].c); const garde = menus.retenir(); scenette.innerHTML = VUES[ecran](e); studio.installer(scenette); menus.replacer(ecran, garde);
+  if (ecran === 'reglages' && !['reglages', 'touches'].includes(e.ecran)) e.avant = e.ecran === 'pause' ? 'pause' : 'menu'; if (['menu', 'archipel'].includes(ecran)) { quitter(); compte.sauver(); } if (['menu', 'modes', 'archipel'].includes(ecran)) e.aventure = ecran === 'archipel'; if (ecran !== 'archipel') e.effacer = false;
+  scenette.classList.toggle('calme', ecran === e.ecran); e.ecran = ecran; e.joueur = j?.joueur; e.jeu = j; entrees.vider(); tenue = null; document.body.className = `e-${ecran}${j ? ' partie' : ''}${j?.mode.monde ? ' archipel' : ''}`;
+  sons.musique(j && !j.mode.monde && ecran !== 'chargement' ? 'combat' : 'menu', ['pause', 'choix', 'mescartes', 'grandecarte', 'killcam', 'ko', 'victoire', 'manche', 'finarchipel'].includes(ecran) || (!!j && ['reglages', 'touches'].includes(ecran)));
+  scenette.hidden = ecran === 'jeu'; $('jeu').hidden = !j || !['jeu', 'choix', 'mescartes', 'grandecarte', 'pause'].includes(ecran); if (ecran === 'jeu') { entrees.libre.prendre(); return document.activeElement?.blur(); } entrees.libre.lacher();
+  racine.style.setProperty('--h', HEROS[e.hero].c); const garde = menus.retenir(); scenette.innerHTML = VUES[ecran](e); studio.installer(scenette); exposer(scenette.querySelectorAll('[data-trainee]')); if (ecran === 'grandecarte') dessinerGrandeCarte($('grandecarte'), j); menus.replacer(ecran, garde); if (ecran === 'reglages') { animer($('apercu'), e, changement); changement = false; }
 }
 /** Montre la prochaine offre de cartes en attente, ou relance le combat. */
 function reprendre() { const o = offres.shift(); if (!o) return aller('jeu'); e.choix = o.choix; e.dore = o.dore; aller('choix'); }
-function prendre(id) { if (e.ecran === 'manche') { sons.carte(); e.tournoi.cartes.push(id); return mancheSuivante(); } sons.carte(); j.joueur.prendre(id); ui.cartes(); j.joueur.invul = Math.max(j.joueur.invul, 0.8); reprendre(); }
-function partir() { const mode = modeDe(e.mode); e.tournoi = mode.infini ? { manche: 1, cartes: [], objets: null, kos: 0, degats: 0, gains: 0, nouveau: false } : null; lancer(mode, mapDe(e.map)); }
-function lancer(mode, map) { quitter(); e.partie = { mode, map }; e.noms = Partie.composer(compte.pseudo || 'Toi', e.hero, e.partie.mode); e.astuce = ASTUCES[Math.floor(Math.random() * ASTUCES.length)]; ecrire('zbam-hero', { h: e.hero }); charge = 0; crans = -1; aller('chargement'); }
-function creer() { j = new Partie({ scene, fx, ui, niveau: e.options.niveau, noms: e.noms, tournoi: e.tournoi, ...e.partie }); habiller(j.map); film = e.options.killcam ? new Film(j, fx) : null; cible.copy(j.joueur.p); viseur.set(cible.x, 1, cible.z + 3); ui.debut(j); placerCamera(1); rendu.compile(scene, camera); }
+function prendre(id) { if (e.ecran === 'manche') { sons.carte(); e.tournoi.cartes.push(id); return mancheSuivante(); } sons.carte(); j.joueur.prendre(id); j.prise?.(id); ui.cartes(); j.joueur.invul = Math.max(j.joueur.invul, 0.8); reprendre(); }
+/** Mode Mon archipel : on reprend là où on s'était arrêté. */
+function explorer() { e.tournoi = null; lancer(modeDe('archipel'), ARCHIPEL); }
+function partir() { if (e.aventure) return explorer(); const mode = modeDe(e.mode); e.tournoi = mode.infini ? { manche: 1, cartes: [], objets: null, kos: 0, degats: 0, gains: 0, nouveau: false } : null; lancer(mode, mapDe(e.map)); }
+const ASTUCES_ARCHIPEL = ['Ton héros coupe et creuse tout seul ce qui est à portée.', 'Tes spells sortent dès qu\'un monstre approche.', 'Récolte pour gagner des niveaux : à chaque fois, tu choisis une trouvaille.', 'Un coffre doré tombe de temps en temps. Il est en jaune sur la carte.', "Reste au bord d'une zone jaune pour l'ouvrir.", 'Un arbre coupé repousse en quelques secondes.', 'Les cabanes travaillent même quand tu ne joues pas.', 'Ici, un K.-O. ne te fait rien perdre.', "Un gardien blessé ne se soigne pas d'un coup : tu peux revenir l'achever.", 'Un bon coup envoie les monstres dans le vide.'];
+function lancer(mode, map) { quitter(); e.partie = { mode, map }; e.noms = Partie.composer(compte.pseudo || 'Toi', e.hero, e.partie.mode); const conseils = mode.monde ? ASTUCES_ARCHIPEL : ASTUCES; e.astuce = conseils[Math.floor(Math.random() * conseils.length)]; ecrire('zbam-hero', { h: e.hero }); charge = 0; crans = -1; aller('chargement'); }
+function creer() { j = new (e.partie.mode.monde ? Exploration : Partie)({ scene, fx, ui, niveau: e.options.niveau, noms: e.noms, tournoi: e.tournoi, ...e.partie }); habiller(j.map); film = e.options.killcam && !j.mode.monde ? new Film(j, fx) : null; cible.copy(j.joueur.p); viseur.set(cible.x, 1, cible.z + 3); ui.debut(j); e.clip = null; placerCamera(1); rendu.compile(scene, camera); }
 /** Mode Sans fin : la manche est gagnée. On garde les cartes, les objets et les K.-O., puis on repart sur une autre map. */
 function gagnerManche() {
-  const f = j.joueur, t = e.tournoi, b = e.bilan; film?.couper(); film = null; t.gains += gagner({ ...j.fini, serie: t.manche }).total;
+  const f = j.joueur, t = e.tournoi, b = e.bilan; t.gains += gagner({ ...j.fini, serie: t.manche }).total;
   Object.assign(t, { cartes: [...f.cartes], objets: { ...f.objets }, kos: f.kos, degats: t.degats + f.degats, nouveau: t.manche > (b.infini ?? 0) }); b.infini = Math.max(b.infini ?? 0, t.manche); ecrire('zbam-bilan', b);
   offres.length = 0; e.choix = tirer(3, f.cartes, true); sons.pret('ulti'); sons.coffre(); aller('manche');
 }
@@ -105,21 +118,27 @@ function compter(r) {
   if (e.tournoi) { r.perdue = r.serie = 0; e.bilan.parties++; ecrire('zbam-bilan', e.bilan); return null; } // le mode Sans fin ne casse pas une série de victoires
   const b = e.bilan, classe = j.mode.rang; r.perdue = r.gagne ? 0 : b.serie; b.serie = r.gagne ? b.serie + 1 : 0; r.serie = b.serie; b.record = Math.max(b.record, b.serie); const rang = classe ? resultat(b.points, r.place, j.joueur.kos, e.options.niveau, r.serie) : null; if (rang) b.points = rang.apres; b.parties++; if (r.gagne) b.victoires++; if (classe) b.place = Math.min(b.place, r.place); ecrire('zbam-bilan', b); return rang;
 }
-/** Le combat est fini : on revoit le dernier K.-O., puis on passe à l'écran de fin. */
+/** Le combat est fini, ou la manche du mode Sans fin : on revoit sa meilleure action si on a gagné, sa chute sinon, puis on passe à la suite. */
 function terminer() {
-  const ko = j.dernierKo; film?.couper(); if (!film || film.images.length < 20 || !ko || ko.t - film.images[0].t < 1) return conclure();
-  revoir = new KillCam(film, camera, ko); e.ko = { ...ko, moi: ko.par?.estJoueur }; aller('killcam');
+  const x = film?.finir(j.fini.gagne); if (!x) return suivre(); revoir = new KillCam(film, camera, x, e.options.recul); e.clip = x; aller('killcam');
 }
-function passer() { if (!revoir) return; revoir.ranger(); revoir = film = null; conclure(); }
+function suivre() { film = null; if (e.tournoi && j.fini.gagne) gagnerManche(); else conclure(); }
+/** L'archipel est complet : la fête, le vol de la caméra jusqu'au portail, puis l'écran de victoire. */
+function finirArchipel() { offres.length = 0; const b = j.bilan(); e.finale = { ...b, phase: 'titre' }; fete = new Finale(j, fx, camera, (phase) => { e.finale.phase = phase; aller('finarchipel'); }); aller('finarchipel'); }
+function resterIci() { if (e.finale?.phase !== 'bilan' || !j) return; fete.fin(); fete = null; j.finale = false; j.d.fete = true; j.sauver(); cible.copy(j.joueur.p); placerCamera(1); aller('jeu'); }
+function prendrePortail() { if (!j) return; j.d.fete = true; j.sauver(); sons.pret('ulti'); voyager(); }
+function voyager() { quitter(); sauvegarde.voyager((sauvegarde.lire()?.a ?? 0) + 1); aller('archipel'); }
+function passer() { if (e.ecran === 'finarchipel') return fete.sauter(); if (!revoir) return; revoir.ranger(); revoir = null; suivre(); }
 function conclure() {
-  const f = j.joueur, r = j.fini, rang = compter(r); e.res = { ...r, kos: f.kos, degats: Math.round(f.degats).toLocaleString('fr-FR'), duree: j.t, rang, mode: j.mode, boss: j.bossBattus };
+  const f = j.joueur, r = j.fini, rang = compter(r); if (!r.gagne && e.clip?.genre === 'mort') r.par = e.clip.kos[0].par; // en équipe, c'est celui qui nous a eus, pas celui qui a fini l'équipe
+  e.res = { ...r, kos: f.kos, degats: Math.round(f.degats).toLocaleString('fr-FR'), duree: j.t, rang, mode: j.mode, boss: j.bossBattus };
   e.res.gains = gagner(r); if (e.tournoi) { const t = e.tournoi; e.res.manche = t.manche; e.res.degats = Math.round(t.degats + f.degats).toLocaleString('fr-FR'); if (t.gains) { e.res.gains.lignes.push([`Manches gagnées : ${t.manche - 1}`, t.gains]); e.res.gains.total += t.gains; } }
-  if (rang?.monte) setTimeout(sons.pret, r.gagne ? 4400 : 3000, 'ulti'); sons[r.gagne ? 'victoire' : 'defaite'](); fete = new Celebration(j, fx, camera, r); aller(r.gagne ? 'victoire' : 'ko');
+  if (rang?.monte) setTimeout(sons.pret, 1900, 'ulti'); sons[r.gagne ? 'victoire' : 'defaite'](); fete = new Celebration(j, fx, camera, r); aller(r.gagne ? 'victoire' : 'ko');
 }
 
 scenette.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, o = e.options; sons.demarrer(); sons.clic();
-  if (d.va) aller(d.va); else if ('partir' in d) partir(); else if ('reprendre' in d) reprendre(); else if ('passer' in d) passer(); else if (d.carte) prendre(d.carte);
+  if (d.va) aller(d.va); else if ('partir' in d) partir(); else if ('aventure' in d) explorer(); else if ('effacer' in d) { if (e.effacer) sauvegarde.effacer(); e.effacer = !e.effacer; aller('archipel'); } else if (d.archipel) { sauvegarde.voyager(+d.archipel); e.effacer = false; sons.pret('ulti'); aller('archipel'); if (menus.actif) menus.viser(scenette.querySelector('button.eti.jaune')); } else if ('reprendre' in d) reprendre(); else if ('passer' in d) passer(); else if ('portail' in d) prendrePortail(); else if ('rester' in d) resterIci(); else if (d.carte) prendre(d.carte);
   else if (d.mode || d.map) { if (d.mode) e.mode = d.mode; else e.map = d.map; ecrire('zbam-choix', { mode: e.mode, map: e.map }); refaire(b); }
   else if (d.formulaire) { e.formulaire = d.formulaire; aller('compte'); } else if ('code' in d) { compte.code = ''; if (compte.suite) compte.suite(); else aller('menu'); }
   else if ('copier' in d) navigator.clipboard?.writeText(compte.code).then(() => { b.textContent = 'COPIÉ !'; }, () => {}); else if ('deconnecter' in d) { b.disabled = true; compte.deconnecter().catch((x) => { b.disabled = false; $('erreur').textContent = x.message; }); }
@@ -131,12 +150,19 @@ scenette.addEventListener('click', (ev) => {
   else if (d.hero) { e.hero = +d.hero; e.sort = 'direct'; aller('heros'); } else if (d.sort) { e.sort = d.sort; aller('heros'); }
   else if ('plein' in d) pleinEcran(); else if (d.profil) { o.auto = d.profil === 'clavier'; appliquer(); refaire(b); }
   else if (d.touche) ecouter(d.touche); else if ('defaut' in d) { reinitialiser(); majTouches(); }
-  else if (d.bascule) { o[d.bascule] = d.bascule === 'niveau' ? (o.niveau + 1) % NIVEAUX.length : !o[d.bascule]; appliquer(); aller('reglages'); scenette.querySelector(`[data-bascule="${d.bascule}"]`).focus(); }
-  else if (d.regle) { const [k, v] = d.regle.split('|'); o[k] = Math.max(0, Math.min(10, o[k] + +v)); appliquer(); aller('reglages'); scenette.querySelector(`[data-regle="${d.regle}"]`).focus(); }
+  else if (d.bascule) { e.reglage = d.bascule; o[d.bascule] = d.bascule === 'niveau' ? (o.niveau + 1) % NIVEAUX.length : !o[d.bascule]; appliquer(); aller('reglages'); scenette.querySelector(`[data-bascule="${d.bascule}"]`).focus(); }
+  else if (d.regle) { const [k, v] = d.regle.split('|'); e.reglage = k; changement = true; o[k] = Math.max(0, Math.min(10, o[k] + +v)); appliquer(); aller('reglages'); scenette.querySelector(`[data-regle="${d.regle}"]`).focus(); }
 });
 /** Redessine l'écran en cours et rend le focus au bouton cliqué. */
 function refaire(b) { const [k, v] = [...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name, a.value])[0]; aller(e.ecran); scenette.querySelector(`[${k}="${v}"]`)?.focus({ preventScroll: true }); }
 function essayer(cle) { const [id, i] = cle.split(':'); e.rayon = 'skins'; e.essai = { h: HEROS.findIndex((h) => h.id === id), n: +i + 1 }; aller('boutique'); }
+/** Dans les réglages, l'aperçu suit la ligne survolée ou choisie au clavier. */
+let changement = false;
+function montrerReglage(ev) {
+  if (e.ecran !== 'reglages') return; const k = ev.target.closest?.('[data-ligne]')?.dataset.ligne; if (!k || k === e.reglage) return; e.reglage = k; for (const l of scenette.querySelectorAll('[data-ligne]')) l.classList.toggle('vu', l.dataset.ligne === k);
+  $('apercu').innerHTML = apercu(e, k, REGLAGES.find((r) => r[0] === k)[1]); animer($('apercu'), e, false);
+}
+for (const t of ['pointerover', 'focusin']) scenette.addEventListener(t, montrerReglage);
 scenette.addEventListener('submit', async (ev) => {
   ev.preventDefault(); const f = ev.target, v = Object.fromEntries(new FormData(f)), b = f.querySelector('[type=submit]'), dire = (t) => { const x = $('erreur'); if (x) x.textContent = t; }; if (b.disabled) return; b.disabled = true; dire('');
   try { await { creer: () => compte.inscrire(v.pseudo, v.passe), entrer: () => compte.connecter(v.pseudo, v.passe), secours: () => compte.secourir(v.pseudo, v.code, v.passe), supprimer: () => compte.supprimer(v.passe) }[f.dataset.genre](); if (compte.code) { sons.coffre(); aller('compte'); } } catch (x) { dire(x.message); b.disabled = false; }
@@ -155,23 +181,25 @@ function ecouter(action) {
 addEventListener('wheel', (ev) => { if (e.ecran !== 'jeu') return; e.options.recul = Math.max(0, Math.min(10, e.options.recul + Math.sign(ev.deltaY))); appliquer(); }, { passive: true });
 /** Fait une action du combat, demandée au clavier ou en cliquant sur sa tuile. */
 function agir(a) {
-  const f = j.joueur; if (!f.vivant) return; if (a === 'potion') { if (f.boire()) sons.potion(); } else if (a === 'bombe') { viser(f); f.jeterBombe(j); } else if (EMPLACEMENTS.includes(a) && a !== 'direct') prochain = { a, t: 0.2 };
+  const f = j.joueur; if (!f.vivant || (j.paisible && a !== 'dash')) return; /* on ne se bat pas contre un arbre */ if (a === 'potion') { if (f.boire()) sons.potion(); } else if (a === 'bombe') { viser(f); f.jeterBombe(j); } else if (EMPLACEMENTS.includes(a) && a !== 'direct') prochain = { a, t: 0.2 };
 }
 const menus = new Clavier(scenette, () => e.options.auto);
 const entrees = new Entrees($('vue'), () => e.ecran === 'jeu', (a, code) => {
   const jeu = e.ecran === 'jeu';
   if (a === 'perdu') { if (jeu && !fin) aller('pause'); return; }
   if (e.ecran === 'killcam') { if (revoir.reel < 0.7 || !['Space', 'Enter', 'Escape'].includes(code)) return false; passer(); return true; }
+  if (e.ecran === 'finarchipel') { if (e.finale.phase === 'bilan') { if (code !== 'Escape') return false; resterIci(); return true; } if (fete.t < 0.8 || !['Space', 'Enter', 'Escape'].includes(code)) return false; passer(); return true; }
   const chiffre = /^(?:Digit|Numpad)([1-3])$/.exec(code)?.[1]; if (['choix', 'manche'].includes(e.ecran)) { const c = e.choix[chiffre - 1]; if (c) prendre(c.id); return !!c; }
   if (e.ecran === 'mescartes') { if (a !== 'cartes' && a !== 'pause') return false; reprendre(); return true; }
+  if (e.ecran === 'grandecarte') { if (a !== 'carte' && a !== 'pause') return false; reprendre(); return true; }
   if (a === 'pause') { if (jeu && !fin) aller('pause'); else if (e.ecran === 'pause') reprendre(); return; }
-  if (!jeu || fin) return; if (a === 'cartes') aller('mescartes'); else agir(a);
+  if (!jeu || fin) return; if (a === 'cartes') aller('mescartes'); else if (a === 'carte') aller('grandecarte'); else agir(a);
 }, $('viseur'), (ev) => menus.touche(ev), (code) => { // J, K, L ou M en plein combat : le joueur veut jouer sans souris
   if (e.options.auto || !mainDroite(code)) return false; e.options.auto = true; appliquer(); ui.annonce('CLAVIER SEUL', 'jaune'); return true;
 });
 // Les tuiles de l'interface se cliquent aussi. Dans ce cas on vise tout seul l'ennemi le plus proche.
 $('jeu').addEventListener('mousedown', (ev) => {
-  const b = ev.target.closest('.bouton'); if (!b || ev.button || e.ecran !== 'jeu' || fin) return; ev.preventDefault(); const a = b.dataset.a; if (a === 'cartes') return aller('mescartes');
+  const b = ev.target.closest('.bouton'); if (!b || ev.button || e.ecran !== 'jeu' || fin) return; ev.preventDefault(); const a = b.dataset.a; if (a === 'cartes') return aller('mescartes'); if (a === 'carte') return aller('grandecarte');
   visee = 0.5; if (a === 'direct') tenue = a; else agir(a); b.classList.remove('appui'); void b.offsetWidth; b.classList.add('appui');
 });
 addEventListener('mouseup', () => { tenue = null; });
@@ -182,19 +210,23 @@ function viser(f) {
   if (visee <= 0) return; let but = null, d0 = 15; for (const c of j.combattants) { const d = Math.hypot(c.p.x - f.p.x, c.p.z - f.p.z); if (c !== f && !c.allie && c.vivant && c.mode === 'sol' && !(c.invisible > 0) && d < d0) { d0 = d; but = c; } }
   if (but) { f.point.x = but.p.x; f.point.z = but.p.z; f.entree.angle = Math.atan2(but.p.x - f.p.x, but.p.z - f.p.z); }
 }
-/** Visée automatique : l'ennemi le plus proche, sinon le coffre ou la caisse à portée, sinon droit devant. */
+/** Au clavier seul, on joue d'une main : le héros vise et tape tout seul l'ennemi le plus proche, sinon le coffre ou la caisse à portée. Sans cible, il regarde droit devant. */
 function viserSeul(f, d) {
-  let but = null, d0 = 14; for (const c of j.combattants) { const l = Math.hypot(c.p.x - f.p.x, c.p.z - f.p.z); if (c !== f && !c.allie && c.vivant && c.mode === 'sol' && !(c.invisible > 0) && l < d0) { d0 = l; but = c.p; } }
-  if (d0 > 5) { let l0 = 3.4; for (const b of j.butins) { const l = Math.hypot(b.x - f.p.x, b.z - f.p.z); if (['coffre', 'dore', 'caisse'].includes(b.type) && !b.pris && l < l0) { l0 = l; but = b; } } }
+  let but = null, d0 = 28, tape = false; const portee = f.hero.proche ? 3 : 4.5, ici = f.sorts.direct, masque = (o) => !f.hero.proche && j.terrain.masque(f.p, o);
+  for (const c of j.combattants) { const l = Math.hypot(c.p.x - f.p.x, c.p.z - f.p.z); if (c === f || c.allie || !c.vivant || c.mode !== 'sol' || c.invisible > 0 || l >= 14) continue;
+    const abri = masque(c.p), n = l + (abri ? 14 : 0); if (n < d0) { d0 = n; but = c.p; tape = !abri && ici.ia(l - 0.6 * (c.taille - 1)); } // derrière un arbre, il passe après les autres et on garde ses coups
+  }
+  if (d0 > 5 && !(tape && f.tAgresseur > 0)) { let l0 = portee; for (const b of j.butins) { const l = Math.hypot(b.x - f.p.x, b.z - f.p.z); if (['coffre', 'dore', 'caisse'].includes(b.type) && !b.pris && b.chute <= 0 && l < l0 && !masque(b)) { l0 = l; but = b; tape = true; } } }
   if (but) f.entree.angle = Math.atan2(but.x - f.p.x, but.z - f.p.z); else if (d.x || d.z) f.entree.angle = Math.atan2(d.x, d.z);
   const a = f.entree.angle, l = but ? Math.hypot(but.x - f.p.x, but.z - f.p.z) : 5; f.point.x = f.p.x + Math.sin(a) * l; f.point.z = f.p.z + Math.cos(a) * l; viseur.set(f.point.x, 1, f.point.z);
+  if (tape && !j.paisible && !(f.invisible > 0)) f.entree.veut = 'direct'; // invisible, il ne se trahit pas. Dans l'archipel en paix, aider() s'occupe de tout
 }
 function piloter(dt) {
   const f = j.joueur, c = f.entree, d = entrees.direction(); if (f.cerveau || !f.vivant) return;
   c.dx = d.x; c.dz = d.z; c.veut = entrees.clic || tenue ? 'direct' : null;
   if (e.options.auto) viserSeul(f, d); else { rayon.setFromCamera(entrees.souris, camera); rayon.ray.intersectPlane(plan, viseur); f.point.x = viseur.x; f.point.z = viseur.z; c.angle = Math.atan2(viseur.x - f.p.x, viseur.z - f.p.z); }
-  if (tenue) visee = 0.5; if (!e.options.auto) viser(f); visee -= dt;
-  if (prochain && ((prochain.t -= dt) <= 0 || f.lancer(j, prochain.a))) prochain = null; // une touche pressée un peu trop tôt compte quand même
+  if (tenue) visee = 0.5; if (!e.options.auto) viser(f); visee -= dt; j.aider?.(f, d);
+  if (prochain && ((prochain.t -= dt) <= 0 || (!(j.paisible && prochain.a !== 'dash') && f.lancer(j, prochain.a)))) prochain = null; // une touche pressée un peu trop tôt compte quand même
 }
 function placerCamera(dt) {
   const f = (!j.joueur.vivant && j.joueur.retour > 0 && j.combattants.find((c) => c.allie && c.vivant)) || j.joueur, p = f.p, borne = (v) => Math.max(-14, Math.min(14, v)), r = 1 - Math.exp(-dt * 7);
@@ -206,14 +238,13 @@ function placerCamera(dt) {
 function eclairer(p) { soleil.target.position.set(Math.round(p.x), 0, Math.round(p.z) - 3); soleil.position.copy(soleil.target.position).add({ x: biais[0], y: biais[1], z: biais[2] }); }
 function charger(dt) {
   if ((charge += dt) > 0.25 && !j) creer(); const n = Math.min(24, Math.floor((charge / 3.2) * 24)); if (n !== crans) { crans = n; $('charge').innerHTML = barre(n, 24, '#ffd21f', 1230, 46); }
-  if (charge > 3.4) { if (e.tournoi) ui.annonce(`MANCHE ${e.tournoi.manche}`, 'jaune'); else ui.logo(); aller('jeu'); }
+  if (charge > 3.4) { if (e.tournoi) ui.annonce(`MANCHE ${e.tournoi.manche}`, 'jaune'); else if (!j.mode.monde) ui.logo(); aller('jeu'); }
 }
 function avancer(dtReel) {
-  if (e.ecran !== 'jeu' && studio.occupe) studio.maj(dtReel);
   if (e.ecran === 'chargement') return charger(dtReel);
-  if (e.ecran === 'killcam') { revoir.maj(dtReel); eclairer(revoir.cible); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = 1; ciel.position.copy(camera.position); if (revoir.fini) passer(); return; } if (e.ecran === 'victoire' || e.ecran === 'ko') { fete.maj(dtReel); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = Math.min(1, fete.t / 1.1); ciel.position.copy(camera.position); return; } if (!j || e.ecran !== 'jeu') return;
+  if (e.ecran === 'killcam') { revoir.maj(dtReel); eclairer(revoir.cible); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = 1; ciel.position.copy(camera.position); if (revoir.fini) passer(); return; } if (e.ecran === 'victoire' || e.ecran === 'ko') { fete.maj(dtReel); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = Math.min(1, fete.t / 1.1); ciel.position.copy(camera.position); return; } if (e.ecran === 'finarchipel') { fete.maj(dtReel); souffler(dtReel); eclairer(fete.t > 3.6 ? camera.position : j.joueur.p); return; } if (!j || e.ecran !== 'jeu') return;
   let dt = dtReel; if (j.gel > 0) { j.gel -= dtReel; dt *= 0.05; } if (fin) dt *= 0.35; // petit arrêt sur image à chaque gros coup
-  piloter(dt); j.maj(dt); fx.maj(dt); placerCamera(dtReel); souffler(dtReel); ui.maj(dtReel); film?.prendre(); if (j.fini && (fin += dtReel) > (j.fini.gagne ? 1.5 : 0.25)) { if (e.tournoi && j.fini.gagne) gagnerManche(); else terminer(); }
+  piloter(dt); j.maj(dt); if (j.voyage) return voyager(); if (j.finale) return finirArchipel(); fx.maj(dt); placerCamera(dtReel); souffler(dtReel); ui.maj(dtReel); film?.prendre(); if (j.fini && (fin += dtReel) > (j.fini.gagne ? 1.5 : 0.25)) terminer();
 }
 let densite = Math.min(devicePixelRatio || 1, 2);
 function cadrer() {
@@ -227,11 +258,13 @@ function peindre() {
   if (e.options.beau) image.dessiner(scene, camera); else rendu.render(scene, camera); }
 let avant = 0, lents = 0;
 function boucle(t) {
-  const ecart = Math.min(0.5, (t - avant) / 1000); avant = t; avancer(Math.min(0.033, ecart)); if (j && ['jeu', 'choix', 'mescartes', 'pause', 'killcam', 'ko', 'victoire', 'manche'].includes(e.ecran)) peindre();
+  const ecart = Math.min(0.5, (t - avant) / 1000); avant = t; avancer(Math.min(0.033, ecart)); if (j && ['jeu', 'choix', 'mescartes', 'grandecarte', 'pause', 'killcam', 'ko', 'victoire', 'manche', 'finarchipel'].includes(e.ecran)) peindre();
   // Si l'ordinateur peine, on baisse la finesse de l'image avant de perdre en fluidité.
   if (e.ecran === 'jeu') { lents = Math.max(0, lents + (ecart > 0.022 ? 1 : -0.5)); if (lents > 70 && densite > 0.75) { densite = Math.max(0.75, densite - 0.25); lents = 0; cadrer(); } else if (lents > 70 && e.options.beau) { e.options.beau = false; lents = 0; densite = 1; cadrer(); appliquer(); } }
   requestAnimationFrame(boucle);
 }
+
+addEventListener('pagehide', () => j?.sauver?.()); // l'archipel ne perd rien si on ferme la page
 
 /** Appelé par la page quand le chargement est fini. */
 export function demarrer() {

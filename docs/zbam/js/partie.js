@@ -44,11 +44,12 @@ export class Partie {
   /** ui affiche tout : mot, nombre, journal, annonce, compteur, choisir, blesse. */
   constructor({ scene, fx, ui, niveau, noms, mode, map, tournoi = null }) {
     Object.assign(this, { scene, fx, ui, tournoi, mode, map, t: 0, tGeyser: 14, pieces: 0, bossBattus: 0, boss: null, monEquipe: mode.equipe ? 0 : null, gel: 0, fini: null, tirs: [], pieges: [], dangers: [], objetsVol: [], attente: [], butins: [] });
-    this.regler(niveau); this.terrain = new Terrain(Math.floor(Math.random() * 1e6), map); scene.add(this.terrain.groupe);
+    this.regler(niveau); this.terrain = this.batir(); scene.add(this.terrain.groupe);
     const a = Math.random() * 6.28, d = Math.random() * (mode.boss ? 4 : 12); this.zone = { x: Math.cos(a) * d, z: Math.sin(a) * d, etape: 0, temps: mode.premier, r: 90, fini: false };
-    this.placerButin(); this.combattants = this.departs().map((c, i) => { const n = noms[i], f = new Combattant(this, HEROS[n.h], n.nom, c.x, c.z, !i, { skin: n.skin, equipe: n.equipe, trainee: i ? null : tirelire.objet('trainee', tirelire.equipe('trainee'))?.c }); for (const k of tirerCartes(mode.cartes, [], mode.dorees)) f.prendre(k.id); if (tournoi) this.equiper(f, i); f.vie = f.vieMax; if (i) f.cerveau = new Cerveau(); return f; });
+    this.placerButin(); this.combattants = this.departs().map((c, i) => { const n = noms[i], f = new Combattant(this, HEROS[n.h], n.nom, c.x, c.z, !i, { skin: n.skin, equipe: n.equipe, trainee: i ? null : tirelire.objet('trainee', tirelire.equipe('trainee')) }); for (const k of tirerCartes(mode.cartes, [], mode.dorees)) f.prendre(k.id); if (tournoi) this.equiper(f, i); f.vie = f.vieMax; if (i) f.cerveau = new Cerveau(); return f; });
     this.joueur = this.combattants[0]; this.vivants = this.combattants.length; this.effetKo = tirelire.objet('ko', tirelire.equipe('ko')); this.preparerZone(); if (mode.boss) this.plusTard(6, () => this.lacherBoss(1));
   }
+  batir() { return new Terrain(Math.floor(Math.random() * 1e6), this.map); }
   /** Le niveau des bots, choisi dans les réglages. En mode Sans fin, il monte à chaque manche. */
   regler(n) { this.niveau = this.tournoi ? MANCHES.niveau(NIVEAUX[n], this.tournoi.manche) : NIVEAUX[n]; }
   /** Mode Sans fin : le joueur retrouve ses cartes, ses objets et ses K.-O. Les autres, gagnants eux aussi, arrivent avec les leurs. */
@@ -81,7 +82,7 @@ export class Partie {
     this.dangers = this.dangers.filter((d) => { if (d.suit) { d.x = d.suit.p.x; d.z = d.suit.p.z; } return (d.t -= dt) > 0; });
     if (this.map.geysers && !this.fini && (this.tGeyser -= dt) <= 0) this.geyser();
     if (this.mode.retour && !this.fini) for (const f of this.combattants) if (!f.vivant && f.retour > 0 && (f.retour -= dt) <= 0) this.ramener(f);
-    for (const f of this.combattants) if (f.vivant) { f.cerveau?.agir(this, f, dt); f.maj(this, dt); }
+    for (const f of this.combattants) if (f.vivant) { f.cerveau?.agir(this, f, dt); f.maj(this, dt); f.trace?.maj(dt, f.p, f.mode === 'sol' && !f.cache); }
     this.ecarter(); this.majTirs(dt); this.majPieges(dt); this.majButin(dt);
   }
   /** On ne se marche pas dessus. */
@@ -165,7 +166,7 @@ export class Partie {
   ko(c, par, chute) {
     if (par === c || !par?.vivant) par = null;
     if (c.m.chance && !c.relevee) { c.relevee = true; c.m.chance = 0; c.vie = c.vieMax * 0.5; c.invul = 1.5; if (this.pres(c.p)) this.fx.onde(c.p, 4.5); this.mot('SECONDE CHANCE', c.p, { taille: 1.2, classe: 'vert', duree: 1 }); return; }
-    const place = this.mode.equipe ? this.equipes().size : this.vivants, sol = !chute && this.terrain.solide(c.p.x, c.p.z) ? { x: c.p.x, z: c.p.z } : this.refuge(c.p); c.vie = 0; c.vivant = false; this.vivants--; this.dernierKo = { par, c, t: this.t, vie: par ? Math.max(1, Math.round((par.vie / par.vieMax) * 100)) : 0 };
+    const place = this.mode.equipe ? this.equipes().size : this.vivants, sol = !chute && this.terrain.solide(c.p.x, c.p.z) ? { x: c.p.x, z: c.p.z } : this.refuge(c.p); c.vie = 0; c.vivant = false; this.vivants--; this.temoin?.('ko', { par, c, chute, t: this.t, vie: par ? Math.max(1, Math.round((par.vie / par.vieMax) * 100)) : 0 });
     if (par) { par.kos++; par.majVie(); par.soigner(PARTIE.soinKo); par.dashs = Math.max(par.dashs, par.m.dashes); par.recharge.dash = 0; par.recharge.ulti = Math.max(0, par.recharge.ulti - PARTIE.ultiKo); }
     if (!chute && this.pres(c.p)) { this.fx.choc({ x: c.p.x, y: 1, z: c.p.z }, 5); this.fx.poussiere(c.p, 16, 2.6); this.fx.eclatsCouleur(c.p, c.skin?.ton ?? c.hero.c); }
     if (par?.estJoueur && this.effetKo) this.feterKo(sol);
@@ -306,7 +307,7 @@ export class Partie {
     return m ?? T.cases.find((c) => c.etat === 'sol') ?? { x: 0, z: 0 };
   }
 
-  liberer() { this.terrain.liberer(); for (const f of this.combattants) f.retirer(); for (const o of [...this.butins, ...this.tirs, ...this.pieges, ...this.objetsVol]) this.scene.remove(o.m); this.fx.vider(); }
+  liberer() { this.terrain.liberer(); for (const f of this.combattants) { f.retirer(); f.trace?.retirer(); } for (const o of [...this.butins, ...this.tirs, ...this.pieges, ...this.objetsVol]) this.scene.remove(o.m); this.fx.vider(); }
 }
 
 function coffre(P, bois = 0xb8713a, metal = 0xffc93a) {
