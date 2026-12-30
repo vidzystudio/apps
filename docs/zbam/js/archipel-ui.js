@@ -1,5 +1,6 @@
 // Mode Mon archipel : ce qui s'affiche par-dessus la 3D, et l'écran d'accueil du mode.
 import { AMELIORATIONS, MONDES, NIVEAU_MAX, NO, RES, RESSOURCES, nomArchipel } from './archipel-plan.js';
+import { aide } from './boutons.js';
 import { sauvegarde } from './archipel-sauvegarde.js';
 
 const s = (b) => `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#0c1c30" stroke-width="4" stroke-linejoin="round">${b}</g></svg>`;
@@ -67,7 +68,7 @@ const heures = (t) => { const m = Math.max(1, Math.round(t / 60)); return m < 60
 /** L'écran de victoire d'un archipel. e.finale : { phase, no, temps, parcelles, abattus, betes, rang }. */
 export function ecranFinArchipel(e, { L, stats, pan }) {
   const r = e.finale, suivant = nomArchipel(r.no + 1);
-  if (r.phase === 'titre') return `<div class="titrefinal bas premier"><small>${nomArchipel(r.no)}</small><b>ARCHIPEL</b><b class="or">TERMINÉ !</b></div><div class="a" style="right:84px;bottom:48px;display:flex;gap:30px;align-items:center">${L('PASSER', 'data-passer', 44, '', -2)}<kbd>ESPACE</kbd></div>`;
+  if (r.phase === 'titre') return `<div class="titrefinal bas premier"><small>${nomArchipel(r.no)}</small><b>ARCHIPEL</b><b class="or">TERMINÉ !</b></div><div class="a" style="right:84px;bottom:48px;display:flex;gap:30px;align-items:center">${L('PASSER', 'data-passer', 44, '', -2)}${aide('ESPACE', 'Pad0')}</div>`;
   if (r.phase === 'portail') return `<div class="bande haute"></div><div class="bande basse"></div><div class="titrefinal bas"><small>UN PASSAGE S'OUVRE VERS</small><b class="or" style="font-size:96px">${suivant}</b></div>`;
   return `<div class="tard finarchipel" style="animation-delay:.05s;--retard:0s">${pan('polygon(0 0,46% 0,31% 100%,0 100%)')}<div class="a" style="left:84px;top:44px">${L('ARCHIPEL', 0, 76, '', -4)}</div><div class="a" style="left:118px;top:146px">${L('TERMINÉ !', 0, 76, 'jaune', -4)}</div><p class="a" style="left:130px;top:302px;width:620px;font-size:30px">${nomArchipel(r.no)}, à 100 %</p>
     <div class="a" style="left:130px;top:478px;display:grid;gap:15px;zoom:.74">${stats([['Temps', heures(r.temps)], ['Parcelles', r.parcelles], ...(r.abattus ? [['Récoltés', r.abattus]] : []), ['Monstres', r.betes], ['Gardiens', '5 / 5'], ['Zblings', '+500']])}</div>

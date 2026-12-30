@@ -1,4 +1,5 @@
 // La carte en grand : le vrai dessin du sol vu d'en haut, avec tout ce qui compte dessus. Marche dans tous les modes, et met le jeu en pause.
+import { aide } from './boutons.js';
 import { TERRAIN } from './reglages.js';
 import { MONDES, NO, RESSOURCES, nomArchipel } from './archipel-plan.js';
 import { touche } from './touches.js';
@@ -18,7 +19,7 @@ export function ecranGrandeCarte(e, { L }) {
   const j = e.jeu, monde = j.mode.monde; let cote;
   if (monde) cote = `<div class="g-mondes">${MONDES.map((m) => { const p = j.ouvertes(m.i), vu = p > 0, battu = j.d.boss.length > m.i; return `<div style="--c:${vu ? m.map.c : '#9fb2cc'}"><b>${vu ? m.nom : 'À DÉCOUVRIR'}</b><i><u style="width:${p}%"></u></i><span>${vu ? `${p} %` : ''}${vu && battu ? ', gardien battu' : ''}</span></div>`; }).join('')}</div><div class="g-legende">${LEGENDE.map(([k, t]) => `<span>${signeSvg(k)}${t}</span>`).join('')}</div>`;
   else cote = `<div class="g-legende seule"><span><i style="background:#ff1f3d"></i>Ennemi</span>${j.mode.equipe ? '<span><i style="background:#39a9ff"></i>Allié</span>' : ''}<span><i style="background:#ffd21f"></i>Coffre doré</span><span><i style="background:#ff4d6d;border-radius:0"></i>Sol qui va tomber</span></div>`;
-  return `<canvas id="grandecarte" class="a" width="${L0}" height="${H0}" style="left:50px;top:60px"></canvas><div class="a g-cote"><div class="entre">${L(monde ? nomArchipel(NO) : j.map.nom, 0, monde ? 31 : 46, 'jaune', -3)}</div>${cote}<div style="display:flex;gap:34px;align-items:center">${L('REPRENDRE', 'data-reprendre', 44)}<kbd>${touche('carte')}</kbd></div></div>`;
+  return `<canvas id="grandecarte" class="a" width="${L0}" height="${H0}" style="left:50px;top:60px"></canvas><div class="a g-cote"><div class="entre">${L(monde ? nomArchipel(NO) : j.map.nom, 0, monde ? 31 : 46, 'jaune', -3)}</div>${cote}<div style="display:flex;gap:34px;align-items:center">${L('REPRENDRE', 'data-reprendre', 44)}${aide(`<span data-nom="carte">${touche('carte')}</span>`, 'Pad1')}</div></div>`;
 }
 
 const hexa = (x, c, r) => { for (let i = 0; i < 6; i++) x[i ? 'lineTo' : 'moveTo'](c.x + Math.sin((i / 3) * Math.PI) * r, c.z + Math.cos((i / 3) * Math.PI) * r); x.closePath(); };

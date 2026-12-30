@@ -4,9 +4,15 @@ import * as THREE from './lib/three.module.js';
 const $ = (i) => document.getElementById(i), DIRECTS = ['dash', 'potion'], RAYON = 46, SEUIL = 14, COURSE = 64; // en pixels : rayon du joystick, glissé qui compte comme une visée, glissé pour viser au plus loin
 const portees = new WeakMap();
 /** Jusqu'où va un spell, d'après ce que les bots savent de lui. */
-function portee(f, a) {
+export function portee(f, a) {
   if (a === 'bombe') return 10; const s = f.sorts[a]; if (!s?.ia) return 9;
   if (!portees.has(s)) { let m = 3; for (let d = 1; d <= 16; d += 0.5) if (s.ia(d)) m = d; portees.set(s, m); } return portees.get(s);
+}
+
+/** La visée, dessinée au sol : une bande jusqu'à la portée du spell et un rond là où il tombe. */
+export function traitAuSol(scene) {
+  const peau = (opacity) => new THREE.MeshBasicMaterial({ color: 0xffe45c, transparent: true, opacity, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide }), plat = (g) => g.rotateX(-Math.PI / 2);
+  const trait = new THREE.Group(), bande = new THREE.Mesh(plat(new THREE.PlaneGeometry(1, 1)).translate(0, 0, 0.5), peau(0.34)), rond = new THREE.Mesh(plat(new THREE.RingGeometry(0.72, 1, 40)), peau(0.9)); trait.add(bande, rond); trait.visible = false; for (const x of trait.children) { x.renderOrder = 6; x.frustumCulled = false; } scene.add(trait); return { trait, bande, rond };
 }
 
 export class Tactile {
@@ -15,9 +21,7 @@ export class Tactile {
     Object.assign(this, o); this.doigts = new Map(); this.garde = null; this.pris = -1e9;
     const m = this.manche = document.createElement('div'); m.id = 'manche'; m.innerHTML = '<i></i>'; $('jeu').append(m);
     const p = document.createElement('div'); p.id = 't-pause'; p.className = 'bouton'; p.dataset.t = 'pause'; p.setAttribute('role', 'button'); p.setAttribute('aria-label', 'Pause'); p.innerHTML = '<div class="tuile"><svg viewBox="0 0 64 64"><path d="M16 10h12v44H16zM36 10h12v44H36z" fill="#fff"/></svg></div>'; $('jeu').append(p);
-    // La visée, dessinée au sol : une bande jusqu'à la portée du spell et un rond là où il tombe
-    const peau = (opacity) => new THREE.MeshBasicMaterial({ color: 0xffe45c, transparent: true, opacity, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide }), plat = (g) => g.rotateX(-Math.PI / 2);
-    this.trait = new THREE.Group(); this.bande = new THREE.Mesh(plat(new THREE.PlaneGeometry(1, 1)).translate(0, 0, 0.5), peau(0.34)); this.rond = new THREE.Mesh(plat(new THREE.RingGeometry(0.72, 1, 40)), peau(0.9)); this.trait.add(this.bande, this.rond); this.trait.visible = false; for (const x of this.trait.children) { x.renderOrder = 6; x.frustumCulled = false; } scene.add(this.trait);
+    Object.assign(this, traitAuSol(scene));
     // En combat, on garde les doigts pour nous : pas de clic imité, pas de défilement, pas de loupe
     document.addEventListener('touchstart', (e) => { if (this.enJeu() || performance.now() - this.pris < 120) e.preventDefault(); }, { passive: false }); /* pris : l'heure du dernier appui en combat. S'il vient d'ouvrir un écran, il ne doit pas cliquer dedans */ document.addEventListener('touchmove', (e) => { if (this.enJeu()) e.preventDefault(); }, { passive: false });
     addEventListener('pointerdown', (e) => this.poser(e)); addEventListener('pointermove', (e) => this.bouger(e)); addEventListener('pointerup', (e) => this.lever(e, true)); addEventListener('pointercancel', (e) => this.lever(e, false));

@@ -2,7 +2,8 @@
 import { ICONES } from './icones.js';
 import { EMPLACEMENTS, HEROS, SORTS } from './sorts.js';
 import { NIVEAU, RANGS, ecusson, rangDe } from './rangs.js';
-import { COMMANDES, touche } from './touches.js';
+import { COMMANDES, COMMANDES_PAD, nomTouche, touche } from './touches.js';
+import { aide, glyphe } from './boutons.js';
 import { CARTES, RARETES, parId, passage } from './cartes.js';
 import { NIVEAUX } from './reglages.js';
 import { MAPS } from './maps.js';
@@ -18,7 +19,7 @@ const N = '#0c1c30', W = '#fff';
 const L = (t, attr, taille = 50, classe = '', angle = -2) => `<${attr ? `button ${attr}` : 'div'} class="eti ${classe}" style="font-size:${taille}px;--t:${angle}deg">${t}</${attr ? 'button' : 'div'}>`;
 const va = (e) => `data-va="${e}"`;
 export const barre = (f, t, c, w, h = 22) => `<div class="jauge" style="--c:${c};width:${w}px;height:${h}px">${Array.from({ length: t }, (_, i) => `<i class="${i < f ? '' : 'o'}"></i>`).join('')}</div>`;
-const AIDE = '<kbd><svg viewBox="0 0 20 20" aria-label="flèche gauche"><path d="M15 2v16L3 10z" fill="currentColor"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-label="flèche droite"><path d="M5 2v16l12-8z" fill="currentColor"/></svg></kbd><span>puis</span><kbd>ESPACE</kbd>';
+const AIDE = '<kbd><svg viewBox="0 0 20 20" aria-label="flèche gauche"><path d="M15 2v16L3 10z" fill="currentColor"/></svg></kbd><kbd><svg viewBox="0 0 20 20" aria-label="flèche droite"><path d="M5 2v16l12-8z" fill="currentColor"/></svg></kbd><span>puis</span>' + aide('ESPACE', 'Pad0');
 const plein = () => !!document.fullscreenElement;
 const face = (h, w, ht, o = '') => `<div class="T" style="width:${w}px;height:${ht}px;background:${HEROS[h].c};${o}"><img src="images/tetes/${HEROS[h].id}.webp" alt="" style="position:absolute;inset:0 -14px;width:calc(100% + 28px);height:100%;object-fit:cover"></div>`;
 const titre = (t, s = 88, c = 'heros') => `<div class="a entre" style="left:80px;top:62px">${L(t, 0, s, c, -3)}</div>`;
@@ -78,6 +79,10 @@ const place = (n, total) => `${n}${n === 1 ? (total === 6 ? 're' : 'er') : 'e'} 
 
 const manches = (n) => `${n} manche${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''}`;
 export const REGLAGES = [['auto', 'Je joue avec'], ['plein', 'Plein écran'], ['beau', 'Graphismes'], ['musique', 'Musique'], ['effets', 'Effets'], ['secousses', 'Tremblement caméra'], ['taille', 'Taille interface'], ['sensi', 'Sensibilité souris'], ['curseur', 'Taille du curseur'], ['recul', 'Recul de la caméra'], ['niveau', 'Niveau des bots'], ['nombres', 'Chiffres de dégâts'], ['noms', 'Noms des ennemis'], ['killcam', 'Kill cam']];
+/** À la manette, ce qui parle de la souris laisse la place à ce qui parle de la manette. */
+export const REGLAGES_PAD = [['vibre', 'Vibrations'], ['assiste', 'Aide à la visée']];
+const lignes = (e) => (e.pad ? REGLAGES.map((r) => ({ sensi: REGLAGES_PAD[0], curseur: REGLAGES_PAD[1] })[r[0]] ?? r) : REGLAGES);
+export const nomReglage = (k) => [...REGLAGES, ...REGLAGES_PAD].find((r) => r[0] === k)[1];
 /** Le total de tous les effets des cartes d'un combattant. Seuls ceux qui servent sont listés, la vie et les dégâts toujours. */
 function totaux(f) {
   const m = f.m, pc = (v) => `${v < 0 ? '-' : '+'}${Math.round(Math.abs(v) * 100)} %`, ko = m.festin ? f.kos : 0;
@@ -133,7 +138,7 @@ export const VUES = {
     ${titre(o.n, 66)}<div class="a" style="left:96px;top:212px">${L(o.r, 0, 32, '', -3)}</div>
     <div class="a" style="left:96px;top:326px;display:grid;gap:26px;font-size:28px">${['Vie', 'Vitesse', 'Dégâts'].map((n, i) => `<div>${n}${barre(o.v[i], 10, o.c, 400, 34)}</div>`).join('')}</div>
     <div class="a" style="right:80px;top:120px;width:560px"><div style="display:flex;gap:15px;justify-content:flex-end">${EMPLACEMENTS.map((k) => `<button class="T" data-sort="${k}" aria-label="${s[k].nom}" style="width:94px;height:88px;${k === e.sort ? `background:${o.c}` : ''}">${icone(k, k === e.sort)}</button>`).join('')}</div>
-      <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd>${touche(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
+      <div style="margin-top:52px;display:flex;gap:28px;align-items:center">${L(q.nom, 0, 44, 'heros')}<kbd data-nom="${e.sort}">${touche(e.sort)}</kbd></div><p style="margin-top:32px;font-size:32px">${q.texte}</p></div>
     <div class="a" style="right:76px;top:566px;width:600px"><div style="display:flex;justify-content:flex-end;margin-bottom:30px">${L(t ? t.n : 'SKINS', 0, 30, '', -2)}</div><div class="tenues">${[0, 1, 2, 3].map((i) => tuileSkin(o.id, i, i === porte, `data-porter="${o.id}|${i}"`)).join('')}</div></div>
     <div class="a choixheros">${HEROS.map((x, i) => `<button data-hero="${i}" class="nu" aria-label="${x.n}">${face(i, 118, 112, i === e.hero ? 'border-color:#ffd21f;outline-color:#ffd21f' : 'filter:brightness(.72)')}</button>`).join('')}</div>
     ${retour(e.aventure ? 'archipel' : 'modes')}<div class="a" style="right:84px;bottom:50px">${L('GO !', 'data-partir', 92, 'jaune', -4)}</div>`;
@@ -166,7 +171,7 @@ export const VUES = {
     return `<div class="bande haute"></div><div class="bande basse"></div><div class="a" style="left:80px;top:40px;display:flex;gap:44px;align-items:center">${L(mort ? 'COMMENT TU ES MORT' : 'TA MEILLEURE ACTION', 0, 56, mort ? 'rouge' : 'jaune', -2)}${L('<i class="rec"></i>KILL CAM', 0, 28, '', -2)}</div>
     <div class="a repere moi" id="kc-moi" hidden><b>TOI</b></div><div class="a repere" id="kc-lui" hidden><b></b></div><div class="a coup" id="kc-coup"></div>
     <div class="a tueur">${tete}<div>${L(titre, 0, 44, mort ? 'rouge' : 'jaune', -2)}<p>${phrase}</p></div></div>
-    <div class="a" style="right:84px;bottom:44px;display:flex;gap:30px;align-items:center">${L('PASSER', 'data-passer', 44, '', -2)}<kbd>ESPACE</kbd></div>`;
+    <div class="a" style="right:84px;bottom:44px;display:flex;gap:30px;align-items:center">${L('PASSER', 'data-passer', 44, '', -2)}${aide('ESPACE', 'Pad0')}</div>`;
   },
 
   ko: (e) => `${affiche(e.res.par ?? e.joueur, e.res.par ? 'perdu' : 'perdu seul')}<div class="tard">${pan('polygon(0 0,38% 0,20% 100%,0 100%)')}<div class="a" style="left:80px;top:80px">${L('K.-O. !', 0, 150, 'rouge', -4)}</div><div class="a" style="left:120px;top:345px">${L(e.res.par ? 'PAR ' + sur(e.res.par.nom.toUpperCase()) : 'TOMBÉ TOUT SEUL', 0, 50, '', -4)}</div>${e.res.perdue > 1 ? `<div class="a" style="left:150px;top:448px">${L(`SÉRIE DE ${e.res.perdue} TERMINÉE`, 0, 28, '', -3)}</div>` : ''}
@@ -181,18 +186,18 @@ export const VUES = {
   cartes: () => `<div class="points"></div>${aplat('polygon(0 0,58% 0,49% 17%,0 22%)', '#ffd21f')}<div class="a entre" style="left:80px;top:50px">${L('LES CARTES', 0, 80, '', -3)}</div>
     <div class="a galerie">${CARTES.map((c, i) => carte(c, 0, [-2, 1.5, -1, 2][i % 4], 0.41)).join('')}</div>${retour('menu')}`,
 
-  reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a apercu" id="apercu">${apercu(e, e.reglage ?? 'taille', REGLAGES.find(([k]) => k === (e.reglage ?? 'taille'))[1])}</div>${titre('RÉGLAGES', 76, 'jaune')}
-    <div class="a" style="left:164px;top:254px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.86">${REGLAGES.map(([k, n], i) => {
+  reglages: (e) => `<div class="points"></div>${aplat('polygon(78% 0,100% 0,100% 100%,60% 100%)')}<div class="a apercu" id="apercu">${apercu(e, e.reglage ?? 'taille', nomReglage(e.reglage ?? 'taille'))}</div>${titre('RÉGLAGES', 76, 'jaune')}
+    <div class="a" style="left:164px;top:254px;display:grid;gap:5px;grid-auto-rows:55px;zoom:.86">${lignes(e).map(([k, n], i) => {
       const v = e.options[k], bouton = (d, t) => `<button data-regle="${k}|${d}" aria-label="${n}, ${t}" class="T petit"><span>${d > 0 ? '+' : '-'}</span></button>`;
-      const reglage = k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Il vise et tape seul' : 'Tu vises toi-même'}</span>` : k === 'plein' ? L(plein() ? 'OUI' : 'NON', 'data-plein', 32, plein() ? 'jaune' : '') : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
+      const reglage = k === 'auto' && e.pad ? `${L('MANETTE', 0, 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">Branchée et prête</span>` : k === 'auto' ? `${L(v ? 'CLAVIER SEUL' : 'SOURIS', 'data-bascule="auto"', 32, 'jaune')}<span style="font:800 24px/1.1 Nunito,sans-serif">${v ? 'Il vise et tape seul' : 'Tu vises toi-même'}</span>` : k === 'plein' ? L(plein() ? 'OUI' : 'NON', 'data-plein', 32, plein() ? 'jaune' : '') : k === 'niveau' ? L(NIVEAUX[v].nom, 'data-bascule="niveau"', 32, 'jaune') : typeof v === 'boolean' ? L(k === 'beau' ? (v ? 'BEAUX' : 'LÉGERS') : v ? 'OUI' : 'NON', `data-bascule="${k}"`, 32, v ? 'jaune' : '') : `${bouton(-1, 'moins')}${barre(v, 10, '#ffd21f', 400, 44)}${bouton(1, 'plus')}`;
       return `<div data-ligne="${k}" class="${k === (e.reglage ?? 'taille') ? 'vu' : ''}" style="display:flex;align-items:center;gap:30px;margin-left:${-i * 8}px"><span style="width:520px;font-size:31px">${n}</span>${reglage}</div>`;
     }).join('')}</div>
     <div class="a" style="left:440px;bottom:58px">${L('CHANGER LES TOUCHES', va('touches'), 40, 'jaune', 1)}</div>${retour(e.avant)}`,
 
-  touches: (e) => `<div class="points"></div>${aplat('polygon(91% 0,100% 0,100% 100%,73% 100%)')}${titre('LES TOUCHES', 64, 'jaune')}<div class="a" style="left:830px;top:84px;display:flex;gap:40px">${[['souris', 'AVEC LA SOURIS'], ['clavier', 'CLAVIER SEUL']].map(([k, t]) => L(t, `data-profil="${k}" aria-pressed="${(k === 'clavier') === e.options.auto}"`, 34, (k === 'clavier') === e.options.auto ? 'jaune' : '', (k === 'clavier') === e.options.auto ? -3 : 0)).join('')}</div>
-    <div class="a" style="left:120px;top:262px;display:grid;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(8,64px);grid-auto-flow:column;gap:18px 90px">${COMMANDES.map((c) => `<div class="commande"><span>${c.texte}</span>${L(e.ecoute === c.action ? 'APPUIE...' : touche(c.action), `data-touche="${c.action}" aria-label="${c.texte}, ${touche(c.action)}"`, 32, e.ecoute === c.action ? 'jaune' : '')}</div>`).join('')}</div>
-    <p class="a" style="left:750px;top:778px;width:630px">${e.ecoute ? e.options.auto ? 'Appuie sur la touche que tu veux. Échap pour annuler.' : 'Appuie sur la touche ou le bouton de souris que tu veux. Pour le clic gauche, reclique sur le même bouton. Échap pour annuler.' : `Choisis une touche pour la changer. Si elle sert déjà, les deux actions échangent. ${e.options.auto ? 'Ton héros tape aussi tout seul. Flèches pour bouger, Échap pour la pause.' : 'La molette règle le zoom, Échap met toujours en pause.'}`}</p>
-    ${retour('reglages')}<div class="a" style="left:440px;bottom:58px">${L('TOUT REMETTRE PAR DÉFAUT', 'data-defaut', 40, '', 1)}</div>`,
+  touches: (e) => { const pad = e.profil === 'manette', p = pad ? 'manette' : e.options.auto ? 'clavier' : 'souris'; return `<div class="points"></div>${aplat('polygon(91% 0,100% 0,100% 100%,73% 100%)')}${titre('LES TOUCHES', 64, 'jaune')}<div class="a" style="left:810px;top:88px;display:flex;gap:30px">${[['souris', 'AVEC LA SOURIS'], ['clavier', 'CLAVIER SEUL'], ['manette', 'MANETTE']].map(([k, t]) => L(t, `data-profil="${k}" aria-pressed="${k === p}"`, 29, k === p ? 'jaune' : '', k === p ? -3 : 0)).join('')}</div>
+    <div class="a" style="left:120px;top:262px;display:grid;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(${pad ? 6 : 8},64px);grid-auto-flow:column;gap:18px 90px">${pad ? `<div class="commande fixe"><span>Bouger</span><b>STICK GAUCHE</b></div><div class="commande fixe"><span>Viser</span><b>STICK DROIT</b></div>` : ''}${(pad ? COMMANDES_PAD : COMMANDES).map((c) => `<div class="commande"><span>${c.texte}</span>${L(e.ecoute === c.action ? 'APPUIE...' : touche(c.action, p), `data-touche="${c.action}" aria-label="${c.texte}, ${nomTouche(c.action, p)}"`, 32, e.ecoute === c.action ? 'jaune' : '')}</div>`).join('')}${pad ? `<div class="commande fixe"><span>Pause</span><b>${glyphe('Pad9')}</b></div>` : ''}</div>
+    <p class="a" style="${pad ? 'left:120px;top:778px;width:1230px' : 'left:750px;top:778px;width:630px'}">${pad ? (e.ecoute ? 'Appuie sur le bouton de la manette que tu veux.' : 'Choisis une action pour changer son bouton. Si tu laisses le stick droit au repos, ton héros vise tout seul l\'ennemi le plus proche.') : e.ecoute ? e.options.auto ? 'Appuie sur la touche que tu veux. Échap pour annuler.' : 'Appuie sur la touche ou le bouton de souris que tu veux. Pour le clic gauche, reclique sur le même bouton. Échap pour annuler.' : `Choisis une touche pour la changer. Si elle sert déjà, les deux actions échangent. ${e.options.auto ? 'Ton héros tape aussi tout seul. Flèches pour bouger, Échap pour la pause.' : 'La molette règle le zoom, Échap met toujours en pause.'}`}</p>
+    ${retour('reglages')}<div class="a" style="left:440px;bottom:58px">${L('TOUT REMETTRE PAR DÉFAUT', 'data-defaut', 40, '', 1)}</div>`; },
 
   grandecarte: (e) => ecranGrandeCarte(e, { L }),
   finarchipel: (e) => ecranFinArchipel(e, { L, stats, pan }),
@@ -201,7 +206,7 @@ export const VUES = {
     return `<div class="a" style="right:0;top:0;bottom:0;width:760px">${pan('polygon(14% 0,100% 0,100% 100%,0 100%)')}</div>${titre('MES CARTES', 84, 'jaune')}
     ${l.length ? `<div class="a galerie miennes" style="grid-template-columns:repeat(${colonnes},auto);column-gap:${colonnes > 4 ? 28 : 44}px">${l.map(([id, k], i) => `<div class="pile">${carte(parId[id], 0, [-2, 1.5, -1, 2][i % 4], zoom)}${k > 1 ? L('x' + k, 0, 34, 'jaune', 6) : ''}</div>`).join('')}</div>` : '<p class="a" style="left:96px;top:300px;width:900px;font-size:40px">Tu n\'as pas encore de carte. Casse des coffres pour en gagner !</p>'}
     <div class="a" style="right:70px;top:72px;width:560px"><div class="entre">${L('CE QUE ÇA TE FAIT', 0, 44, '', -2)}</div><div class="effets" style="font-size:${effets.length > 15 ? 18 : effets.length > 11 ? 21 : 25}px">${effets.map(([t, v]) => `<div><span>${t}</span><b>${v}</b></div>`).join('')}</div></div>
-    <div class="a" style="left:84px;bottom:58px;display:flex;gap:44px;align-items:center">${L('REPRENDRE', 'data-reprendre', 48)}<kbd>${touche('cartes')}</kbd></div>`;
+    <div class="a" style="left:84px;bottom:58px;display:flex;gap:44px;align-items:center">${L('REPRENDRE', 'data-reprendre', 48)}${aide(`<span data-nom="cartes">${touche('cartes')}</span>`, 'Pad1')}</div>`;
   },
 };
 
