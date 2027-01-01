@@ -10,7 +10,7 @@ const R3 = Math.sqrt(3), S = T.hex, TAILLE = T.taille, VOISINS = [[1, 0], [0, 1]
 const FALAISE = peinte(toon({ vertexColors: true }), 'falaise');
 export class Terrain {
   constructor(graine, map) {
-    this.map = map; this.alea = hasard(graine); this.groupe = new THREE.Group();
+    this.map = map; this.alea = hasard(graine); this.hasardDecor = hasard(graine ^ 0x5bd1e995); /* le dessin a son propre hasard : deux ordinateurs qui jouent ensemble ont exactement les mêmes obstacles */ this.groupe = new THREE.Group();
     this.cases = []; this.table = new Map(); this.obstacles = []; this.passages = []; this.t = 0;
     const plan = map.plan(this.alea, map.ambiances); this.iles = plan.iles; this.ponts = plan.ponts; this.liens = plan.passages ?? [];
     this.lacs = map.glace ? this.iles.filter((o) => o.lac) : [];
@@ -152,14 +152,14 @@ export class Terrain {
     const N = 300, boule = new THREE.IcosahedronGeometry(1, TEL ? 1 : 2), tons = this.map.nuages; boule.setAttribute('normal', boule.attributes.position.clone());
     this.nuages = new THREE.InstancedMesh(boule, peinte(toon({ color: 0xffffff }), 'fond'), N);
     for (let i = 0; i < N; i++) {
-      const a = this.alea() * 6.28, d = Math.sqrt(this.alea()) * 150, s = 7 + this.alea() * 11;
-      this.nuages.setMatrixAt(i, this._m.makeScale(s * 1.35, s * 0.72, s).setPosition(Math.cos(a) * d, -25 - this.alea() * 9, Math.sin(a) * d)); this.nuages.setColorAt(i, this._c.set(tons[i % 4]));
+      const al = this.hasardDecor, a = al() * 6.28, d = Math.sqrt(al()) * 150, s = 7 + al() * 11;
+      this.nuages.setMatrixAt(i, this._m.makeScale(s * 1.35, s * 0.72, s).setPosition(Math.cos(a) * d, -25 - al() * 9, Math.sin(a) * d)); this.nuages.setColorAt(i, this._c.set(tons[i % 4]));
     }
   }
 
   /** Le sol dessiné : de grands aplats, des chemins clairs aux bords déchirés, quelques brins d'herbe. */
   peindre() {
-    const P = TEL ? 2048 : 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.alea;
+    const P = TEL ? 2048 : 4096, c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'), m = (v) => (v / TAILLE + 0.5) * P, u = P / TAILLE, al = this.hasardDecor;
     const forme = (px, pz, r, coul, dents, creux) => { // une flaque aux bords découpés, comme un coup de gouache
       const n = Math.round(r * dents), dep = al() * 6; x.fillStyle = coul; x.beginPath();
       for (let i = 0; i <= n; i++) { const a = (i / n) * 6.2832, d = r * (1 + 0.07 * Math.sin(a * 3 + dep) + 0.04 * Math.sin(a * 7 + dep * 2)) + (i % 2 ? creux : -creux) * (0.3 + al()); x[i ? 'lineTo' : 'moveTo'](m(px + Math.cos(a + (al() - 0.5) * 0.25 / r) * d), m(pz + Math.sin(a) * d)); } x.fill(); };
@@ -204,10 +204,10 @@ export class Terrain {
   poser(groupe, p, r, bas = false) { const o = { x: p.x, z: p.z, r, bas }; groupe.position.set(p.x, 0, p.z); this.groupe.add(groupe); this.caseEn(p.x, p.z).decors.push({ groupe, o }); this.obstacles.push(o); }
 
   decorer() {
-    const al = this.alea, M = this.map, id = M.id; this.relier();
+    const al = this.hasardDecor, M = this.map, id = M.id, D = M.duel; this.relier();
     this.iles.forEach((o, i) => {
-      const semer = (n, marge, f) => { for (let k = 0; k < n; k++) { const p = this.place(i, marge); if (p) f(p, k); } };
-      semer(i ? 5 : 11, 0.8, (p, k) => { const s = 0.85 + (k % 3) * 0.2, g = forme(`arbre-${id}-${o.amb.arbre[0]}-${k % 3}`, (P) => ARBRES[M.arbre](P, o.amb.arbre, al, s)); g.rotation.y = al() * 6; this.plier(g, 1); this.poser(g, p, 0.55 * s); });
+      const semer = (n, marge, f) => { for (let k = 0; k < n; k++) { const p = this.place(i, marge); if (p && !(D && Math.hypot(p.x, p.z) < 7)) f(p, k); } }; // le centre d'une arène de Duel reste dégagé
+      semer(D ? 5 : i ? 5 : 11, 0.8, (p, k) => { const s = 0.85 + (k % 3) * 0.2, g = forme(`arbre-${id}-${o.amb.arbre[0]}-${k % 3}`, (P) => ARBRES[M.arbre](P, o.amb.arbre, al, s)); g.rotation.y = al() * 6; this.plier(g, 1); this.poser(g, p, 0.55 * s); });
       semer(i ? 1 : 3, 1, (p, k) => { const s = [0.8, 1.15][k % 2], g = forme(`rocher-${id}-${k % 2}`, (P) => rocher(P, s, al, M.rocher)); g.rotation.y = al() * 6; this.poser(g, p, s * 1.02, k % 2 === 0); });
       semer(i ? 2 : 6, 0.9, (p, k) => { const g = forme(`ruine-${id}-${(k + i) % 3}`, (P) => ruine(P, (k + i) % 3, al, M.pierre)); g.rotation.y = [0.3, -0.5, 1.1][(k * 2 + i) % 3]; this.poser(g, p, 0.95); });
       semer(i ? 2 : 4, 0.6, (p, k) => { const g = forme(`buisson-${o.amb.arbre[0]}-${k % 2}`, (P) => feuillage(P, [[0, 0.5, 0, 0.62], [0.55, 0.36, 0.2, 0.44], [-0.5, 0.34, 0.12, 0.42]], o.amb.arbre, al), 0.03); this.plier(g, 1.7); this.poser(g, p, 0.7, true); });

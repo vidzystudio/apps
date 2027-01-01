@@ -4,7 +4,7 @@ import { GRAVITE, HEROS_STATS, PARTIE, RAYON, REACTIVITE } from './reglages.js';
 import { SORTS } from './sorts.js';
 import { neutre, parId } from './cartes.js';
 import { creerModele } from './modele.js';
-import { matierePieces } from './toon.js';
+import { hasard, matierePieces } from './toon.js';
 import { Trainee } from './trainees.js';
 import { tenueDe } from './skins.js';
 
@@ -19,6 +19,7 @@ export class Combattant {
     Object.assign(this, { v: { x: 0, z: 0 }, vy: 0, angle: Math.random() * 6, dir: { x: 0, z: 1 }, point: { x, z }, mode: 'sol', t: Math.random() * 9, pas: 0, taille: 1 }); // mode : sol, chute ou retour
     Object.assign(this, { action: null, tAction: 0, touche: false, cote: 0, saut: null, dashs: 1, coups: 0, attaques: 0, recharge: { direct: 0, a: 0, e: 0, dash: 0, ulti: SORTS[hero.id].ulti.recharge * 0.55 } });
     Object.assign(this, { invul: 0, etourdi: 0, ralenti: 0, tRalenti: 0, feu: 0, dpsFeu: 0, parFeu: null, bouclier: 0, potion: 0, calme: 0, flash: 0, agresseur: null, tAgresseur: 0, relevee: false, invisible: 0, hate: 0, crapaud: 0 });
+    this.humain = estJoueur; this.distant = false; this.alea = Math.random; // humain : les règles du joueur, même s'il joue sur un autre ordinateur. distant : il est dirigé d'ailleurs
     this.entree = { dx: 0, dz: 0, angle: 0, veut: null, bond: false };
     this.modele = creerModele(hero.id, this.skin); this.racine = this.modele.racine; this.p = this.racine.position.set(x, 0, z); j.scene.add(this.racine);
     this.mailles = []; this.racine.traverse((o) => { if (o.isMesh && o.castShadow) this.mailles.push([o, o.material]); });
@@ -44,7 +45,7 @@ export class Combattant {
   puissance() { return this.m.degats * (this.vie < this.vieMax * 0.4 ? 1 + this.m.colere : 1) * (this.m.festin ? 1 + Math.min(30, this.kos) * 0.06 : 1); }
   boire() { if (!this.objets.potion || this.vie >= this.vieMax) return false; this.objets.potion--; this.potion = 1; return true; }
   jeterBombe(j) {
-    if (!this.objets.bombe || this.mode !== 'sol') return false; this.objets.bombe--;
+    if (!this.objets.bombe || this.mode !== 'sol') return false; this.objets.bombe--; j.lance?.(this, 'bombe');
     const dx = this.point.x - this.p.x, dz = this.point.z - this.p.z, k = Math.min(1, 10 / (Math.hypot(dx, dz) || 1)), p = { x: this.p.x + dx * k, z: this.p.z + dz * k };
     j.danger(this, p, 3.6, 1.05); j.lancerObjet(this, p, 1.05, 'bombe', () => { j.boum(this, p, 3.6, 0.6); j.cercle(this, p, 3.6, { degats: 36, recul: 22, lourd: true }); }); return true;
   }
@@ -54,19 +55,25 @@ export class Combattant {
     const s = this.sorts[nom], e = this.entree;
     if (this.etourdi > 0 || this.crapaud > 0 || this.mode !== 'sol' || (this.action && (!['direct', 'recolte'].includes(this.action) || nom === 'direct' || nom === 'recolte'))) return false;
     if (nom === 'dash' ? this.dashs < 1 : this.recharge[nom === 'recolte' ? 'direct' : nom] > 0) return false;
+    if (nom === 'dash') { const l = Math.hypot(e.dx, e.dz); this.dir = l > 0.1 ? { x: e.dx / l, z: e.dz / l } : { x: Math.sin(this.angle), z: Math.cos(this.angle) }; }
+    else { const a = this.estJoueur && nom !== 'recolte' ? j.assister(this, e.angle) : e.angle; this.dir = { x: Math.sin(a), z: Math.cos(a) }; }
+    this.graine = Math.floor(Math.random() * 1e9); this.engager(j, nom); j.lance?.(this, nom); return true;
+  }
+  /** Le sort part pour de bon, dans la direction this.dir. Un combattant dirigé d'ailleurs passe directement par ici. */
+  engager(j, nom) {
+    const s = this.sorts[nom]; this.alea = hasard(this.graine); this.angle = Math.atan2(this.dir.x, this.dir.z);
     if (nom !== 'dash') this.invisible = 0; this.action = nom; this.tAction = 0; this.touche = false;
     if (nom === 'dash') {
       this.dashs--; if (this.recharge.dash <= 0) this.recharge.dash = s.recharge * this.m.recharge * j.mode.recharge;
-      const l = Math.hypot(e.dx, e.dz); this.dir = l > 0.1 ? { x: e.dx / l, z: e.dz / l } : { x: Math.sin(this.angle), z: Math.cos(this.angle) }; this.angle = Math.atan2(this.dir.x, this.dir.z);
       this.invul = Math.max(this.invul, s.duree + 0.06); this.bouscules = new Set(); j.bruit(this.p, 'dash'); if (j.pres(this.p)) j.fx.poussiere(this.p, 8, 2); s.apres?.(this, j);
       if (this.m.fusee) { const p = { x: this.p.x, y: 0, z: this.p.z }; if (j.pres(p)) j.fx.onde(p, 3.2); j.cercle(this, p, 3.2, { degats: this.m.fusee, recul: 12 }); }
-      return true;
+      return;
     }
     if (nom === 'direct') { this.recharge.direct = s.recharge * this.m.cadence; this.attaques++; }
     else if (nom === 'recolte') this.recharge.direct = s.recharge * this.m.rythme;
-    else { this.recharge[nom] = s.recharge * this.m.recharge * j.mode.recharge * (this.estJoueur ? 1 : 1.35); this.bouclier = Math.min(60, this.bouclier + this.m.coquille); }
-    this.angle = this.estJoueur && nom !== 'recolte' ? j.assister(this, e.angle) : e.angle; this.dir = { x: Math.sin(this.angle), z: Math.cos(this.angle) }; this.cote = 1 - this.cote;
-    if (s.elan) { this.v.x += this.dir.x * s.elan; this.v.z += this.dir.z * s.elan; } s.debut?.(j, this); return true;
+    else { this.recharge[nom] = s.recharge * this.m.recharge * j.mode.recharge * (this.humain || j.mode.duel ? 1 : 1.35); this.bouclier = Math.min(60, this.bouclier + this.m.coquille); }
+    this.cote = 1 - this.cote;
+    if (s.elan) { this.v.x += this.dir.x * s.elan; this.v.z += this.dir.z * s.elan; } s.debut?.(j, this);
   }
   frapper(j, s) {
     const encore = (t) => j.plusTard(t, () => this.vivant && this.mode === 'sol' && s.agir(j, this)); s.agir(j, this);
@@ -75,6 +82,7 @@ export class Combattant {
 
   // ---------- Chaque image ----------
   maj(j, dt) {
+    if (this.distant) return j.suivre(this, dt);
     this.t += dt; const p = this.p, m = this.m, e = this.entree, v = this.v;
     this.majEtats(j, dt); if (!this.vivant) return; if (this.mode !== 'sol') return this.voler(j, dt);
 
@@ -120,7 +128,7 @@ export class Combattant {
     this.invul = Math.max(0, this.invul - dt); this.etourdi = Math.max(0, this.etourdi - dt); this.tAgresseur -= dt; if ((this.tRalenti -= dt) <= 0) this.ralenti = 0;
     this.taille += (this.echelle * (m.festin ? 1 + Math.min(0.5, this.kos * 0.06) : 1) * (this.crapaud > 0 ? 0.5 : 1) - this.taille) * Math.min(1, dt * 4); this.racine.scale.setScalar(this.taille);
     if (this.potion > 0) { this.potion -= dt; this.soigner(48 * dt); pluie(0x2ee6a0, 4, 0.6); }
-    if ((this.calme += dt) > PARTIE.repos && !j.zone.fini) this.soigner(PARTIE.regeneration * dt);
+    if ((this.calme += dt) > PARTIE.repos && !j.zone.fini && !j.mode.sansRepos) this.soigner(PARTIE.regeneration * dt);
     if (this.feu > 0) { this.feu -= dt; pluie(Math.random() < 0.5 ? 0xff8a2a : 0xffd21f, 3, 1); j.infliger(this, this.dpsFeu * dt, { par: this.parFeu, continu: true }); }
   }
 
@@ -153,7 +161,7 @@ export class Combattant {
     if (this.mode === 'chute') {
       p.x += this.v.x * dt; p.z += this.v.z * dt; this.racine.rotation.x += dt * 6;
       if (p.y < -15) {
-        j.infliger(this, PARTIE.degatsChute * (j.zone.fini ? 2 : 1), { par: this.tAgresseur > 0 ? this.agresseur : null, chute: true }); if (!this.vivant) return;
+        j.tomber(this); if (!this.vivant) return;
         const r = j.refuge(p); this.mode = 'retour'; this.racine.rotation.x = 0; this.v.x = this.v.z = 0; this.vy = -6; p.set(r.x, 16, r.z); this.invul = 1.6; if (this.cerveau) this.cerveau.but = this.cerveau.etape = null;
       }
     } else if (p.y <= 0) { p.y = 0; this.mode = 'sol'; this.modele.ecrase = 1; if (j.pres(p)) j.fx.poussiere(p, 14, 2.4); j.bruit(p, 'pose', 0.3); }

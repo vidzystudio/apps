@@ -2,9 +2,9 @@
 import { actionDe } from './touches.js';
 
 const SENS = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] }, FLECHES = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' };
-const racine = document.documentElement, CARTES = ['choix', 'manche'];
+const racine = document.documentElement, CARTES = ['choix', 'manche', 'cartesduel'];
 // Le bouton sélectionné quand un écran s'ouvre. Ailleurs, c'est le premier bouton jaune.
-const DEPART = { choix: '.carte', manche: '.carte', pause: '[data-reprendre]', mescartes: '[data-reprendre]', grandecarte: '[data-reprendre]', reglages: '[data-bascule]', touches: '[data-touche]', compte: 'input, button', boutique: '[data-cadeau], .article, [data-essai]', rangs: '[data-va]', cartes: '[data-va]' };
+const DEPART = { choix: '.carte', manche: '.carte', cartesduel: 'button.carte', potes: '[data-salon]', salon: '[data-lancer], [data-pret], [data-lien], [data-bot]', salonheros: '[aria-pressed=true]', finduel: '[data-revanche], [data-ausalon]', finprive: '[data-ausalon]', pause: '[data-reprendre]', mescartes: '[data-reprendre]', grandecarte: '[data-reprendre]', reglages: '[data-bascule]', touches: '[data-touche]', compte: 'input, button', boutique: '[data-cadeau], .article, [data-essai]', rangs: '[data-va]', cartes: '[data-va]' };
 
 export class Clavier {
   /** zone : l'élément qui contient les écrans. seul() dit si le joueur a choisi de jouer sans souris. */
@@ -63,10 +63,10 @@ export class Clavier {
     if (entree || e.code === 'Space') {
       if (champ) return false; if (e.repeat) return true; // une touche restée enfoncée ne valide rien
       if (performance.now() - this.ouvert < (cartes ? (entree ? 250 : 500) : // en plein combat, Espace sert au dash : une pression juste quand les cartes arrivent ne choisit rien
-        ['ko', 'victoire', 'finarchipel'].includes(this.ecran) ? 700 : 0)) return true;
+        ['ko', 'victoire', 'finarchipel', 'finduel', 'finprive'].includes(this.ecran) ? 700 : 0)) return true;
       if (!b) this.viser(this.depart()); else { racine.classList.add('clavier'); b.click(); } return true;
     }
-    if (e.code === 'Escape' && !e.repeat && !['pause', 'mescartes', 'grandecarte', 'manche', 'choix', 'finarchipel'].includes(this.ecran)) { const r = [...this.zone.querySelectorAll('button[data-va]')].find((x) => /^(RETOUR|MENU)$/.test(x.textContent.trim())); if (!r) return false; racine.classList.add('clavier'); r.click(); return true; }
+    if (e.code === 'Escape' && !e.repeat && !['pause', 'mescartes', 'grandecarte', 'manche', 'choix', 'cartesduel', 'finarchipel'].includes(this.ecran)) { const r = [...this.zone.querySelectorAll('button[data-va]')].find((x) => /^(RETOUR|MENU|C'EST BON)$/.test(x.textContent.trim())); if (!r) return false; racine.classList.add('clavier'); r.click(); return true; }
     return false;
   }
 }

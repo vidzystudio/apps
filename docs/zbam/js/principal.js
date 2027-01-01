@@ -32,6 +32,8 @@ import { exposer } from './trainees.js';
 import { dessinerGrandeCarte } from './grande-carte.js';
 import { Exploration } from './archipel.js';
 import { ARCHIPEL } from './archipel-plan.js';
+import { VUES_LIGNE, VUES_LIGNE_TEL } from './ecrans-ligne.js';
+import { Ligne } from './salon.js';
 import { sauvegarde } from './archipel-sauvegarde.js';
 
 const $ = (i) => document.getElementById(i), racine = document.documentElement, scenette = $('ecran');
@@ -95,20 +97,21 @@ const ui = new Interface(camera, e.options); ui.choisir = (choix, dore) => { pro
 function appliquer() { sons.regler({ musique: e.options.musique / 10, effets: e.options.effets / 10 }); racine.style.setProperty('--k', 0.75 + e.options.taille * 0.05); curseurs(e.options.curseur); mains(); ecrire(OPTIONS, e.options); j?.regler(e.options.niveau); }
 /** Le jeu de touches qui va avec ce que le joueur a en main : manette, clavier seul ou souris. */
 function mains() { entrees.libre.regler(e.options.auto || manette?.active ? 5 : e.options.sensi); jouerAvec(manette?.active ? 'manette' : e.options.auto ? 'clavier' : 'souris'); if (j) ui.touches(); for (const x of scenette.querySelectorAll('[data-nom]')) x.innerHTML = touche(x.dataset.nom); }
-function quitter() { if (j) { if (!j.fini && j.t > 1 && !j.mode.monde) compter({ gagne: false, place: j.mode.equipe ? j.equipes().size : j.vivants }); // partir en pleine partie compte comme un K.-O.
+function quitter() { if (j) { if (!j.ligne && !j.fini && j.t > 1 && !j.mode.monde) compter({ gagne: false, place: j.mode.equipe ? j.equipes().size : j.vivants }); // partir en pleine partie compte comme un K.-O.
      film?.couper(); film = revoir = null; fete?.fin(); fete = null; ciel.visible = meteo.visible = false; j.liberer(); j = null; } offres.length = 0; fin = 0; prochain = null; }
 
 // ---------- Écrans ----------
 function aller(ecran) {
   if (ecran === 'reglages' && !['reglages', 'touches'].includes(e.ecran)) e.avant = e.ecran === 'pause' ? 'pause' : 'menu'; if (ecran !== e.ecran) { e.pad = !!manette?.active; if (ecran === 'touches') e.profil = e.pad ? 'manette' : ''; } if (['menu', 'archipel'].includes(ecran)) { quitter(); compte.sauver(); } if (['menu', 'modes', 'archipel'].includes(ecran)) e.aventure = ecran === 'archipel'; if (ecran !== 'archipel') e.effacer = false;
-  scenette.classList.toggle('calme', ecran === e.ecran); const memeEcran = ecran === e.ecran && e.vuRayon === e.rayon, defile = TEL && memeEcran ? scenette.querySelector('.defile')?.scrollTop : 0; e.vuRayon = e.rayon; e.ecran = ecran; if (TEL) { ouvertA = performance.now(); scenette.classList.toggle('telle', !!VUES_TEL[ecran]); cadrerEcran(); } e.joueur = j?.joueur; e.jeu = j; entrees.vider(); tactile?.vider(); tenue = null; document.body.className = `e-${ecran}${j ? ' partie' : ''}${j?.mode.monde ? ' archipel' : ''}`;
-  sons.musique(j && !j.mode.monde && ecran !== 'chargement' ? 'combat' : 'menu', ['pause', 'choix', 'mescartes', 'grandecarte', 'killcam', 'ko', 'victoire', 'manche', 'finarchipel'].includes(ecran) || (!!j && ['reglages', 'touches'].includes(ecran)));
+  if (ligne.actif || ligne.attend) { if (['menu', 'modes', 'archipel'].includes(ecran) || (ecran === 'potes' && ligne.actif)) { quitter(); ligne.quitter(); } } else if (ecran === 'menu') ligne.erreur = ''; e.ligne = ligne;
+  scenette.classList.toggle('calme', ecran === e.ecran); const memeEcran = ecran === e.ecran && e.vuRayon === e.rayon, defile = TEL && memeEcran ? scenette.querySelector('.defile')?.scrollTop : 0; e.vuRayon = e.rayon; e.ecran = ecran; if (TEL) { ouvertA = performance.now(); scenette.classList.toggle('telle', !!(VUES_TEL[ecran] ?? VUES_LIGNE_TEL[ecran])); cadrerEcran(); } e.joueur = j?.joueur; e.jeu = j; entrees.vider(); tactile?.vider(); tenue = null; document.body.className = `e-${ecran}${j ? ' partie' : ''}${j?.mode.monde ? ' archipel' : ''}`;
+  sons.musique(j && !j.mode.monde && !['chargement', 'versus', 'finduel', 'finprive', 'salon'].includes(ecran) ? 'combat' : 'menu', ['cartesduel', 'pause', 'choix', 'mescartes', 'grandecarte', 'killcam', 'ko', 'victoire', 'manche', 'finarchipel'].includes(ecran) || (!!j && ['reglages', 'touches'].includes(ecran)));
   scenette.hidden = ecran === 'jeu'; $('jeu').hidden = !j || !['jeu', 'choix', 'mescartes', 'grandecarte', 'pause'].includes(ecran); if (ecran === 'jeu') { entrees.libre.prendre(); return document.activeElement?.blur(); } entrees.libre.lacher();
-  racine.style.setProperty('--h', HEROS[e.hero].c); const garde = menus.retenir(); scenette.innerHTML = ((TEL && VUES_TEL[ecran]) || VUES[ecran])(e); if (defile) scenette.querySelector('.defile').scrollTop = defile; studio.installer(scenette); exposer(scenette.querySelectorAll('[data-trainee]')); if (ecran === 'grandecarte') dessinerGrandeCarte($('grandecarte'), j); menus.replacer(ecran, garde); if (ecran === 'reglages' && !TEL) { animer($('apercu'), e, changement); changement = false; }
+  racine.style.setProperty('--h', HEROS[e.hero].c); const garde = menus.retenir(); scenette.innerHTML = ((TEL && (VUES_TEL[ecran] ?? VUES_LIGNE_TEL[ecran])) || (VUES[ecran] ?? VUES_LIGNE[ecran]))(e); if (defile) scenette.querySelector('.defile').scrollTop = defile; studio.installer(scenette); exposer(scenette.querySelectorAll('[data-trainee]')); if (ecran === 'grandecarte') dessinerGrandeCarte($('grandecarte'), j); menus.replacer(ecran, garde); if (ecran === 'reglages' && !TEL) { animer($('apercu'), e, changement); changement = false; }
 }
 /** Montre la prochaine offre de cartes en attente, ou relance le combat. */
 function reprendre() { const o = offres.shift(); if (!o) return aller('jeu'); e.choix = o.choix; e.dore = o.dore; aller('choix'); }
-function prendre(id) { if (e.ecran === 'manche') { sons.carte(); e.tournoi.cartes.push(id); return mancheSuivante(); } sons.carte(); j.joueur.prendre(id); j.prise?.(id); ui.cartes(); j.joueur.invul = Math.max(j.joueur.invul, 0.8); reprendre(); }
+function prendre(id) { if (e.ecran === 'manche') { sons.carte(); e.tournoi.cartes.push(id); return mancheSuivante(); } if (e.ecran === 'cartesduel') return ligne.choisirCarte(id); sons.carte(); if (j.ligne) return j.choisir(id); j.joueur.prendre(id); j.prise?.(id); ui.cartes(); j.joueur.invul = Math.max(j.joueur.invul, 0.8); reprendre(); }
 /** Mode Mon archipel : on reprend là où on s'était arrêté. */
 function explorer() { e.tournoi = null; lancer(modeDe('archipel'), ARCHIPEL); }
 function partir() { if (e.aventure) return explorer(); const mode = modeDe(e.mode); e.tournoi = mode.infini ? { manche: 1, cartes: [], objets: null, kos: 0, degats: 0, gains: 0, nouveau: false } : null; lancer(mode, mapDe(e.map)); }
@@ -149,7 +152,7 @@ function conclure() {
 
 scenette.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return; if (TEL) { if (['choix', 'manche'].includes(e.ecran) && performance.now() - ouvertA < 450) return; /* les pouces étaient encore en plein combat */ grandEcran(); } const d = b.dataset, o = e.options; sons.demarrer(); sons.clic();
-  if (d.va) aller(d.va); else if ('partir' in d) partir(); else if ('aventure' in d) explorer(); else if ('effacer' in d) { if (e.effacer) sauvegarde.effacer(); e.effacer = !e.effacer; aller('archipel'); } else if (d.archipel) { sauvegarde.voyager(+d.archipel); e.effacer = false; sons.pret('ulti'); aller('archipel'); if (menus.actif) menus.viser(scenette.querySelector('button.eti.jaune')); } else if ('reprendre' in d) reprendre(); else if ('passer' in d) passer(); else if ('portail' in d) prendrePortail(); else if ('rester' in d) resterIci(); else if (d.carte) prendre(d.carte);
+  if (enSalon(d, b)) return; if (d.va) aller(d.va); else if ('partir' in d) partir(); else if ('aventure' in d) explorer(); else if ('effacer' in d) { if (e.effacer) sauvegarde.effacer(); e.effacer = !e.effacer; aller('archipel'); } else if (d.archipel) { sauvegarde.voyager(+d.archipel); e.effacer = false; sons.pret('ulti'); aller('archipel'); if (menus.actif) menus.viser(scenette.querySelector('button.eti.jaune')); } else if ('reprendre' in d) reprendre(); else if ('passer' in d) passer(); else if ('portail' in d) prendrePortail(); else if ('rester' in d) resterIci(); else if (d.carte) prendre(d.carte);
   else if (d.mode || d.map) { if (d.mode) e.mode = d.mode; else e.map = d.map; ecrire('zbam-choix', { mode: e.mode, map: e.map }); refaire(b); }
   else if (d.formulaire) { e.formulaire = d.formulaire; aller('compte'); } else if ('code' in d) { compte.code = ''; if (compte.suite) compte.suite(); else aller('menu'); }
   else if ('copier' in d) navigator.clipboard?.writeText(compte.code).then(() => { b.textContent = 'COPIÉ !'; }, () => {}); else if ('deconnecter' in d) { b.disabled = true; compte.deconnecter().catch((x) => { b.disabled = false; $('erreur').textContent = x.message; }); }
@@ -175,7 +178,7 @@ function montrerReglage(ev) {
 }
 for (const t of ['pointerover', 'focusin']) scenette.addEventListener(t, montrerReglage);
 scenette.addEventListener('submit', async (ev) => {
-  ev.preventDefault(); const f = ev.target, v = Object.fromEntries(new FormData(f)), b = f.querySelector('[type=submit]'), dire = (t) => { const x = $('erreur'); if (x) x.textContent = t; }; if (b.disabled) return; b.disabled = true; dire('');
+  ev.preventDefault(); if (ev.target.dataset.genre === 'salon') { sons.demarrer(); if (TEL) grandEcran(); document.activeElement?.blur(); return ligne.rejoindre(new FormData(ev.target).get('salon')); } const f = ev.target, v = Object.fromEntries(new FormData(f)), b = f.querySelector('[type=submit]'), dire = (t) => { const x = $('erreur'); if (x) x.textContent = t; }; if (b.disabled) return; b.disabled = true; dire('');
   try { await { creer: () => compte.inscrire(v.pseudo, v.passe), entrer: () => compte.connecter(v.pseudo, v.passe), secours: () => compte.secourir(v.pseudo, v.code, v.passe), supprimer: () => compte.supprimer(v.passe) }[f.dataset.genre](); if (compte.code) { sons.coffre(); aller('compte'); } } catch (x) { dire(x.message); b.disabled = false; }
 });
 /** En plein écran, on demande au navigateur de laisser Échap au jeu : il met en pause au lieu de quitter le plein écran. Safari ne sait pas le faire. */
@@ -194,7 +197,7 @@ function ecouter(action) {
 addEventListener('wheel', (ev) => { if (e.ecran !== 'jeu') return; e.options.recul = Math.max(0, Math.min(10, e.options.recul + Math.sign(ev.deltaY))); appliquer(); }, { passive: true });
 /** Fait une action du combat, demandée au clavier ou en cliquant sur sa tuile. */
 function agir(a) {
-  const f = j.joueur; if (!f.vivant || (j.paisible && a !== 'dash')) return; /* on ne se bat pas contre un arbre */ if (a === 'potion') { if (f.boire()) sons.potion(); } else if (a === 'bombe') { viser(f); tactile?.orienter(f, 0, viseur); if (manette.active) viserPad(f, manette.direction(), 'bombe'); f.jeterBombe(j); } else if (EMPLACEMENTS.includes(a) && a !== 'direct') prochain = { a, t: 0.2 };
+  const f = j.joueur; if (!f.vivant || (j.paisible && a !== 'dash')) return; /* on ne se bat pas contre un arbre */ if (a === 'potion') { if (j.ligne && !j.ligne.hote) { if (f.objets.potion && f.vie < f.vieMax) { j.boire(); sons.potion(); } } else if (f.boire()) sons.potion(); } else if (a === 'bombe') { viser(f); tactile?.orienter(f, 0, viseur); if (manette.active) viserPad(f, manette.direction(), 'bombe'); f.jeterBombe(j); } else if (EMPLACEMENTS.includes(a) && a !== 'direct') prochain = { a, t: 0.2 };
 }
 let sonDit = false, manette = null; // créée avant Entrees : elle doit voir passer les touches en premier
 const menus = new Clavier(scenette, () => (e.options.auto || manette?.active) && !TEL);
@@ -224,12 +227,32 @@ const faire = (a, code) => {
   if (a === 'perdu') { if (jeu && !fin) aller('pause'); return; }
   if (e.ecran === 'killcam') { if (revoir.reel < 0.7 || !['Space', 'Enter', 'Escape'].includes(code)) return false; passer(); return true; }
   if (e.ecran === 'finarchipel') { if (e.finale.phase === 'bilan') { if (code !== 'Escape') return false; resterIci(); return true; } if (fete.t < 0.8 || !['Space', 'Enter', 'Escape'].includes(code)) return false; passer(); return true; }
-  const chiffre = /^(?:Digit|Numpad)([1-3])$/.exec(code)?.[1]; if (['choix', 'manche'].includes(e.ecran)) { const c = e.choix[chiffre - 1]; if (c) prendre(c.id); return !!c; }
+  const chiffre = /^(?:Digit|Numpad)([1-3])$/.exec(code)?.[1]; if (['choix', 'manche', 'cartesduel'].includes(e.ecran)) { const c = (e.ecran === 'cartesduel' ? ligne.fin.choisie ? [] : ligne.fin.offre : e.choix)[chiffre - 1]; if (c) prendre(c.id); return !!c; }
   if (e.ecran === 'mescartes') { if (a !== 'cartes' && a !== 'pause') return false; reprendre(); return true; }
   if (e.ecran === 'grandecarte') { if (a !== 'carte' && a !== 'pause') return false; reprendre(); return true; }
   if (a === 'pause') { if (jeu && !fin) aller('pause'); else if (e.ecran === 'pause') reprendre(); return; }
   if (!jeu || fin) return; if (a === 'cartes') aller('mescartes'); else if (a === 'carte') aller('grandecarte'); else agir(a);
 };
+// ---------- Avec des potes ----------
+const ligne = new Ligne({
+  get j() { return j; }, ecran: () => e.ecran, aller, informer, pseudo: () => compte.pseudo, hero: () => e.hero, fermer: () => quitter(),
+  creer(Genre, o) { quitter(); e.tournoi = null; e.partie = { mode: o.mode, map: o.map }; e.noms = o.noms; j = new Genre({ scene, fx, ui, niveau: 1, ...o }); habiller(j.map); cible.copy(j.joueur.p); viseur.set(cible.x, 1, cible.z + 3); ui.debut(j); ui.ligne(ligne.vs); placerCamera(1); rendu.compile(scene, camera); return j; },
+  demarrer() { aller('jeu'); }, offrir(l, dore) { sons.coffre(); prochain = null; e.choix = l; e.dore = dore; aller('choix'); }, choisi() { if (e.ecran === 'choix') aller('jeu'); },
+  compteRebours(n) { const x = $('rebours'); if (x) x.textContent = n; },
+});
+/** Le lien envoyé à un pote se termine par le code du salon : il arrive directement dedans. */
+function invitation() { const c = /^#([A-Z0-9]{4})$/.exec(location.hash)?.[1]; if (!c) return; history.replaceState(null, '', location.pathname + location.search); ligne.rejoindre(c); }
+async function partagerLien(b) {
+  const url = `${location.origin}${location.pathname}#${ligne.s.code}`; if (TEL && navigator.share) { try { await navigator.share({ title: 'Zbam', text: 'Viens jouer à Zbam avec moi !', url }); } catch { /* il a changé d'avis */ } return; }
+  try { await navigator.clipboard.writeText(url); informer('LIEN COPIÉ, ENVOIE-LE !', 'vert'); } catch { prompt('Copie ce lien :', url); }
+}
+/** Les boutons des écrans à plusieurs. Renvoie vrai si c'en était un. */
+function enSalon(d, b) {
+  if (d.salon) ligne.ouvrir(d.salon); else if ('lien' in d) partagerLien(b); else if ('bot' in d) ligne.lancer(true); else if ('lancer' in d) ligne.lancer(); else if ('pret' in d) ligne.pret(); else if (d.salonmode) ligne.regler('mode', d.salonmode); else if (d.salonmap) ligne.regler('map', d.salonmap);
+  else if (d.salonhero) { e.hero = +d.salonhero; ecrire('zbam-hero', { h: e.hero }); ligne.changer(); aller('salonheros'); } else if ('revanche' in d) ligne.revanche(); else if ('ausalon' in d) ligne.auSalon(); else return false; return true;
+}
+scenette.addEventListener('change', (ev) => { if (ev.target.name === 'surnom') { ligne.nommer(ev.target.value); } });
+scenette.addEventListener('input', (ev) => { if (ev.target.name === 'salon') { const x = ev.target; ligne.saisie = x.value = x.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); } });
 const entrees = new Entrees($('vue'), () => e.ecran === 'jeu', faire, $('viseur'), (ev) => menus.touche(ev), (code) => { // J, K, L ou M en plein combat : le joueur veut jouer sans souris
   if (e.options.auto || !mainDroite(code)) return false; e.options.auto = true; appliquer(); ui.annonce('CLAVIER SEUL', 'jaune'); return true;
 });
@@ -281,7 +304,7 @@ function piloter(dt) {
   if (prochain && ((prochain.t -= dt) <= 0 || (!(j.paisible && prochain.a !== 'dash') && f.lancer(j, prochain.a)))) prochain = null; // une touche pressée un peu trop tôt compte quand même
 }
 function placerCamera(dt) {
-  const f = (!j.joueur.vivant && j.joueur.retour > 0 && j.combattants.find((c) => c.allie && c.vivant)) || j.joueur, p = f.p, borne = (v) => Math.max(-14, Math.min(14, v)), r = 1 - Math.exp(-dt * 7);
+  const f = (j.ligne && !j.joueur.vivant && j.regard) || (!j.joueur.vivant && j.joueur.retour > 0 && j.combattants.find((c) => c.allie && c.vivant)) || j.joueur, p = f.p, borne = (v) => Math.max(-14, Math.min(14, v)), r = 1 - Math.exp(-dt * 7);
   if (f.mode !== 'chute') { cible.x += (p.x + borne(viseur.x - p.x) * CAMERA.avance - cible.x) * r; cible.z += (p.z + borne(viseur.z - p.z) * CAMERA.avance - cible.z) * r; }
   const s = fx.secousse ** 2 * 0.11 * e.options.secousses, t = j.t * 47, z = Math.max(1, 1.4 / camera.aspect) * (0.75 + e.options.recul * 0.05) * (TEL ? 0.84 : 1), sx = Math.sin(t) * s;
   camera.position.set(cible.x + sx, CAMERA.hauteur * z + Math.sin(t * 1.3) * s, cible.z + CAMERA.recul * z + Math.cos(t * 0.9) * s); camera.lookAt(cible.x + sx, 0.8, cible.z - 0.5); camera.updateMatrixWorld(); scene.fog.near = 60 * z; scene.fog.far = 150 * z;
@@ -294,10 +317,19 @@ function charger(dt) {
 }
 function avancer(dtReel) {
   if (e.ecran === 'chargement') return charger(dtReel);
-  if (e.ecran === 'killcam') { revoir.maj(dtReel); eclairer(revoir.cible); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = 1; ciel.position.copy(camera.position); if (revoir.fini) passer(); return; } if (e.ecran === 'victoire' || e.ecran === 'ko') { fete.maj(dtReel); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = Math.min(1, fete.t / 1.1); ciel.position.copy(camera.position); return; } if (e.ecran === 'finarchipel') { fete.maj(dtReel); souffler(dtReel); eclairer(fete.t > 3.6 ? camera.position : j.joueur.p); return; } if (!j || e.ecran !== 'jeu') return;
+  if (e.ecran === 'killcam') { revoir.maj(dtReel); eclairer(revoir.cible); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = 1; ciel.position.copy(camera.position); if (revoir.fini) passer(); return; } if (e.ecran === 'victoire' || e.ecran === 'ko') { fete.maj(dtReel); souffler(dtReel); ciel.visible = !!ciel.material.map; ciel.material.opacity = Math.min(1, fete.t / 1.1); ciel.position.copy(camera.position); return; } if (e.ecran === 'finarchipel') { fete.maj(dtReel); souffler(dtReel); eclairer(fete.t > 3.6 ? camera.position : j.joueur.p); return; } if (j?.ligne) return avancerEnLigne(dtReel); if (!j || e.ecran !== 'jeu') return;
   let dt = dtReel; if (j.gel > 0) { j.gel -= dtReel; dt *= 0.05; } if (fin) dt *= 0.35; // petit arrêt sur image à chaque gros coup
   piloter(dt); j.maj(dt); if (j.voyage) return voyager(); if (j.finale) return finirArchipel(); fx.maj(dt); placerCamera(dtReel); souffler(dtReel); ui.maj(dtReel); tactile?.dessiner(j.joueur); dessinerMire(j.joueur); manette.ressentir(j.joueur); film?.prendre(); if (j.fini && (fin += dtReel) > (j.fini.gagne ? 1.5 : 0.25)) terminer();
 }
+/** En ligne, rien ne s'arrête : ni les gros coups, ni la pause, ni le choix d'une carte. */
+const VIVANTS = ['jeu', 'choix', 'mescartes', 'grandecarte', 'pause', 'reglages', 'touches'];
+function avancerEnLigne(dt) {
+  if (!VIVANTS.includes(e.ecran)) return; const f = j.joueur; if (e.ecran === 'jeu') piloter(dt); else Object.assign(f.entree, { dx: 0, dz: 0, veut: null });
+  if (!f.vivant) { const p = j.regard.p; viseur.set(p.x, 1, p.z); } j.gel = 0; j.maj(dt); if (!j) return; fx.maj(dt); placerCamera(dt); souffler(dt); ui.maj(dt); if (e.ecran !== 'jeu') return; tactile?.dessiner(f); dessinerMire(f); manette.ressentir(f);
+}
+// Un onglet caché ne dessine plus rien. Pour que les potes continuent de jouer, une petite horloge à part prend le relais.
+const horloge = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); let tCache = 0;
+horloge.onmessage = () => { const t = performance.now(), dt = Math.min(0.5, (t - tCache) / 1000); tCache = t; if (!document.hidden || !j?.ligne) return; for (let r = dt; r > 0.001; r -= 0.033) if (j?.ligne) avancerEnLigne(Math.min(0.033, r)); };
 let densite = Math.min(devicePixelRatio || 1, TEL ? 1.5 : 2);
 function cadrer() {
   rendu.setPixelRatio(densite); rendu.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -316,17 +348,17 @@ function peindre() {
   if (e.options.beau) image.dessiner(scene, camera); else rendu.render(scene, camera); }
 let avant = 0, lents = 0;
 function boucle(t) {
-  const ecart = Math.min(0.5, (t - avant) / 1000); avant = t; if (!TEL) manette.lire(); avancer(Math.min(0.033, ecart)); if (j && ['jeu', 'choix', 'mescartes', 'grandecarte', 'pause', 'killcam', 'ko', 'victoire', 'manche', 'finarchipel'].includes(e.ecran)) peindre();
+  const ecart = Math.min(0.5, (t - avant) / 1000); avant = t; if (!TEL) manette.lire(); avancer(Math.min(0.033, ecart)); if (j && ['jeu', 'choix', 'mescartes', 'grandecarte', 'pause', 'killcam', 'ko', 'victoire', 'manche', 'finarchipel', 'cartesduel'].includes(e.ecran)) peindre();
   // Si l'ordinateur peine, on baisse la finesse de l'image avant de perdre en fluidité.
   if (e.ecran === 'jeu') { lents = Math.max(0, lents + (ecart > 0.022 ? 1 : -0.5)); if (lents > 70 && densite > (TEL ? 1 : 0.75)) { densite = Math.max(TEL ? 1 : 0.75, densite - 0.25); lents = 0; cadrer(); } else if (lents > 70 && e.options.beau) { e.options.beau = false; lents = 0; densite = 1; cadrer(); appliquer(); } else if (TEL && lents > 90 && soleil.castShadow) { soleil.castShadow = false; lents = 0; } else if (TEL && lents > 90 && densite > 0.75) { densite = 0.75; lents = 0; cadrer(); } }
   requestAnimationFrame(boucle);
 }
 
-addEventListener('pagehide', () => j?.sauver?.()); // l'archipel ne perd rien si on ferme la page
+addEventListener('pagehide', () => { j?.sauver?.(); ligne.quitter(); }); // l'archipel ne perd rien si on ferme la page
 
 /** Appelé par la page quand le chargement est fini. */
 export function demarrer() {
-  addEventListener('resize', cadrer); if (TEL) { addEventListener('orientationchange', () => setTimeout(cadrer, 350)); visualViewport?.addEventListener('resize', cadrer); } cadrer(); appliquer(); aller('menu');
-  if (location.hash === '#test') window.zbam = { e, manette, lireManette: (t) => manette.lire(t), scene, tirelire, habiller, souffler, camera, rendu, get j() { return j; }, aller, partir, avancer: (s, pas = 1 / 60) => { for (let i = 0; i < Math.round(s / pas); i++) avancer(pas); }, dessiner: peindre, allumer, LUMIERES };
+  addEventListener('resize', cadrer); if (TEL) { addEventListener('orientationchange', () => setTimeout(cadrer, 350)); visualViewport?.addEventListener('resize', cadrer); } cadrer(); appliquer(); aller('menu'); invitation(); addEventListener('hashchange', invitation);
+  if (location.hash === '#test') window.zbam = { e, ligne, prendre, piloter, manette, lireManette: (t) => manette.lire(t), scene, tirelire, habiller, souffler, camera, rendu, get j() { return j; }, aller, partir, avancer: (s, pas = 1 / 60) => { for (let i = 0; i < Math.round(s / pas); i++) avancer(pas); }, dessiner: peindre, allumer, LUMIERES };
   else requestAnimationFrame((t) => { avant = t; boucle(t); });
 }

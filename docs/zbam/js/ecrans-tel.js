@@ -27,7 +27,7 @@ const fin = (e, haut) => `<div class="tard page fin"><div class="colonne">${haut
 
 export const VUES_TEL = {
   menu: ({ bilan: b, compte }) => `<div class="a entre" style="left:0;top:33%;bottom:0;width:560px">${pan('polygon(0 0,100% 8%,84% 100%,0 100%)')}</div>
-    <div class="page accueil"><div class="colonne entre">${L('JOUER', va('modes'), 72, 'jaune', -4)}${L('MON ARCHIPEL', va('archipel'), 43, 'vert', -2)}<div style="position:relative">${L('BOUTIQUE', va('boutique'), 41, '', 1)}${tirelire.cadeau ? `<div class="a" style="left:290px;top:-14px">${L('CADEAU !', 0, 22, 'rouge', 7)}</div>` : ''}</div><div style="display:flex;gap:30px">${L('CARTES', va('cartes'), 35, '', -1)}${L('RÉGLAGES', va('reglages'), 35, '', 1)}</div></div>
+    <div class="page accueil"><div class="colonne entre" style="gap:22px">${L('JOUER', va('modes'), 68, 'jaune', -4)}${L('AVEC DES POTES', va('potes'), 42, 'rouge', -3)}${L('MON ARCHIPEL', va('archipel'), 36, 'vert', -2)}<div style="position:relative">${L('BOUTIQUE', va('boutique'), 36, '', 1)}${tirelire.cadeau ? `<div class="a" style="left:290px;top:-14px">${L('CADEAU !', 0, 22, 'rouge', 7)}</div>` : ''}</div><div style="display:flex;gap:30px">${L('CARTES', va('cartes'), 35, '', -1)}${L('RÉGLAGES', va('reglages'), 35, '', 1)}</div></div>
     <div class="coin">${b.serie ? serie(b.serie, 28) : ''}${L(compte.pseudo ? sur(compte.pseudo) : compte.perdu ? 'RECONNECTE-TOI' : 'COMPTE', va('compte'), 32, compte.perdu ? 'rouge' : '', -2)}${solde()}</div>
     <button class="rang monrang" ${va('rangs')} aria-label="Mon rang : ${rangDe(b.points).titre}">${rang(b.points)}</button>${!PLEIN && !INSTALLE ? '<p class="bulle">En plein écran : Partager, puis « Sur l\'écran d\'accueil »</p>' : ''}</div>`,
 

@@ -6,6 +6,7 @@ import { seul, touche } from './touches.js';
 import { RARETES, parId } from './cartes.js';
 import { TERRAIN } from './reglages.js';
 import { sons } from './sons.js';
+import { points } from './ecrans-ligne.js';
 
 const N = '#0c1c30', $ = (i) => document.getElementById(i);
 const eti = (t, c = '') => `<span class="eti ${c}">${t}</span>`;
@@ -19,8 +20,15 @@ export class Interface {
     $('spells').innerHTML = EMPLACEMENTS.map((k) => `<div class="spell bouton" data-a="${k}"><div class="tuile ${k === 'ulti' ? 'ulti' : ''}">${ICONES[s[k].icone](k === 'ulti' ? N : h.c, k === 'ulti' ? '#fff' : h.d)}<i></i><b></b></div><span class="touche"></span></div>`).join('');
     this.tuiles = [...$('spells').querySelectorAll('.tuile')].map((e, i) => ({ k: EMPLACEMENTS[i], e, voile: e.querySelector('i'), sec: e.querySelector('b'), pret: true }));
     $('objets').innerHTML = ['potion', 'bombe'].map((o) => `<div class="spell bouton" data-a="${o}"><div class="tuile" data-o="${o}">${ICONES[o]()}<b></b></div><span class="touche"></span></div>`).join('');
-    this.objets = [...$('objets').querySelectorAll('.tuile')]; this.compteur(); this.cartes(); this.touches(); this.boss(null); this.dernierSolde = -1; $('retour').hidden = true; if (f.skin?.ton) document.documentElement.style.setProperty('--h', f.skin.ton);
+    this.objets = [...$('objets').querySelectorAll('.tuile')]; this.compteur(); this.cartes(); this.touches(); this.boss(null); this.dernierSolde = -1; $('retour').hidden = true; this.potes = null; this.manche = this.ditRegard = ''; $('regarde').hidden = true; $('score').innerHTML = $('potes').innerHTML = ''; $('jeu').classList.remove('duel', 'enligne'); if (f.skin?.ton) document.documentElement.style.setProperty('--h', f.skin.ton);
   }
+  /** En ligne : le score du Duel, ou la liste des potes. vs : ce qui a été annoncé avant la partie. */
+  ligne(vs) {
+    const j = this.j, duel = j.mode.duel, tete = (f, l) => `<div class="T" style="background:${f.skin?.ton ?? f.hero.c};${f === j.joueur ? 'border-color:#ffd21f' : ''}"><img src="images/tetes/${f.hero.id}.webp" alt=""></div>`; $('jeu').classList.toggle('duel', !!duel); $('jeu').classList.add('enligne');
+    const moi = j.joueur, lui = duel && j.combattants.find((f) => f !== moi), [a, b] = duel ? [vs.score[vs.rang], vs.score[1 - vs.rang]] : []; $('score').innerHTML = duel ? `${tete(moi)}${points(a, '#ffd21f')}<b>${a} - ${b}</b>${points(b, '#5cc8ff', true)}${tete(lui)}` : ''; this.manche = duel ? `MANCHE ${vs.manche} : ` : '';
+    this.potes = duel ? [] : j.combattants.filter((f) => f.humain && f !== moi); $('potes').innerHTML = this.potes.map((f) => `<div>${tete(f)}<span><b></b><small></small></span></div>`).join(''); this.potes.forEach((f, i) => { f.ligneUi = $('potes').children[i]; f.ligneUi.querySelector('b').textContent = f.nom; });
+  }
+  majPotes() { for (const f of this.potes) { const t = f.vivant || f.retour > 0 ? `${f.kos} K.-O.` : 'K.-O. !'; if (f.ligneUi.dit !== t) { f.ligneUi.dit = t; f.ligneUi.querySelector('small').textContent = t; f.ligneUi.classList.toggle('hors', t === 'K.-O. !'); } } const r = this.j.regard, t = r !== this.j.joueur && !this.j.joueur.retour ? `TU REGARDES ${r.nom.toUpperCase()}` : ''; if (t !== this.ditRegard) { this.ditRegard = $('regarde').textContent = t; $('regarde').hidden = !t; } }
   /** Remet à jour les touches affichées, après un changement dans les réglages. */
   touches() { for (const e of document.querySelectorAll('#jeu [data-a]')) e.querySelector('.touche').innerHTML = e.dataset.a === 'direct' && seul() ? 'AUTO' : touche(e.dataset.a); }
   ecran(p, h = 0) { this.v.set(p.x, p.y + h, p.z).project(this.camera); return { x: (this.v.x * 0.5 + 0.5) * (this.large ?? innerWidth), y: (0.5 - this.v.y * 0.5) * (this.haut ?? innerHeight) }; }
@@ -61,7 +69,7 @@ export class Interface {
   majVie(f) {
     if (f.boss) return; let b = this.vies.get(f); const c = this.camera.position, vu = f.vivant && f.mode !== 'chute' && !(f.invisible > 0 && !f.estJoueur) && Math.abs(f.p.x - c.x) < 38 && f.p.z < c.z && f.p.z > c.z - 60 && !(f.bete && f.vie >= f.vieMax); // un petit monstre intact n'encombre pas l'écran
     if (!vu) { if (b && !b.cache) { b.cache = true; b.e.style.display = 'none'; } return; }
-    if (!b) { const e = document.createElement('div'); e.className = 'vie' + (f.estJoueur ? ' moi' : f.allie ? ' ami' : ''); e.innerHTML = '<span></span><em></em><div></div>'; if (f.estJoueur || f.allie || this.o.noms) e.firstChild.textContent = f.nom; $('monde').append(e); b = { e, barre: e.lastChild, badge: e.children[1], cartes: -1, n: -1, max: 0 }; this.vies.set(f, b); }
+    if (!b) { const e = document.createElement('div'); e.className = 'vie' + (f.estJoueur ? ' moi' : f.allie ? ' ami' : f.humain ? ' pote' : ''); e.innerHTML = '<span></span><em></em><div></div>'; if (f.estJoueur || f.allie || f.humain || this.o.noms) e.firstChild.textContent = f.nom; $('monde').append(e); b = { e, barre: e.lastChild, badge: e.children[1], cartes: -1, n: -1, max: 0 }; this.vies.set(f, b); }
     if (b.cache) { b.cache = false; b.e.style.display = ''; }
     const s = this.ecran(f.p, (f.modele.haut ?? 3.5) * f.taille + (f.saut ? 4 : 0)), max = Math.max(5, Math.round(f.vieMax / 15)); b.e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
     const k = f.cartes.length; if (k !== b.cartes) { b.cartes = k; b.badge.textContent = k || ''; b.badge.className = k > 11 ? 'k3' : k > 5 ? 'k2' : ''; if (k) b.badge.animate([{ scale: 1.8 }, { scale: 1 }], 260); }
@@ -98,7 +106,7 @@ export class Interface {
     if (j.pieces !== this.dernierSolde) { this.dernierSolde = j.pieces; $('pieces').textContent = j.pieces * 5; }
     if (this.leBoss) $('vieboss').style.width = Math.max(0, (this.leBoss.vie / this.leBoss.vieMax) * 100) + '%';
     const attend = !f.vivant && f.retour > 0; $('retour').hidden = !attend; if (attend) $('compte').textContent = Math.ceil(f.retour);
-    const tz = z.fini ? 'DERNIER CARRÉ' : `LE SOL TOMBE ${Math.floor(z.temps / 60)}:${String(Math.floor(z.temps % 60)).padStart(2, '0')}`; if (tz !== this.tz) $('zone').textContent = this.tz = tz;
+    if (this.potes) this.majPotes(); const tz = z.fini ? 'DERNIER CARRÉ' : `${this.manche}LE SOL TOMBE ${Math.floor(z.temps / 60)}:${String(Math.floor(z.temps % 60)).padStart(2, '0')}`; if (tz !== this.tz) $('zone').textContent = this.tz = tz;
     const c = j.terrain.caseEn(f.p.x, f.p.z), fuir = f.mode === 'sol' && c && (c.etat === 'alerte' || (c.condamnee && z.temps < 25)); $('fuir').hidden = !fuir;
     if (fuir) { const r = j.refuge(f.p); $('fleche').style.transform = `rotate(${Math.atan2(r.x - f.p.x, -(r.z - f.p.z))}rad)`; }
     j.afficher?.(dt); if ((this.tCarte -= dt) <= 0) { this.tCarte = 0.1; this.dessinerCarte(); }
@@ -117,7 +125,7 @@ export class Interface {
     for (const b of j.butins) if (b.type === 'dore' && !b.pris) { x.fillStyle = '#ffd21f'; x.beginPath(); x.arc(m(b.x), m(b.z), 7, 0, 7); x.fill(); x.stroke(); }
     if (j.terrain.passages.length) for (const q of j.terrain.passages) if (q.actif) { x.fillStyle = q.portail ? '#5ce0f0' : '#ff3d7d'; x.beginPath(); x.arc(m(q.x), m(q.z), 5, 0, 7); x.fill(); x.stroke(); }
     // Un point rouge par ennemi, bleu par allié. Ceux qui se rendent invisibles n'apparaissent pas.
-    x.strokeStyle = '#fff'; x.lineWidth = 2; for (const c of j.combattants) if (c.vivant && !c.estJoueur && c.mode !== 'chute' && !(c.invisible > 0)) { x.fillStyle = c.allie ? '#39a9ff' : '#ff1f3d'; x.beginPath(); x.arc(m(c.p.x), m(c.p.z), c.boss ? 12 : 6.2, 0, 7); x.fill(); x.stroke(); }
+    x.strokeStyle = '#fff'; x.lineWidth = 2; for (const c of j.combattants) if (c.vivant && !c.estJoueur && c.mode !== 'chute' && !(c.invisible > 0)) { x.fillStyle = c.allie ? '#39a9ff' : c.humain ? '#ffb52a' : '#ff1f3d'; x.beginPath(); x.arc(m(c.p.x), m(c.p.z), c.boss ? 12 : 6.2, 0, 7); x.fill(); x.stroke(); }
     x.strokeStyle = N; x.lineWidth = 3; x.save(); x.translate(m(f.p.x), m(f.p.z)); x.rotate(Math.PI - f.angle); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -11); x.lineTo(8, 8); x.lineTo(0, 4); x.lineTo(-8, 8); x.closePath(); x.fill(); x.stroke(); x.restore();
   }
 }

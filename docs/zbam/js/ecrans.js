@@ -94,8 +94,8 @@ function totaux(f) {
 }
 
 export const VUES = {
-  menu: ({ bilan: b, compte }) => `<div class="a entre" style="left:0;top:36%;bottom:0;width:650px">${pan('polygon(0 0,100% 8%,84% 100%,0 100%)')}</div>
-    <div class="a entre" style="left:76px;top:calc(36% + 62px);display:grid;gap:31px">${L('JOUER', va('modes'), 74, 'jaune', -4)}<div style="margin-top:16px">${L('MON ARCHIPEL', va('archipel'), 45, 'vert', -2)}</div><div style="position:relative">${L('BOUTIQUE', va('boutique'), 44, '', 1.5)}${tirelire.cadeau ? `<div class="a" style="left:322px;top:-20px">${L('CADEAU !', 0, 25, 'rouge', 7)}</div>` : ''}</div>${L('CARTES', va('cartes'), 44, '', -1.5)}${L('RÉGLAGES', va('reglages'), 44, '', 1.5)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', 32, '', -1)}</div>
+  menu: ({ bilan: b, compte }) => `<div class="a entre" style="left:0;top:33%;bottom:0;width:650px">${pan('polygon(0 0,100% 8%,84% 100%,0 100%)')}</div>
+    <div class="a entre" style="left:76px;top:calc(36% + 50px);display:grid;gap:25px;zoom:.9">${L('JOUER', va('modes'), 74, 'jaune', -4)}<div style="margin-top:14px">${L('AVEC DES POTES', va('potes'), 52, 'rouge', -3)}</div><div>${L('MON ARCHIPEL', va('archipel'), 45, 'vert', -2)}</div><div style="position:relative">${L('BOUTIQUE', va('boutique'), 44, '', 1.5)}${tirelire.cadeau ? `<div class="a" style="left:322px;top:-20px">${L('CADEAU !', 0, 25, 'rouge', 7)}</div>` : ''}</div>${L('CARTES', va('cartes'), 44, '', -1.5)}${L('RÉGLAGES', va('reglages'), 44, '', 1.5)}${L(plein() ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN', 'data-plein', 32, '', -1)}</div>
     <div class="a" style="right:60px;top:44px;display:flex;gap:44px;align-items:center">${L(compte.pseudo ? sur(compte.pseudo) : compte.perdu ? 'RECONNECTE-TOI' : 'MON COMPTE', va('compte'), 32, compte.perdu ? 'rouge' : '', -2)}${solde()}</div>${b.serie ? `<div class="a" style="right:70px;top:150px">${serie(b.serie)}</div>` : ''}
     <button class="a rang" ${va('rangs')} style="right:60px;bottom:50px;zoom:.72" aria-label="Mon rang : ${rangDe(b.points).titre}">${rang(b.points)}</button>`,
 

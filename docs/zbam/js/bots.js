@@ -60,10 +60,10 @@ export class Cerveau {
 
     let mieux = null, note = 1e9;
     for (const o of j.combattants) {
-      if (j.allies(f, o)) continue; if (f.boss || o.boss) { if (!o.vivant || o === f || o.mode !== 'sol' || o.invisible > 0) continue; const n = dist(f.p, o.p) * 0.5 - (o === this.cible ? 4 : 0) + (o.estJoueur && j.niveau.surJoueur < 2 ? 6 : 0); if (n < note) { note = n; mieux = o; } continue; }
-      if (o === f || !o.vivant || o.mode !== 'sol' || o.invisible > 0 || (o.estJoueur && j.t < TREVE * j.mode.tempo && f.agresseur !== o)) continue; const d = dist(f.p, o.p); if (d > (j.t < 45 * j.mode.tempo && f.agresseur !== o ? 6 : 14.5)) continue; // au début, tout le monde préfère le butin
+      if (j.allies(f, o)) continue; if (f.boss || o.boss) { if (!o.vivant || o === f || o.mode !== 'sol' || o.invisible > 0) continue; const n = dist(f.p, o.p) * 0.5 - (o === this.cible ? 4 : 0) + (o.humain && j.niveau.surJoueur < 2 ? 6 : 0); if (n < note) { note = n; mieux = o; } continue; }
+      if (o === f || !o.vivant || o.mode !== 'sol' || o.invisible > 0 || (o.humain && j.t < TREVE * j.mode.tempo && f.agresseur !== o)) continue; const d = dist(f.p, o.p); if (d > (j.t < 45 * j.mode.tempo && f.agresseur !== o ? 6 : 14.5)) continue; // au début, tout le monde préfère le butin
       let n = d + (o.vie / o.vieMax) * 5 - (o === this.cible ? 3 : 0);
-      if (o.estJoueur && o !== this.cible && j.viseurs(o) >= (j.t < 110 ? 1 : j.niveau.surJoueur + (j.vivants < 8 ? 1 : 0))) n += 60;
+      if (o.humain && !j.mode.duel && o !== this.cible && j.viseurs(o) >= (j.t < 110 ? 1 : j.niveau.surJoueur + (j.vivants < 8 ? 1 : 0))) n += 60;
       if (n < note) { note = n; mieux = o; }
     }
     if (note > 50) mieux = null;
@@ -75,7 +75,7 @@ export class Cerveau {
     if (mieux && !(butin && dist(f.p, butin) < 5 && dist(f.p, mieux.p) > 8)) { if (this.cible !== mieux) { this.vue = 0; this.etape = null; } this.cible = mieux; this.mode = 'combat'; return; }
     this.cible = null; if (butin) { this.mode = ['caisse', 'coffre', 'dore'].includes(butin.type) ? 'caisse' : 'butin'; this.but = butin; return; }
     if (this.mode !== 'balade' || !this.but) { // Une balade vers un coin sûr, et de plus en plus souvent vers la bagarre
-      const sures = j.terrain.cases.filter((c) => c.etat === 'sol' && !c.condamnee), proie = j.vivants < 7 && j.combattants.filter((o) => o !== f && o.vivant && !j.allies(f, o) && (!o.estJoueur || j.viseurs(o) < j.niveau.surJoueur)).sort((a, b) => dist(a.p, f.p) - dist(b.p, f.p))[0];
+      const sures = j.terrain.cases.filter((c) => c.etat === 'sol' && !c.condamnee), proie = j.vivants < 7 && j.combattants.filter((o) => o !== f && o.vivant && !j.allies(f, o) && (!o.humain || j.viseurs(o) < j.niveau.surJoueur)).sort((a, b) => dist(a.p, f.p) - dist(b.p, f.p))[0];
       const chef = f.equipe !== null && !f.boss && j.combattants.find((o) => o.vivant && o !== f && j.allies(f, o)); // en équipe, on reste groupé
       if (chef && dist(chef.p, f.p) > 9 && j.terrain.solide(chef.p.x, chef.p.z)) { this.mode = 'balade'; this.but = { x: chef.p.x, z: chef.p.z }; return; }
       this.mode = 'balade'; this.but = proie && Math.random() < 0.6 ? { x: proie.p.x, z: proie.p.z } : sures[Math.floor(Math.random() * sures.length)] ?? null;

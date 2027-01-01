@@ -42,14 +42,15 @@ const SOLS = { epine: [MENTHE, 0x8dff6a], glace: [lum(0xa8ecff), 0x5cc8ff], feu:
 
 export class Partie {
   /** ui affiche tout : mot, nombre, journal, annonce, compteur, choisir, blesse. */
-  constructor({ scene, fx, ui, niveau, noms, mode, map, tournoi = null }) {
-    Object.assign(this, { scene, fx, ui, tournoi, mode, map, t: 0, tGeyser: 14, pieces: 0, bossBattus: 0, boss: null, monEquipe: mode.equipe ? 0 : null, gel: 0, fini: null, tirs: [], pieges: [], dangers: [], objetsVol: [], attente: [], butins: [] });
+  constructor({ scene, fx, ui, niveau, noms, mode, map, tournoi = null, ligne = null }) {
+    const moi = ligne?.moi ?? 0; // en ligne, chacun est le joueur sur son propre écran
+    Object.assign(this, { scene, fx, ui, tournoi, ligne, noms, mode, map, t: 0, tGeyser: 14, pieces: 0, bossBattus: 0, boss: null, monEquipe: mode.equipe ? noms[moi].equipe : null, gel: 0, fini: null, tirs: [], pieges: [], dangers: [], objetsVol: [], attente: [], butins: [] });
     this.regler(niveau); this.terrain = this.batir(); scene.add(this.terrain.groupe);
-    const a = Math.random() * 6.28, d = Math.random() * (mode.boss ? 4 : 12); this.zone = { x: Math.cos(a) * d, z: Math.sin(a) * d, etape: 0, temps: mode.premier, r: 90, fini: false };
-    this.placerButin(); this.combattants = this.departs().map((c, i) => { const n = noms[i], f = new Combattant(this, HEROS[n.h], n.nom, c.x, c.z, !i, { skin: n.skin, equipe: n.equipe, trainee: i ? null : tirelire.objet('trainee', tirelire.equipe('trainee')) }); for (const k of tirerCartes(mode.cartes, [], mode.dorees)) f.prendre(k.id); if (tournoi) this.equiper(f, i); f.vie = f.vieMax; if (i) f.cerveau = new Cerveau(); return f; });
-    this.joueur = this.combattants[0]; this.vivants = this.combattants.length; this.effetKo = tirelire.objet('ko', tirelire.equipe('ko')); this.preparerZone(); if (mode.boss) this.plusTard(6, () => this.lacherBoss(1));
+    const a = Math.random() * 6.28, d = Math.random() * (mode.duel ? 1.5 : mode.boss ? 4 : 12), centre = ligne?.zone ?? { x: Math.cos(a) * d, z: Math.sin(a) * d }; this.zone = { ...centre, etape: 0, temps: mode.premier, r: 90, fini: false };
+    this.placerButin(); this.combattants = this.departs().map((c, i) => { const n = noms[i], f = new Combattant(this, HEROS[n.h], n.nom, c.x, c.z, i === moi, { skin: n.skin, equipe: n.equipe, trainee: ligne ? tirelire.objet('trainee', n.trainee) : i ? null : tirelire.objet('trainee', tirelire.equipe('trainee')) }); for (const id of n.cartes ?? tirerCartes(mode.cartes, [], mode.dorees).map((k) => k.id)) f.prendre(id); if (n.humain) f.humain = true; if (tournoi) this.equiper(f, i); f.vie = f.vieMax; if (ligne) { f.distant = i !== moi && (!ligne.hote || !!n.humain); if (ligne.hote && !n.humain) f.cerveau = new Cerveau(); } else if (i) f.cerveau = new Cerveau(); return f; });
+    this.joueur = this.combattants[moi]; this.vivants = this.combattants.length; this.effetKo = tirelire.objet('ko', tirelire.equipe('ko')); this.preparerZone(); if (mode.boss && ligne?.hote !== false) this.plusTard(6, () => this.lacherBoss(1));
   }
-  batir() { return new Terrain(Math.floor(Math.random() * 1e6), this.map); }
+  batir() { return new Terrain(this.ligne?.graine ?? Math.floor(Math.random() * 1e6), this.map); }
   /** Le niveau des bots, choisi dans les réglages. En mode Sans fin, il monte à chaque manche. */
   regler(n) { this.niveau = this.tournoi ? MANCHES.niveau(NIVEAUX[n], this.tournoi.manche) : NIVEAUX[n]; }
   /** Mode Sans fin : le joueur retrouve ses cartes, ses objets et ses K.-O. Les autres, gagnants eux aussi, arrivent avec les leurs. */
@@ -64,6 +65,7 @@ export class Partie {
 
   /** Des points de départ éloignés les uns des autres. Une équipe part ensemble. */
   departs() {
+    if (this.mode.duel) return [-9, 9].map((x) => this.terrain.cases.filter((c) => !this.terrain.obstacles.some((o) => dist(o, c) < o.r + 1.2)).sort((a, b) => dist(a, { x, z: 0 }) - dist(b, { x, z: 0 }))[0]);
     const { equipe, combattants, bord } = this.mode; if (!equipe) return this.eparpiller(combattants, bord);
     return this.eparpiller(combattants / equipe, bord).flatMap((c) => { const l = [c]; for (const v of [...c.voisins, ...c.voisins.flatMap((x) => x?.voisins ?? [])]) if (v && l.length < equipe && !l.includes(v) && !this.terrain.obstacles.some((o) => dist(o, v) < o.r + 0.9)) l.push(v); while (l.length < equipe) l.push(c); return l; });
   }
@@ -89,14 +91,16 @@ export class Partie {
   ecarter() {
     const T = this.terrain, l = this.combattants.filter((f) => f.vivant && f.mode === 'sol' && f.action !== 'dash' && !f.saut);
     const pousser = (p, x, z) => { if (T.sur(p.x + x, p.z + z, 0.35)) { p.x += x; p.z += z; } };
-    for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) { const a = l[i], b = l[k], dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz) || 0.01, m = RAYON * (a.taille + b.taille); if (d < m) { const q = (m - d) / 2 / d; pousser(a.p, -dx * q, -dz * q); pousser(b.p, dx * q, dz * q); } }
+    for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) { const a = l[i], b = l[k], dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz) || 0.01, m = RAYON * (a.taille + b.taille); if (d < m) { const q = (m - d) / 2 / d; if (!a.distant) pousser(a.p, -dx * q, -dz * q); if (!b.distant) pousser(b.p, dx * q, dz * q); } }
   }
   /** Un geyser de lave jaillit, souvent près du joueur, après un avertissement au sol. */
   geyser() {
-    this.tGeyser = 1.1 + Math.random() * 1.3; const p = this.joueur.p, pres = Math.random() < 0.6, l = this.terrain.cases.filter((c) => c.etat === 'sol' && (!pres || dist(c, p) < 15)), c = l[Math.floor(Math.random() * l.length)]; if (!c) return; const r = 2.9, o = { x: c.x, z: c.z }; this.danger(null, o, r, 1.25);
+    this.tGeyser = 1.1 + Math.random() * 1.3; if (this.mode.duel) this.tGeyser *= 3; const h = this.ligne && this.combattants.filter((f) => f.humain && f.vivant), p = (h?.[Math.floor(Math.random() * h.length)] ?? this.joueur).p, pres = Math.random() < 0.6, l = this.terrain.cases.filter((c) => c.etat === 'sol' && (!pres || dist(c, p) < 15)), c = l[Math.floor(Math.random() * l.length)]; if (!c) return; const r = 2.9, o = { x: c.x, z: c.z }; this.jaillir(o, r); }
+  jaillir(o, r = 2.9) {
+    this.danger(null, o, r, 1.25);
     this.plusTard(1.25, () => {
       const k = this.pres(o); if (k) { this.fx.onde({ x: o.x, y: 0, z: o.z }, r, false, 0xff5a1f); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = Math.random() * 3.2; this.fx.grain(o.x + Math.cos(a) * v * 0.3, 0.3, o.z + Math.sin(a) * v * 0.3, Math.cos(a) * v, 9 + Math.random() * 13, Math.sin(a) * v, 0.24 + Math.random() * 0.26, 0.9, [0xff5a1f, 0xffb52a, 0xffe04a][i % 3], 0.6, 26); } this.bruit(o, 'feu', 0.25); }
-      for (const f of this.combattants) { const dx = f.p.x - o.x, dz = f.p.z - o.z, d = Math.hypot(dx, dz) || 1; if (f.vivant && f.mode === 'sol' && d < r + 0.4) this.infliger(f, f.estJoueur ? 26 : 16, { dx: dx / d, dz: dz / d, recul: 13, lourd: true }); }
+      for (const f of this.combattants) { const dx = f.p.x - o.x, dz = f.p.z - o.z, d = Math.hypot(dx, dz) || 1; if (f.vivant && f.mode === 'sol' && d < r + 0.4) this.infliger(f, f.humain ? 26 : 16, { dx: dx / d, dz: dz / d, recul: 13, lourd: true }); }
     });
   }
   // ---------- Équipes et boss ----------
@@ -118,7 +122,7 @@ export class Partie {
   total() { return this.mode.boss ? 2 : this.mode.equipe ? this.mode.combattants / this.mode.equipe : this.mode.combattants; }
   plusTard(t, f) { this.attente.push({ t, f }); }
   /** De 1 (sur le joueur) à 0 (hors de l'écran). */
-  pres(p) { return Math.max(0, 1 - dist(p, this.joueur.p) / 32); }
+  pres(p) { return Math.max(0, 1 - dist(p, (this.suivi ?? this.joueur).p) / 32); }
   /** Côté d'où vient un son, de -1 (gauche) à 1 (droite). */
   cote(p) { return (p.x - this.joueur.p.x) / 26; }
   /** Les sons du joueur passent devant ceux des autres. */
@@ -139,7 +143,7 @@ export class Partie {
   /** Tout ce qui fait mal passe par ici. continu : feu et pièges. chute : tombé dans le vide. secondaire : ne déclenche pas d'autres cartes. */
   infliger(c, n, { par = null, dx = 0, dz = 0, recul = 0, continu = false, chute = false, lourd = false, secondaire = false, statut = null } = {}) {
     if (!c.vivant || this.fini || (par && this.allies(par, c)) || (!chute && (c.mode !== 'sol' || (c.invul > 0 && !continu)))) return false;
-    if (par && !chute) { if (c.estJoueur) n *= this.niveau.degats * (par.boss ? 1 : Math.min(1, 0.45 + this.t / (180 * this.mode.tempo))); else if (par.estJoueur) n *= this.niveau.force; else if (this.mode.boss) n *= par.boss ? 0.55 : 0.42; else n *= DEGATS_ENTRE_BOTS * (this.vivants <= this.attendus() ? MENAGEMENT : 1.3); c.agresseur = par; c.tAgresseur = 6; }
+    if (par && !chute) { if (this.mode.duel) n *= 0.62 * (par.cerveau ? 0.55 + this.niveau.degats * 0.6 : 1); else if (c.humain && par.humain) n *= 0.62; else if (c.humain) n *= this.niveau.degats * (par.boss ? 1 : Math.min(1, 0.45 + this.t / (180 * this.mode.tempo))); else if (par.humain) n *= this.niveau.force; else if (this.mode.boss) n *= par.boss ? 0.55 : 0.42; else n *= DEGATS_ENTRE_BOTS * (this.vivants <= this.attendus() ? MENAGEMENT : 1.3); c.agresseur = par; c.tAgresseur = 6; }
     c.calme = 0; const abs = Math.min(c.bouclier, n), reel = Math.min(c.vie, n - abs); c.bouclier -= abs; c.vie -= n - abs;
     if (par && !chute) { par.degats += reel; if (par.m.vol) par.soigner(reel * par.m.vol); }
     if (!continu && !chute) this.encaisser(c, n, { par, dx, dz, recul, lourd, secondaire });
@@ -152,30 +156,46 @@ export class Partie {
     if (ralenti) { c.ralenti = Math.max(c.ralenti, ralenti); c.tRalenti = Math.max(c.tRalenti, 1.4); }
   }
   encaisser(c, n, { par, dx, dz, recul, lourd, secondaire }) {
-    const k = recul * (par?.m.recul ?? 1) * c.m.stable * (1 + 0.55 * (1 - Math.max(0, c.vie) / c.vieMax)), pres = this.pres(c.p), moi = par?.estJoueur || c.estJoueur; // moins il a de vie, plus il s'envole
-    c.v.x += dx * k; c.v.z += dz * k; c.flash = 0.07; c.blanchir(true); c.modele.ecrase = Math.min(1, c.modele.ecrase + 0.35);
+    const k = recul * (par?.m.recul ?? 1) * c.m.stable * (1 + 0.55 * (1 - Math.max(0, c.vie) / c.vieMax)); // moins il a de vie, plus il s'envole
+    c.v.x += dx * k; c.v.z += dz * k; this.montrerCoup(c, n, { par, dx, dz, lourd });
+    if (!par || secondaire) return;
+    if (par.m.feu) { c.feu = 2; c.dpsFeu = par.m.feu; c.parFeu = par; } if (par.m.glace) { c.ralenti = Math.max(c.ralenti, par.m.glace); c.tRalenti = 1.3; }
+    if (par.m.etincelle && ++par.coups % 3 === 0) this.rebond(par, c, 1, par.m.etincelle, 8);
+  }
+  /** Ce qu'on voit et qu'on entend d'un coup. */
+  montrerCoup(c, n, { par, dx, dz, lourd }) {
+    const pres = this.pres(c.p), moi = par?.estJoueur || c.estJoueur; c.flash = 0.07; c.blanchir(true); c.modele.ecrase = Math.min(1, c.modele.ecrase + 0.35);
     if (pres) { const q = { x: c.p.x - dx * 0.4, y: 1.3, z: c.p.z - dz * 0.4 }; this.fx.choc(q, lourd ? 3.4 : moi ? 2.5 : 1.7); this.fx.etincelles(q, dx, dz, moi ? 9 : 4); sons[lourd ? 'lourd' : 'coup'](pres * (moi ? 1 : 0.35), this.cote(c.p)); }
     if (moi) {
       this.ui.nombre(Math.round(n), c.p, c.estJoueur); if (c.estJoueur) this.ui.blesse(); else if (lourd || Math.random() < 0.25) this.ui.mot(BRUITS[Math.floor(Math.random() * BRUITS.length)], c.p, { taille: lourd ? 1.3 : 1 });
       this.gel = Math.max(this.gel, lourd ? 0.08 : c.estJoueur ? 0.03 : 0.045); this.fx.secouer(lourd ? 0.8 : 0.32);
     }
-    if (!par || secondaire) return;
-    if (par.m.feu) { c.feu = 2; c.dpsFeu = par.m.feu; c.parFeu = par; } if (par.m.glace) { c.ralenti = Math.max(c.ralenti, par.m.glace); c.tRalenti = 1.3; }
-    if (par.m.etincelle && ++par.coups % 3 === 0) this.rebond(par, c, 1, par.m.etincelle, 8);
   }
+  /** Tombé dans le vide. */
+  tomber(f) { this.infliger(f, PARTIE.degatsChute * (this.zone.fini ? 2 : 1), { par: f.tAgresseur > 0 ? f.agresseur : null, chute: true }); }
   ko(c, par, chute) {
     if (par === c || !par?.vivant) par = null;
-    if (c.m.chance && !c.relevee) { c.relevee = true; c.m.chance = 0; c.vie = c.vieMax * 0.5; c.invul = 1.5; if (this.pres(c.p)) this.fx.onde(c.p, 4.5); this.mot('SECONDE CHANCE', c.p, { taille: 1.2, classe: 'vert', duree: 1 }); return; }
+    if (c.m.chance && !c.relevee) { c.relevee = true; c.m.chance = 0; c.vie = c.vieMax * 0.5; c.invul = 1.5; this.relever(c); return; }
     const place = this.mode.equipe ? this.equipes().size : this.vivants, sol = !chute && this.terrain.solide(c.p.x, c.p.z) ? { x: c.p.x, z: c.p.z } : this.refuge(c.p); c.vie = 0; c.vivant = false; this.vivants--; this.temoin?.('ko', { par, c, chute, t: this.t, vie: par ? Math.max(1, Math.round((par.vie / par.vieMax) * 100)) : 0 });
     if (par) { par.kos++; par.majVie(); par.soigner(PARTIE.soinKo); par.dashs = Math.max(par.dashs, par.m.dashes); par.recharge.dash = 0; par.recharge.ulti = Math.max(0, par.recharge.ulti - PARTIE.ultiKo); }
+    this.montrerKo(par, c, chute, sol);
+    if (!this.mode.duel) this.depouiller(c, par, sol); this.suites(c, par, place);
+  }
+  /** Ce qu'on voit et qu'on entend d'un K.-O. */
+  montrerKo(par, c, chute, sol) {
     if (!chute && this.pres(c.p)) { this.fx.choc({ x: c.p.x, y: 1, z: c.p.z }, 5); this.fx.poussiere(c.p, 16, 2.6); this.fx.eclatsCouleur(c.p, c.skin?.ton ?? c.hero.c); }
     if (par?.estJoueur && this.effetKo) this.feterKo(sol);
     if (par?.estJoueur) this.enchainer(c);
     if (this.pres(sol) || par?.estJoueur) { this.ui.mot(par?.estJoueur && this.effetKo ? this.effetKo.mot : 'K.-O. !', { x: sol.x, y: 0, z: sol.z }, { h: 2.8, taille: par?.estJoueur ? 1.9 : 1.2, classe: 'rouge', duree: 1.1 }); sons.ko(par?.estJoueur || c.estJoueur ? 1 : 0.4 * this.pres(sol), this.cote(sol)); }
-    this.ui.journal(par, c, chute); this.ui.compteur(this.vivants); this.compter(); c.retirer();
+    this.ui.journal(par, c, chute); this.ui.compteur(this.vivants); this.compter(); c.retirer(); if (c.estJoueur) this.serieKo = this.suiteKo = 0;
+  }
+  /** Ce que laisse un combattant K.-O. */
+  depouiller(c, par, sol) {
     if (this.tournoi?.manche > 1 ? Math.random() < MANCHES.butin(this.tournoi.manche) : c.cartes.length || Math.random() < 0.4) this.lacher('carte', sol.x, sol.z); if (Math.random() < 0.6) this.lacher(Math.random() < 0.6 ? 'potion' : 'bombe', sol.x + 0.9, sol.z);
     if (par?.estJoueur) for (let i = 0; i < 2; i++) this.lacher('piece', sol.x - 0.9 + i * 0.4, sol.z + 0.9 - i * 0.5);
-    if (c.estJoueur) this.serieKo = this.suiteKo = 0;
+  }
+  /** La partie continue, ou c'est fini. place : celle du combattant K.-O. */
+  suites(c, par, place) {
     if (c.boss) return this.bossBattu();
     if (this.mode.equipe) {
       const reste = this.equipes(); if (reste.has(c.equipe)) { c.retour = this.mode.retour; return; } // l'équipe tient : il reviendra
@@ -184,6 +204,7 @@ export class Partie {
     }
     if (c.estJoueur) this.fini = { gagne: false, par, place, total: this.total() }; else if (this.vivants === 1 && this.joueur.vivant) this.gagner();
   }
+  relever(c) { if (this.pres(c.p)) this.fx.onde(c.p, 4.5); this.mot('SECONDE CHANCE', c.p, { taille: 1.2, classe: 'vert', duree: 1 }); }
   /** Les K.-O. du joueur qui s'enchaînent : double, triple... Sinon on salue les longues séries sans tomber. */
   enchainer(c) {
     this.suiteKo = this.t - (this.tKo ?? -99) < 9 ? this.suiteKo + 1 : 1; this.tKo = this.t; this.serieKo = (this.serieKo ?? 0) + 1; const n = this.suiteKo;
@@ -208,7 +229,9 @@ export class Partie {
     if (!this.casser(f.p.x + x * 1.8, f.p.z + z * 1.8, 1.7, { par: f, degats: degats * f.puissance() }) && !n) this.bruit(f.p, 'vent');
   }
   cercle(f, p, r, o) { for (const c of this.combattants) { if (c === f || !c.vivant || this.allies(f, c)) continue; const dx = c.p.x - p.x, dz = c.p.z - p.z, l = Math.hypot(dx, dz) || 1; if (l < r + RAYON * 0.7 * c.taille && !o.pris?.has(c)) { o.pris?.add(c); this.infliger(c, o.degats * f.puissance(), { ...o, par: f, dx: dx / l, dz: dz / l }); } } this.casser(p.x, p.z, r, { par: f, degats: o.degats * f.puissance() }); }
-  attirer(f, c) { if (c.boss) return; const dx = f.p.x - c.p.x, dz = f.p.z - c.p.z, l = Math.hypot(dx, dz) || 1, k = Math.max(0, l - 1.8) * 6.2; c.v.x = (dx / l) * k; c.v.z = (dz / l) * k; c.etourdi = 0.45; c.action = null; c.saut = null; }
+  attirer(f, c) { if (c.boss) return; const dx = f.p.x - c.p.x, dz = f.p.z - c.p.z, l = Math.hypot(dx, dz) || 1, k = Math.max(0, l - 1.8) * 6.2; this.jeter(c, (dx / l) * k, (dz / l) * k); }
+  /** Envoie valser quelqu'un. */
+  jeter(c, vx, vz) { c.v.x = vx; c.v.z = vz; c.etourdi = 0.45; c.action = null; c.saut = null; }
   /** Un éclair qui saute d'ennemi en ennemi. */
   rebond(f, c, n, degats, portee) {
     const vus = new Set([c, f]); let de = c;
@@ -252,6 +275,7 @@ export class Partie {
 
   // ---------- Butin ----------
   placerButin() {
+    if (this.mode.duel) return;
     const T = this.terrain, n = T.iles.length - 1, semer = (type, total, centre, marge) => { for (let i = 0; i < total; i++) { const p = T.place(i < centre ? 0 : 1 + (i % n), marge); if (p) this.lacher(type, p.x, p.z); } };
     const k = this.tournoi ? MANCHES.butin(this.tournoi.manche) : 1; semer('coffre', Math.round(PARTIE.coffres * k), 12, 0.9); semer('caisse', PARTIE.caisses, 14, 0.6); semer('piece', 26, 6, 0.3);
   }
@@ -283,12 +307,13 @@ export class Partie {
       if (b.type !== 'coffre' && b.type !== 'dore') {
         b.m.position.y = 0.35 + Math.sin(b.t * 3) * 0.14; b.m.rotation.y = b.t * 1.6; const f = b.age > 0.35 && proche(b.type === 'piece' ? 2.1 : 1.5); if (!f) continue; this.retirer(b);
         if (b.type === 'piece') { this.pieces++; sons.ramasse(); this.ui.mot('+5', b, { taille: 0.75, classe: 'jaune', h: 1.6 }); continue; }
-        if (b.type === 'carte') this.offrir(f, false); else { f.objets[b.type]++; if (f.estJoueur) { sons.ramasse(); this.ui.mot(b.type === 'potion' ? '+1 POTION' : '+1 BOMBE', b, { taille: 0.8, classe: '', h: 1.6 }); } } continue;
+        if (b.type === 'carte') this.offrir(f, false); else { f.objets[b.type]++; this.ramasser(f, b); } continue;
       }
       if (b.chute > 0) { b.chute = Math.max(0, b.chute - dt * 14); b.m.position.y = b.chute; continue; }
       b.choc = Math.max(0, b.choc - dt * 5); b.m.scale.set(1 + b.choc * 0.16, 1 - b.choc * 0.16, 1 + b.choc * 0.16); b.m.rotation.z = Math.sin(b.t * 45) * 0.12 * b.choc;
     }
   }
+  ramasser(f, b) { if (f.estJoueur) { sons.ramasse(); this.ui.mot(b.type === 'potion' ? '+1 POTION' : '+1 BOMBE', b, { taille: 0.8, classe: '', h: 1.6 }); } }
   offrir(f, dore) { const t = tirerCartes(3, f.cartes, dore); if (!t.length) return; if (f.cerveau) f.prendre(t[Math.floor(Math.random() * t.length)].id); else { sons.coffre(); this.ui.choisir(t, dore); } }
 
   // ---------- Effondrement ----------
@@ -297,6 +322,7 @@ export class Partie {
     const z = this.zone, avant = z.temps; z.temps -= dt; if (avant > 10 && z.temps <= 10) { this.ui.annonce('LE SOL VA TOMBER', 'rouge'); sons.alarme(); } if (z.temps > 0) return;
     const l = this.terrain.cases.filter((c) => c.condamnee || (c.etat !== 'sol' && dist(c, z) > z.r)).sort((a, b) => dist(b, z) - dist(a, z)); l.forEach((c, i) => { c.condamnee = false; this.terrain.effondrer(c, 1.6 + (i / l.length) * PARTIE.dureeEffondrement); });
     z.etape++; z.temps = this.mode.entre; const etape = z.etape;
+    if (this.mode.duel) { this.plusTard(PARTIE.dureeEffondrement + 2, () => this.preparerZone()); return; }
     for (const f of this.combattants) if (f.cerveau && f.vivant && !f.boss) { const c = tirerCartes(1, f.cartes, false)[0]; if (c) f.prendre(c.id); } // les bots montent en puissance eux aussi
     this.plusTard(PARTIE.dureeEffondrement + 2, () => { this.preparerZone(); if (etape > 4) return; const c = this.refuge({ x: z.x + (Math.random() - 0.5) * z.r, z: z.z + (Math.random() - 0.5) * z.r }); this.lacher('dore', c.x, c.z).chute = 14; this.ui.annonce('COFFRE DORÉ', 'jaune'); });
   }

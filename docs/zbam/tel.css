@@ -91,3 +91,9 @@
 .compte{display:flex;gap:60px}.compte>div{flex:1}.telle .formulaire form{gap:18px}.telle .formulaire label{gap:8px;font-size:22px}.telle .formulaire input{font-size:32px;padding:14px 20px}.telle .formulaire form .eti{position:static;margin-top:4px}.telle .formulaire form #erreur{position:static;width:auto;min-height:0}.telle #erreur{font-size:24px!important}.telle .code{font-size:60px;margin:34px 0 44px}.compte .chiffres{margin-top:0}
 .telle .g-cote>.entre .eti{font-size:32px!important;white-space:normal;line-height:1.15;max-width:420px}
 .tel .archipel #jeu:not(.paisible) #a-but{right:calc(var(--b)*5.4)}
+/* Avec des potes */
+.telle .rejoindre{right:60px;bottom:26px;gap:22px;font-size:26px}.telle .rejoindre input{width:230px;height:76px;font-size:48px}.telle .rejoindre .eti{font-size:36px}.telle .surnom{font-size:22px}.telle .surnom input{width:250px;font-size:28px}.telle .souci{font-size:24px}
+.telle .petitmode{flex:none;height:100px}.telle .petitmode svg{width:38px!important}.telle .petitmode b{font-size:14px!important;max-width:100px}.telle .petitmode>div{gap:5px!important}
+.telle .adversaire{border-width:6px}.telle .siege .libre{font-size:22px}.telle .siege .libre b{font-size:80px}.telle .grilleheros .nu{font-size:15px;gap:12px}
+.e-finprive .telle .affiche .dessin{right:20px}
+.tel #score{top:calc(var(--sh) + var(--u)*16)}.tel .duel .haut{left:calc(var(--sg) + 14px);right:auto;top:calc(var(--sh) + 14px)}.tel #potes{top:calc(var(--sh) + var(--u)*160);left:calc(var(--sg) + 20px)}.tel .duel #annonce{margin-top:calc(var(--u)*60)}
