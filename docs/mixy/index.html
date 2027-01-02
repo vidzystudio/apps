@@ -66,11 +66,11 @@ nav .r a:hover,nav .r button:hover{background:#ffffff26}
 .row output{text-align:right;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;align-self:end;padding-bottom:7px}
 .row.c .ico{filter:grayscale(1);opacity:.55}
 input[type=range]{--v:50%;-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;display:block}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--v),light-dark(#17151f1f,#ffffff26) var(--v))}
-input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--v),light-dark(#17151f1f,#ffffff26) var(--v))}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#0A7AFF var(--v),light-dark(#17151f1f,#ffffff26) var(--v))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#0A7AFF var(--v),light-dark(#17151f1f,#ffffff26) var(--v))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:16px;margin-top:-5px;border-radius:8px;background:#fff;box-shadow:0 1px 4px #0005}
 input[type=range]::-moz-range-thumb{width:24px;height:16px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 4px #0005}
-.pan .rz{width:100%;min-height:44px;margin-top:4px;border-top:1px solid var(--line);font-weight:500;color:var(--ac)}
+.pan .rz{width:100%;min-height:44px;margin-top:4px;border-top:1px solid var(--line);font-weight:500;display:flex;align-items:center;text-decoration:none}
 .note{text-align:right;font-size:14px;color:#ffffffcc;margin-top:16px}
 
 section{padding:120px 0 0}
@@ -145,11 +145,11 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}foo
   <div>
    <h1><span>À chaque app</span><span>son volume</span></h1>
    <p class="sub">Baisse la musique sans baisser ton appel. Mixy ajoute à ton Mac le mélangeur qui lui manquait, dans la barre des menus.</p>
-   <a class="btn" href="telecharger/Mixy.dmg" download><svg class="i"><use href="#bas"/></svg><span>Télécharger pour Mac<small>Gratuit · Version @VERSION@ · @TAILLE@</small></span></a>
+   <a class="btn" href="telecharger/Mixy.dmg" download><svg class="i"><use href="#bas"/></svg><span>Télécharger pour Mac<small>Gratuit · Version 1.2 · 3 Mo</small></span></a>
   </div>
   <div class="mac">
    <div class="mb"><span class="me"><svg class="i"><use href="#son"/></svg></span><span id="hr">21:30</span><span class="pt" id="pt"></span></div>
-   <div class="pan"><h4>Applications</h4><div id="rows"></div><button class="rz" data-rz>Tout remettre à 100 %</button></div>
+   <div class="pan"><h4>Applications</h4><div id="rows"></div><a class="rz" href="#console">Réglages de Mixy…</a></div>
    <p class="note">Essaie, ça bouge pour de vrai.</p>
   </div>
  </div>
@@ -165,7 +165,7 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}foo
  </div>
 </div></section>
 
-<section><div class="w"><div class="cons">
+<section id="console"><div class="w"><div class="cons">
  <div><h2>La grande console</h2><p>Dans les réglages, les curseurs passent en grand. Attrape-les, et choisis aussi l'icône que tu veux dans ta barre des menus.</p><button class="btn" style="margin-top:28px" data-rz>Tout remettre à 100 %</button></div>
  <div><div class="fad" id="fad"></div></div>
 </div></div></section>
@@ -179,8 +179,8 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}foo
  <img src="../assets/icones/mixy-512.png" alt="Icône de Mixy">
  <h2>Installe Mixy, c'est gratuit</h2>
  <p class="lead">Sans pub, sans compte, sans pilote à installer.</p>
- <a class="btn v" href="telecharger/Mixy.dmg" download><svg class="i"><use href="#bas"/></svg><span>Télécharger pour Mac<small>Version @VERSION@ · @TAILLE@</small></span></a>
- <p class="req">@REQ@</p>
+ <a class="btn v" href="telecharger/Mixy.dmg" download><svg class="i"><use href="#bas"/></svg><span>Télécharger pour Mac<small>Version 1.2 · 3 Mo</small></span></a>
+ <p class="req">macOS 14.4 ou plus récent · puces Apple et Intel</p>
  <div class="steps">
   <div class="card"><div class="t">1</div><b>Glisse Mixy dans Applications</b><p>Ouvre le fichier téléchargé, puis fais glisser l'icône.</p></div>
   <div class="card"><div class="t">2</div><b>Autorise la première ouverture</b><p>Mac la bloque ? Va dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».</p></div>
@@ -193,9 +193,10 @@ footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}foo
  <div class="faq">
   <details><summary>Pourquoi mon Mac bloque Mixy au début ?<svg class="i"><use href="#plus"/></svg></summary><p>Mixy n'est pas passée par la vérification payante d'Apple, donc macOS te prévient. Essaie de l'ouvrir une fois, puis va dans Réglages Système, Confidentialité et sécurité, et clique sur « Ouvrir quand même ». C'est à faire une seule fois.</p></details>
   <details><summary>Je ne vois pas mon app dans la liste.<svg class="i"><use href="#plus"/></svg></summary><p>Lance un son dedans : elle apparaît toute seule, et elle reste là quand tu mets en pause.</p></details>
+  <details><summary>Comment j'ai la prochaine version ?<svg class="i"><use href="#plus"/></svg></summary><p>Mixy ne se met pas à jour toute seule pour l'instant. Reviens ici, télécharge la nouvelle version et remplace l'ancienne dans Applications.</p></details>
   <details><summary>Est-ce que je peux régler deux onglets séparément ?<svg class="i"><use href="#plus"/></svg></summary><p>Non, Mixy règle une app entière. Tous les onglets d'un même navigateur partagent le même volume.</p></details>
   <details><summary>Est-ce que je peux monter au-dessus de 100 % ?<svg class="i"><use href="#plus"/></svg></summary><p>Non. 100 %, c'est le volume normal de l'app. Mixy sert à baisser celles qui prennent trop de place.</p></details>
-  <details><summary>Comment je l'enlève ?<svg class="i"><use href="#plus"/></svg></summary><p>Quitte Mixy depuis son panneau, puis mets-la à la corbeille. Toutes tes apps retrouvent leur volume normal.</p></details>
+  <details><summary>Comment je l'enlève ?<svg class="i"><use href="#plus"/></svg></summary><p>Quitte Mixy, puis mets-la à la corbeille. Toutes tes apps retrouvent leur volume normal.</p></details>
  </div>
 </div></section>
 </main>
