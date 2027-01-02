@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mixy · À chaque app son volume</title>
+<meta name="description" content="Mixy, l'app gratuite qui ajoute à ton Mac un mélangeur de volume : baisse Spotify, garde ton appel, coupe un onglet. Depuis la barre des menus.">
+<meta property="og:title" content="Mixy · À chaque app son volume">
+<meta property="og:description" content="Le mélangeur de volume qui manquait à ton Mac. Gratuit, sans pub.">
+<meta property="og:image" content="https://apps.vidzy.fr/assets/icones/mixy-512.png">
+<meta name="theme-color" content="#5231CE">
+<link rel="icon" href="../assets/icones/mixy-512.png" type="image/png">
+<link rel="preload" href="../assets/ppformula-condensed-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"PP Formula";src:url(../assets/ppformula-condensed-black.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{color-scheme:light;--ac:light-dark(#5231CE,#8670DB);--bg:light-dark(#F4F3FB,#141218);--ink:light-dark(#17151F,#F1EFFA);--soft:light-dark(#57546A,#B3AFC4);--line:light-dark(#DCD9EA,#34303F);--mist:light-dark(#EDF0FF,#1B1730);--panel:light-dark(#fff,#1D1A24);--lav:#A2A5FF;--dot:light-dark(#5231CE1c,#A2A5FF14)}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+html.dark{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background .35s,color .35s}
+h1,h2,h3,.t{font-family:"PP Formula",Impact,sans-serif;font-weight:900;text-transform:uppercase;line-height:.98;margin:0;padding-top:.1em;text-wrap:balance}
+p{margin:0}a{color:inherit}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.w{max-width:1160px;margin:0 auto;padding:0 32px}
+:focus-visible{outline:3px solid var(--lav);outline-offset:3px;border-radius:8px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sol{fill:currentColor}
+
+nav{position:absolute;top:0;left:0;right:0;z-index:5;color:#fff}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:84px}
+nav a{text-decoration:none;font-weight:600}
+nav .lg{display:flex;align-items:center;gap:10px;font-size:28px}
+nav .lg img{width:36px;height:36px}
+nav .r{display:flex;align-items:center;gap:4px}
+nav .r a,nav .r button{min-height:44px;padding:0 14px;border-radius:999px;display:grid;place-items:center;transition:background .2s}
+nav .r a:hover,nav .r button:hover{background:#ffffff26}
+
+.dots{background-image:radial-gradient(#ffffff26 1.5px,transparent 1.6px);background-size:26px 26px}
+.hero{position:relative;color:#fff;background:radial-gradient(90% 70% at 85% 0%,#7E62EE 0%,#5231CE 52%,#3A1FA3 100%);padding:128px 0 0;overflow:hidden}
+.hero .dots{position:absolute;inset:0}
+.hero .w{position:relative}
+.hg{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:start}
+.hero h1{font-size:clamp(68px,8.2vw,112px);white-space:nowrap;text-shadow:0 10px 40px #1b0b5a66}
+.hero h1 span{display:block;animation:up .8s cubic-bezier(.2,1.2,.3,1) both}
+.hero h1 span+span{animation-delay:.1s}
+@keyframes up{from{opacity:0;transform:translateY(40px)}}
+.hero .sub{margin-top:22px;font-size:20px;max-width:34ch;color:#ffffffd9}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 26px;border-radius:999px;font-weight:600;text-decoration:none;text-align:left;line-height:1.2;background:linear-gradient(#fff,#dfe0ff);color:#3A1FA3;box-shadow:0 14px 30px #1b0b5a59,inset 0 1px #fff;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.btn:hover{transform:translateY(-3px)}.btn:active{transform:scale(.97)}
+.btn small{display:block;font-weight:400;font-size:13px;opacity:.8}
+.btn.v{background:linear-gradient(#7357E4,#5231CE);color:#fff;box-shadow:0 14px 30px #5231CE4d,inset 0 1px #ffffff59}
+.hero .btn{margin:32px 0 64px}
+.mac{position:relative;padding-bottom:72px}
+.mb{display:flex;justify-content:flex-end;align-items:center;gap:16px;height:36px;padding:0 14px;border-radius:14px;background:#ffffff26;border:1px solid #ffffff33;font-size:14px;font-weight:500}
+.mb .me{display:grid;place-items:center;width:38px;height:26px;border-radius:7px;background:#ffffff40}
+.mb .pt{width:9px;height:9px;border-radius:50%;background:#C79BFF;box-shadow:0 0 8px #C79BFF;transition:opacity .4s}
+.mb .pt.no{opacity:0}
+.pan{width:min(340px,100%);margin:10px 0 0 auto;padding:16px 16px 10px;border-radius:20px;background:light-dark(#F7F6FDf2,#25222Ef2);color:var(--ink);box-shadow:0 30px 70px #16074f80,0 0 0 1px #ffffff40;font-size:14px;line-height:1.3}
+.pan h4{margin:0 0 6px;font-size:12px;color:var(--soft);font-weight:600}
+.row{display:grid;grid-template-columns:44px 1fr 48px;gap:8px;align-items:center;min-height:60px}
+.row button{width:44px;height:44px;display:grid;place-items:center}
+.ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px #ffffff59,0 2px 5px #0003}
+.ico svg{width:19px;height:19px}
+.row .n{display:flex;gap:8px;justify-content:space-between}.row .n em{font-style:normal;font-size:12px;color:var(--soft)}
+.row output{text-align:right;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;align-self:end;padding-bottom:7px}
+.row.c .ico{filter:grayscale(1);opacity:.55}
+input[type=range]{--v:50%;-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--v),light-dark(#17151f1f,#ffffff26) var(--v))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--v),light-dark(#17151f1f,#ffffff26) var(--v))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:16px;margin-top:-5px;border-radius:8px;background:#fff;box-shadow:0 1px 4px #0005}
+input[type=range]::-moz-range-thumb{width:24px;height:16px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 4px #0005}
+.pan .rz{width:100%;min-height:44px;margin-top:4px;border-top:1px solid var(--line);font-weight:500;color:var(--ac)}
+.note{text-align:right;font-size:14px;color:#ffffffcc;margin-top:16px}
+
+section{padding:120px 0 0}
+h2{font-size:clamp(48px,6.4vw,88px)}
+.lead{margin-top:16px;font-size:19px;color:var(--soft);max-width:56ch}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:26px;box-shadow:0 10px 30px #5231CE14}
+.card .g{width:56px;height:56px;border-radius:17px;display:grid;place-items:center;color:#fff;background:linear-gradient(#7E62EE,#5231CE);box-shadow:0 8px 18px #5231CE4d,inset 0 1px #ffffff66}
+.card .g svg{width:27px;height:27px}
+.card h3{font-size:36px;margin:20px 0 8px}
+.card p{color:var(--soft)}
+
+.cons{display:grid;grid-template-columns:1fr 1fr;border-radius:36px;overflow:hidden;color:#fff;background:radial-gradient(90% 80% at 90% 0%,#7E62EE 0%,#5231CE 52%,#3A1FA3 100%);box-shadow:0 30px 70px #5231CE40}
+.cons>div{padding:56px}
+.cons p{margin-top:18px;color:#ffffffd9;font-size:18px;max-width:36ch}
+.fad{display:flex;justify-content:center;gap:16px}
+.f{width:88px;text-align:center;font-size:14px;font-weight:600}
+.f b{display:block;font-size:34px;margin-bottom:10px}
+.rail{position:relative;height:270px;border-radius:26px;background:linear-gradient(#25107A,#3A1FA3);box-shadow:inset 0 10px 22px #12053fa6,0 1px #ffffff33;overflow:hidden;touch-action:none;cursor:grab;margin-bottom:12px}
+.rail:active{cursor:grabbing}
+.rail i{position:absolute;left:6px;right:6px;bottom:6px;height:calc(58px + (100% - 70px)*var(--h));border-radius:21px;background:linear-gradient(#CFD0FF,#A2A5FF 45%,#8482EE);box-shadow:inset 0 2px #fff9,0 -4px 16px #12053f66;transition:height .35s cubic-bezier(.3,1.3,.5,1)}
+.rail.d i{transition:none}
+.rail.z i{opacity:0}.rail.z .ico{filter:grayscale(1);opacity:.5}
+.rail i::before{content:"";position:absolute;top:9px;left:50%;width:26px;height:5px;margin-left:-13px;border-radius:3px;background:#5231CEb3;opacity:var(--p)}
+.rail .ico{position:absolute;bottom:18px;left:50%;margin-left:-17px;pointer-events:none}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.two .card{padding:36px}.two h3{font-size:46px;margin-top:22px}
+
+.dl{text-align:center}
+.dl>img{width:150px;height:150px;transform:rotate(-7deg);filter:drop-shadow(0 24px 30px #2a138a4d)}
+.dl h2{margin-top:22px}.dl .lead{margin-inline:auto}.dl .btn{margin-top:28px}
+.req{margin-top:14px;font-size:15px;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px;text-align:left}
+.steps .t{font-size:44px;color:var(--ac)}
+.steps b{display:block;margin:6px 0 4px}
+.faq{max-width:780px;margin:36px auto 0}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px;font-weight:600;font-size:18px}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:transform .3s;color:var(--ac)}details[open] summary svg{transform:rotate(45deg)}
+details p{color:var(--soft);padding:0 40px 24px 0}
+footer{margin-top:110px;border-top:1px solid var(--line);padding:32px 0 44px;color:var(--soft);font-size:15px}
+footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}footer a{color:var(--ink);font-weight:600;text-decoration:none}
+@media(max-width:860px){.w{padding:0 20px}.hg,.cons,.trio,.two,.steps{grid-template-columns:1fr}.hero{padding-top:108px}section{padding-top:84px}.pan{margin-inline:auto}.note{text-align:center}.cons>div{padding:36px 24px}.cons>div+div{padding-top:0}.fad{gap:10px}.f{width:72px}nav .hm{display:none!important}.mac{padding-bottom:48px}.hero .btn{margin-bottom:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="son" viewBox="0 0 24 24"><path class="sol" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="muet" viewBox="0 0 24 24"><path class="sol" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+<symbol id="web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9l-6-3.5"/></symbol>
+<symbol id="jeu" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4M15.5 11h.01M18 14h.01"/></symbol>
+<symbol id="regl" viewBox="0 0 24 24"><path d="M6 20v-6M6 9V4M12 20v-9M12 6V4M18 20v-4M18 11V4M3.5 14h5M9.5 6h5M15.5 16h5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="sign" viewBox="0 0 24 24"><path d="M7 3.5h10v17l-5-4-5 4z"/></symbol>
+<symbol id="cad" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="point" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle class="sol" cx="12" cy="12" r="3.5"/></symbol>
+<symbol id="bas" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="lune" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+</defs></svg>
+
+<header class="hero">
+ <div class="dots"></div>
+ <nav><div class="w"><a class="lg t" href="#"><img src="../assets/icones/mixy-512.png" alt="">Mixy</a>
+  <div class="r"><a class="hm" href="../">Toutes les apps</a><a class="hm" href="#questions">Questions</a><button id="mode" aria-label="Changer de thème"><svg class="i"><use href="#lune"/></svg></button></div></div></nav>
+ <div class="w hg">
+  <div>
+   <h1><span>À chaque app</span><span>son volume</span></h1>
+   <p class="sub">Baisse la musique sans baisser ton appel. Mixy ajoute à ton Mac le mélangeur qui lui manquait, dans la barre des menus.</p>
+   <a class="btn" href="telecharger/Mixy.dmg" download><svg class="i"><use href="#bas"/></svg><span>Télécharger pour Mac<small>Gratuit · Version @VERSION@ · @TAILLE@</small></span></a>
+  </div>
+  <div class="mac">
+   <div class="mb"><span class="me"><svg class="i"><use href="#son"/></svg></span><span id="hr">21:30</span><span class="pt" id="pt"></span></div>
+   <div class="pan"><h4>Applications</h4><div id="rows"></div><button class="rz" data-rz>Tout remettre à 100 %</button></div>
+   <p class="note">Essaie, ça bouge pour de vrai.</p>
+  </div>
+ </div>
+</header>
+
+<main>
+<section><div class="w">
+ <h2>Un clic, c'est réglé</h2>
+ <div class="trio">
+  <div class="card"><div class="g"><svg class="i"><use href="#regl"/></svg></div><h3>App par app</h3><p>Chaque app qui joue du son a son curseur. Un clic sur son icône la coupe, un autre la remet.</p></div>
+  <div class="card"><div class="g"><svg class="i"><use href="#pause"/></svg></div><h3>Même en pause</h3><p>Ta vidéo est en pause ? Elle reste dans la liste. Tu règles son volume avant de relancer.</p></div>
+  <div class="card"><div class="g"><svg class="i"><use href="#sign"/></svg></div><h3>Il s'en souvient</h3><p>Tu fermes une app, tu la rouvres demain : elle retrouve le volume que tu avais choisi.</p></div>
+ </div>
+</div></section>
+
+<section><div class="w"><div class="cons">
+ <div><h2>La grande console</h2><p>Dans les réglages, les curseurs passent en grand. Attrape-les, et choisis aussi l'icône que tu veux dans ta barre des menus.</p><button class="btn" style="margin-top:28px" data-rz>Tout remettre à 100 %</button></div>
+ <div><div class="fad" id="fad"></div></div>
+</div></div></section>
+
+<section><div class="w two">
+ <div class="card"><div class="g"><svg class="i"><use href="#cad"/></svg></div><h3>Rien ne sort de ton Mac</h3><p>macOS demande l'accès au son du système : c'est ce qui permet de régler une app à part. Mixy n'enregistre rien et n'envoie rien.</p></div>
+ <div class="card"><div class="g"><svg class="i"><use href="#point"/></svg></div><h3>Le petit point violet</h3><p>macOS l'affiche quand une app qui joue n'est pas à 100 %. C'est normal. Remets tout à 100 % et il disparaît.</p></div>
+</div></section>
+
+<section id="telecharger"><div class="w dl">
+ <img src="../assets/icones/mixy-512.png" alt="Icône de Mixy">
+ <h2>Installe Mixy, c'est gratuit</h2>
+ <p class="lead">Sans pub, sans compte, sans pilote à installer.</p>
+ <a class="btn v" href="telecharger/Mixy.dmg" download><svg class="i"><use href="#bas"/></svg><span>Télécharger pour Mac<small>Version @VERSION@ · @TAILLE@</small></span></a>
+ <p class="req">@REQ@</p>
+ <div class="steps">
+  <div class="card"><div class="t">1</div><b>Glisse Mixy dans Applications</b><p>Ouvre le fichier téléchargé, puis fais glisser l'icône.</p></div>
+  <div class="card"><div class="t">2</div><b>Autorise la première ouverture</b><p>Mac la bloque ? Va dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».</p></div>
+  <div class="card"><div class="t">3</div><b>Clique sur son icône en haut</b><p>Mixy vit dans la barre des menus. Accepte l'accès au son, et c'est parti.</p></div>
+ </div>
+</div></section>
+
+<section id="questions"><div class="w">
+ <h2 style="text-align:center">Des questions ?</h2>
+ <div class="faq">
+  <details><summary>Pourquoi mon Mac bloque Mixy au début ?<svg class="i"><use href="#plus"/></svg></summary><p>Mixy n'est pas passée par la vérification payante d'Apple, donc macOS te prévient. Essaie de l'ouvrir une fois, puis va dans Réglages Système, Confidentialité et sécurité, et clique sur « Ouvrir quand même ». C'est à faire une seule fois.</p></details>
+  <details><summary>Je ne vois pas mon app dans la liste.<svg class="i"><use href="#plus"/></svg></summary><p>Lance un son dedans : elle apparaît toute seule, et elle reste là quand tu mets en pause.</p></details>
+  <details><summary>Est-ce que je peux régler deux onglets séparément ?<svg class="i"><use href="#plus"/></svg></summary><p>Non, Mixy règle une app entière. Tous les onglets d'un même navigateur partagent le même volume.</p></details>
+  <details><summary>Est-ce que je peux monter au-dessus de 100 % ?<svg class="i"><use href="#plus"/></svg></summary><p>Non. 100 %, c'est le volume normal de l'app. Mixy sert à baisser celles qui prennent trop de place.</p></details>
+  <details><summary>Comment je l'enlève ?<svg class="i"><use href="#plus"/></svg></summary><p>Quitte Mixy depuis son panneau, puis mets-la à la corbeille. Toutes tes apps retrouvent leur volume normal.</p></details>
+ </div>
+</div></section>
+</main>
+<footer><div class="w"><span>Fait à la main par Yanis · Vidzy Studio</span><a href="../">Toutes les apps</a></div></footer>
+
+<script>
+const $=s=>document.querySelector(s),root=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches)root.classList.add('dark');
+$('#mode').onclick=()=>root.classList.toggle('dark');
+$('#hr').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const apps=[
+ {n:'Musique',i:'note',c:'linear-gradient(#FF7A9C,#D9315F)',v:35},
+ {n:'Appel vidéo',i:'cam',c:'linear-gradient(#4CD39A,#178256)',v:100},
+ {n:'Navigateur',i:'web',c:'linear-gradient(#5AA7FF,#1F63D6)',v:70,p:1},
+ {n:'Jeu',i:'jeu',c:'linear-gradient(#6A6680,#34303F)',v:0}];
+const ico=a=>`<span class="ico" style="background:${a.c}"><svg class="i"><use href="#${a.i}"/></svg></span>`;
+apps.forEach((a,k)=>{
+ a.old=a.v||100;
+ $('#rows').insertAdjacentHTML('beforeend',`<div class="row"><button>${ico(a)}</button><div><div class="n"><span>${a.n}</span>${a.p?'<em>En pause</em>':''}</div><input type="range" min="0" max="100" aria-label="Volume : ${a.n}"></div><output></output></div>`);
+ a.row=$('#rows').lastElementChild;
+ $('#fad').insertAdjacentHTML('beforeend',`<div class="f"><b class="t"></b><div class="rail" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Volume : ${a.n}"><i></i>${ico(a)}</div>${a.n}</div>`);
+ a.f=$('#fad').lastElementChild;
+ a.row.querySelector('input').oninput=e=>set(a,+e.target.value);
+ a.row.querySelector('button').onclick=()=>{if(a.v){a.old=a.v;set(a,0)}else set(a,a.old||100)};
+ const r=a.f.querySelector('.rail'),mv=e=>{const b=r.getBoundingClientRect();set(a,Math.round(Math.min(1,Math.max(0,(b.bottom-e.clientY-35)/(b.height-70)))*100))};
+ r.onpointerdown=e=>{r.setPointerCapture(e.pointerId);mv(e);r.onpointermove=m=>{r.classList.add('d');mv(m)}};
+ r.onpointerup=r.onpointercancel=()=>{r.onpointermove=null;r.classList.remove('d')};
+ r.onkeydown=e=>{const d={ArrowUp:5,ArrowRight:5,ArrowDown:-5,ArrowLeft:-5}[e.key];if(d){e.preventDefault();set(a,Math.min(100,Math.max(0,a.v+d)))}};
+ set(a,a.v);
+});
+function set(a,v){
+ a.v=v;const s=a.row.querySelector('input'),r=a.f.querySelector('.rail'),b=a.row.querySelector('button');
+ s.value=v;s.style.setProperty('--v',v+'%');a.row.querySelector('output').textContent=v?v+' %':'Coupé';a.row.classList.toggle('c',!v);
+ b.setAttribute('aria-label',(v?'Couper : ':'Remettre le son : ')+a.n);
+ r.style.setProperty('--h',v/100);r.style.setProperty('--p',v<30?0:1);r.setAttribute('aria-valuenow',v);r.classList.toggle('z',!v);a.f.querySelector('b').textContent=v;
+ $('#pt').classList.toggle('no',!apps.some(x=>x.v<100&&!x.p));
+}
+document.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>apps.forEach(a=>set(a,100)));
+</script>
+</body>
+</html>
